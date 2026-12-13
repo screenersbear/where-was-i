@@ -39,15 +39,17 @@ struct AnswerBlock: View {
     private func reword() {
         Feedback.tap()
         thinking = true
+        let askedFor = text
         Task {
             let worded = await OnDeviceAI.answer(question: question, notes: notes, pack: pack)
+            defer { thinking = false }
+            guard askedFor == text else { return }   // he has asked something else since
             let replaying = model.progress(pack.id).isReplay
             if let worded, replaying || !pack.spoilerWords.contains(where: { Engine.containsWord(worded, $0) }) {
                 other = worded
             } else {
                 noOther = true
             }
-            thinking = false
         }
     }
 }

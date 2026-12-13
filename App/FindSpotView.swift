@@ -46,7 +46,7 @@ struct FindSpotView: View {
     private var dayCard: some View {
         Card {
             Eyebrow(text: "The day on your game's clock")
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 7), spacing: 8) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 6), spacing: 8) {
                 ForEach(1...maxDay, id: \.self) { d in
                     Button { Feedback.tap(); day = d } label: {
                         Text("\(d)").font(.callout.weight(.medium)).frame(maxWidth: .infinity, minHeight: 44)
@@ -74,7 +74,7 @@ struct FindSpotView: View {
     private var chapterCard: some View {
         Card {
             Eyebrow(text: "Which chapter are you on?")
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 7), spacing: 8) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 6), spacing: 8) {
                 ForEach(pack.chapters ?? []) { c in
                     Button { Feedback.tap(); chapter = c.number } label: {
                         Text("\(c.number)").font(.callout.weight(.medium)).frame(maxWidth: .infinity, minHeight: 44)

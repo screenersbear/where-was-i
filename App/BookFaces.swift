@@ -217,7 +217,7 @@ struct StandInArt: View {
         GeometryReader { geo in
             let w = geo.size.width, h = geo.size.height
             ZStack {
-                style.accent2.opacity(0.9)
+                style.accent2
                 Circle().fill(style.accent).frame(width: w * 0.5).position(x: w * 0.62, y: h * 0.42)
                 Hill(rise: 0.55, phase: 0.2).fill(style.panel)
                 Hill(rise: 0.68, phase: 1.3).fill(style.ground)

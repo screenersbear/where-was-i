@@ -42,6 +42,18 @@ final class PlaceTests: XCTestCase {
         XCTAssertEqual(Search.names("reed flute", in: pack).first?.id, "q-reed-flute")
     }
 
+    func testNamesAreTitlesOnly() {
+        let titles = Search.names("Island Bell", in: pack).map(\.title)
+        XCTAssertEqual(titles, ["The Island Bell"])
+    }
+
+    func testAnswerWordsAreWhole() {
+        let q = pack.quest("q-reed-flute")!
+        XCTAssertFalse(Search.answer("what's the mission", about: q.id, in: pack).contains("close for good"))
+        XCTAssertTrue(Search.answer("can\u{2019}t start it", about: q.id, in: pack).contains("opens")
+                      || Search.answer("can\u{2019}t start it", about: q.id, in: pack).contains("waits on"))
+    }
+
     func testQuestAnswerUsesItsOwnPage() {
         let q = pack.quest("q-reed-flute")!
         let answer = Search.answer("Where is it?", about: q.id, in: pack)

@@ -6,10 +6,12 @@ import SwiftUI
 struct ShelfView: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var pos: Double = 0
+    @State private var turn = Glide()
     @State private var dragStart: Double?
-    @State private var opening = 0.0
+    @State private var cover = Glide()
     @State private var openingID: String?
+    /// Screen tests and Reduce Motion get a still shelf: no float, no glides.
+    private var still: Bool { reduceMotion || ProcessInfo.processInfo.arguments.contains("-uiTest") }
     @State private var showSettings = false
 
     static let book = BookSize(w: 206, h: 286, t: 40)
@@ -17,7 +19,7 @@ struct ShelfView: View {
     /// How far below the eye the books float: the eye looks down a little, so each top edge shows.
     private let drop: CGFloat = 230
     private var count: Int { model.packs.count }
-    private var front: Int { min(max(Int(pos.rounded()), 0), max(count - 1, 0)) }
+    private var front: Int { min(max(Int(turn.to.rounded()), 0), max(count - 1, 0)) }
 
     var body: some View {
         ZStack {
@@ -27,7 +29,7 @@ struct ShelfView: View {
                 if model.packs.isEmpty {
                     Spacer()
                     Text("No game packs yet. The Mac setup adds them.")
-                        .font(.callout).foregroundStyle(Color.ink.opacity(0.7))
+                        .font(.callout).foregroundStyle(Color.ink.opacity(0.85))
                     Spacer()
                 } else {
                     GeometryReader { geo in stage(geo.size) }
@@ -38,9 +40,11 @@ struct ShelfView: View {
         }
         .sheet(isPresented: $showSettings) { SettingsView() }
         .onAppear {
-            opening = 0
+            cover = Glide()
             openingID = nil
-            if let last = model.saved.lastPackID, let i = model.packs.firstIndex(where: { $0.id == last }) { pos = Double(i) }
+            if let last = model.saved.lastPackID, let i = model.packs.firstIndex(where: { $0.id == last }) {
+                turn = Glide(from: Double(i), to: Double(i))
+            }
         }
     }
 
@@ -62,16 +66,20 @@ struct ShelfView: View {
         let id: Int
         let geo: BookGeometry
         let fog: Double
+        let distance: Double
     }
 
     private func stage(_ size: CGSize) -> some View {
         let camera = BookCamera(center: CGPoint(x: size.width / 2, y: size.height * 0.5 - drop), distance: 1080)
-        return TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { timeline in
-            let t = reduceMotion ? 0 : timeline.date.timeIntervalSinceReferenceDate
+        return TimelineView(.animation(minimumInterval: 1 / 30, paused: still)) { timeline in
+            let t = still ? 0 : timeline.date.timeIntervalSinceReferenceDate
+            let now = Date()
+            let pos = turn.value(at: now), opening = cover.value(at: now)
             let books = model.packs.indices.map { i in
-                Placed(id: i, geo: geometry(i, camera: camera, t: t), fog: min(0.55, abs(Double(i) - pos) * 0.38))
+                Placed(id: i, geo: geometry(i, camera: camera, t: t, pos: pos, opening: opening),
+                       fog: min(0.55, abs(Double(i) - pos) * 0.38), distance: abs(Double(i) - pos))
             }
-            .sorted { $0.fog > $1.fog }
+            .sorted { $0.distance == $1.distance ? $0.id < $1.id : $0.distance > $1.distance }
             ZStack(alignment: .topLeading) {
                 ForEach(books) { book in
                     floorShadow(book.geo, fog: book.fog)
@@ -85,7 +93,7 @@ struct ShelfView: View {
         .gesture(turning)
     }
 
-    private func geometry(_ i: Int, camera: BookCamera, t: Double) -> BookGeometry {
+    private func geometry(_ i: Int, camera: BookCamera, t: Double, pos: Double, opening: Double) -> BookGeometry {
         let k = Double(i) - pos
         let phase = t * 2 * .pi / 5.2 + Double(i) * 1.7
         var pose = BookPose()
@@ -118,7 +126,7 @@ struct ShelfView: View {
         let box = geo.box(.front, CGRect(origin: .zero, size: geo.faceSize(.front)))
         let isFront = i == front
         Button {
-            if isFront { open(loaded) } else { Feedback.tap(); withAnimation(Motion.slow) { pos = Double(i) } }
+            if isFront { open(loaded) } else { Feedback.tap(); glide(to: Double(i)) }
         } label: {
             Color.clear.frame(width: box.width, height: box.height).contentShape(Rectangle())
         }
@@ -154,16 +162,22 @@ struct ShelfView: View {
         DragGesture(minimumDistance: 10)
             .onChanged { value in
                 guard openingID == nil else { return }
-                if dragStart == nil { dragStart = pos }
-                pos = clamp((dragStart ?? pos) - Double(value.translation.width / spacing), give: 0.35)
+                if dragStart == nil { dragStart = turn.value(at: Date()) }
+                let v = clamp((dragStart ?? 0) - Double(value.translation.width / spacing), give: 0.35)
+                turn = Glide(from: v, to: v)
             }
             .onEnded { value in
                 guard let start = dragStart else { return }
                 dragStart = nil
                 let target = clamp((start - Double(value.predictedEndTranslation.width / spacing)).rounded(), give: 0)
                 if Int(target) != Int(start.rounded()) { Feedback.tap() }
-                withAnimation(Motion.slow) { pos = target }
+                glide(to: target)
             }
+    }
+
+    private func glide(to target: Double) {
+        let now = Date()
+        turn = Glide(from: turn.value(at: now), to: target, start: now, duration: still ? 0 : 0.45)
     }
 
     private func clamp(_ value: Double, give: Double) -> Double {
@@ -173,9 +187,9 @@ struct ShelfView: View {
     private func open(_ loaded: LoadedPack, route: Route? = nil) {
         guard openingID == nil else { return }
         Feedback.tap()
-        if reduceMotion { model.open(loaded.id, route: route); return }
+        if still { model.open(loaded.id, route: route); return }
         openingID = loaded.id
-        withAnimation(Motion.open) { opening = 1 }
+        cover = Glide(from: 0, to: 1, start: Date(), duration: 0.56)
         Task {
             try? await Task.sleep(for: .milliseconds(560))
             model.open(loaded.id, route: route)
@@ -203,8 +217,8 @@ struct ShelfView: View {
             .accessibilityLabel("Book \(front + 1) of \(count)")
             Text(loaded.pack.title).font(style.title(26)).foregroundStyle(Color.ink)
                 .lineLimit(2).minimumScaleFactor(0.8)
-            Text(loaded.pack.line ?? loaded.pack.platform).font(.callout).foregroundStyle(Color.ink.opacity(0.7))
-            Text(status).font(.footnote).foregroundStyle(Color.ink.opacity(0.6))
+            Text(loaded.pack.line ?? loaded.pack.platform).font(.callout).foregroundStyle(Color.ink.opacity(0.85))
+            Text(status).font(.footnote).foregroundStyle(Color.ink.opacity(0.8))
             Button { open(loaded) } label: {
                 Text("OPEN THE GUIDE").font(.system(size: 13, weight: .semibold)).tracking(1.4)
                     .frame(maxWidth: .infinity, minHeight: 50)
@@ -250,5 +264,19 @@ struct ShelfBook: View {
         } else if let picture = BookArt.image(face, loaded, size: s) {
             Image(uiImage: picture).resizable()
         }
+    }
+}
+
+/// A value that eases from one number to another over time; read it each frame of the shelf's timeline.
+struct Glide {
+    var from: Double = 0
+    var to: Double = 0
+    var start = Date.distantPast
+    var duration: Double = 0
+
+    func value(at now: Date) -> Double {
+        guard duration > 0 else { return to }
+        let x = min(1, max(0, now.timeIntervalSince(start) / duration))
+        return from + (to - from) * (1 - pow(1 - x, 3))
     }
 }

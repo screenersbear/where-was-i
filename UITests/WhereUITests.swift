@@ -98,16 +98,15 @@ final class WhereUITests: XCTestCase {
         snap("18-after-questlog")
 
         app.buttons["Side quests and progress"].tap()
-        let quest = app.buttons["quest-q-lost-cat"].firstMatch
-        if quest.waitForExistence(timeout: 5) {
-            quest.tap()
-            let ask = app.textFields["page-ask-field"]
-            XCTAssertTrue(ask.waitForExistence(timeout: 5))
-            ask.tap()
-            ask.typeText("where is it\n")
-            XCTAssertTrue(app.staticTexts["page-answer"].waitForExistence(timeout: 5))
-            snap("19-quest-ask")
-        }
+        let quest = app.buttons["quest-q-island-bell"].firstMatch
+        XCTAssertTrue(quest.waitForExistence(timeout: 5), "the quest he placed himself on is listed")
+        quest.tap()
+        let ask = app.textFields["page-ask-field"]
+        XCTAssertTrue(ask.waitForExistence(timeout: 5))
+        ask.tap()
+        ask.typeText("where is it\n")
+        XCTAssertTrue(app.staticTexts["page-answer"].waitForExistence(timeout: 5))
+        snap("19-quest-ask")
     }
 
     /// A story told in chapters: pick a chapter and scene, then switch to replay and list what was missed.

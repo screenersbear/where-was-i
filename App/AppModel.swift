@@ -116,13 +116,23 @@ final class AppModel: ObservableObject {
     /// Places him from a name on his game screen: `id` is where he is now, or just behind him when finished.
     func place(_ id: String, finished: Bool, pack: Pack) {
         let p = progress(pack.id)
-        let answers = Engine(pack: pack).place(id, finished: finished, into: p.answers ?? SpotAnswers(day: p.day))
+        let engine = Engine(pack: pack)
+        let base = p.answers ?? SpotAnswers(day: p.day)
+        let answers = engine.place(id, finished: finished, into: base)
+        // Story lines the placing moved: their old "current" step gives way to the new one.
+        let moved = Set(answers.chains.keys.filter { answers.chains[$0] != base.chains[$0] })
         applySpot(answers, time: p.time, pack: pack)
-        let before = Engine(pack: pack).questsBefore(id)
-        if !before.isEmpty { update(pack.id) { $0.done.formUnion(before) } }
-        if pack.quest(id) != nil {
-            if finished { markDone(id, pack: pack); return }
-            update(pack.id) { $0.active.insert(id) }
+        update(pack.id) { q in
+            // Nothing he ticked before is lost: placing only ever adds.
+            q.done.formUnion(p.done)
+            q.done.formUnion(engine.questsBefore(id))
+            let kept = p.active.filter { a in pack.step(a)?.chain.map { !moved.contains($0) } ?? true }
+            q.active.formUnion(kept)
+            if finished { q.done.insert(id); q.active.remove(id) } else if !q.done.contains(id) { q.active.insert(id) }
+            q.active.subtract(q.done)
+            if pack.step(id) != nil, q.active.allSatisfy({ pack.step($0) == nil }), let next = engine.nextUp(q).first {
+                q.active.insert(next.id)
+            }
         }
         Feedback.success()
     }
