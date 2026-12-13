@@ -20,6 +20,9 @@ struct GameLog: View {
         let engine = Engine(pack: pack)
         let layout = pack.logLayout
         let current = layout.tabs.first { $0.id == tab } ?? layout.tabs.first
+        // No region picked: follow where he is now, so the log moves with him after Find my spot.
+        let chapterArea = engine.currentChapter(progress).flatMap { pack.chapter($0)?.area }
+        let here = engine.nextUp(progress).first?.area ?? chapterArea ?? pack.areas.first?.id ?? ""
         VStack(alignment: .leading, spacing: 16) {
             let started = engine.logStarted(progress)
             if !started.isEmpty {
@@ -33,23 +36,17 @@ struct GameLog: View {
             strip(layout.tabs.map { ($0.id, $0.title) }, selection: current?.id ?? "", id: "log-tab") { tab = $0 }
             if let current {
                 let regional = layout.regions == true && !current.show.contains("story")
+                let areas = pack.areas.filter { a in pack.quests.contains { $0.area == a.id && current.show.contains($0.kind) } }
+                let want = region.isEmpty ? here : region
+                let picked = areas.contains { $0.id == want } ? want : areas.first?.id ?? ""
                 if regional {
-                    let areas = pack.areas.filter { a in pack.quests.contains { $0.area == a.id && current.show.contains($0.kind) } }
-                    strip(areas.map { ($0.id, $0.name) }, selection: region, id: "log-region", small: true) { region = $0 }
+                    strip(areas.map { ($0.id, $0.name) }, selection: picked, id: "log-region", small: true) { region = $0 }
                 }
-                let groups = engine.log(current, progress, region: regional ? region : nil)
+                let groups = engine.log(current, progress, region: regional ? picked : nil)
                 if groups.isEmpty {
                     Text("Nothing here yet.").foregroundStyle(style.dim)
                 }
                 ForEach(groups) { group in section(group, progress: progress) }
-            }
-        }
-        .onAppear {
-            if tab.isEmpty { tab = layout.tabs.first?.id ?? "" }
-            if region.isEmpty {
-                let p = model.progress(pack.id)
-                let chapterArea = engine.currentChapter(p).flatMap { pack.chapter($0)?.area }
-                region = engine.nextUp(p).first?.area ?? chapterArea ?? pack.areas.first?.id ?? ""
             }
         }
         .sheet(item: $asking) { entry in
@@ -121,6 +118,7 @@ struct GameLog: View {
                     Text(showLater ? "HIDE WHAT OPENS LATER" : "OPENS LATER (\(later.count))")
                         .font(.system(size: 12, weight: .semibold)).tracking(1.2).foregroundStyle(style.accent)
                         .frame(minHeight: 44)
+                        .contentTransition(.identity)   // swap the words at once, never two labels on top of each other
                 }
                 .accessibilityIdentifier("later-\(group.id)")
                 if showLater { ForEach(later) { e in row(e, id: "log-\(e.id)", progress: progress) } }
