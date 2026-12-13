@@ -107,6 +107,17 @@ struct QuestDetailView: View {
                     } else if progress.done.contains(q.id) {
                         PackButton(title: "Not done after all", icon: "arrow.uturn.backward") { model.undoDone(q.id, pack: pack) }
                     } else {
+                        if progress.active.contains(q.id) {
+                            Label("Started. It's in your started list.", systemImage: "flag.fill")
+                                .font(.callout.weight(.semibold)).foregroundStyle(style.accent)
+                            PackButton(title: "Not started after all", icon: "arrow.uturn.backward") {
+                                model.setStarted(q.id, false, pack: pack)
+                            }
+                            .accessibilityIdentifier("unstart-quest")
+                        } else {
+                            PackButton(title: "I've started it", icon: "flag") { model.setStarted(q.id, true, pack: pack) }
+                                .accessibilityIdentifier("start-quest")
+                        }
                         PackButton(title: "Mark done", icon: "checkmark", filled: true) { model.markDone(q.id, pack: pack) }
                     }
                 }

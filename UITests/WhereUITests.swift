@@ -107,6 +107,10 @@ final class WhereUITests: XCTestCase {
         ask.typeText("where is it\n")
         XCTAssertTrue(app.staticTexts["page-answer"].waitForExistence(timeout: 5))
         snap("19-quest-ask")
+        XCTAssertTrue(app.buttons["unstart-quest"].exists, "a quest he placed himself on counts as started")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.buttons["quest-q-island-bell"].firstMatch.waitForExistence(timeout: 5))
+        snap("20-started-quests")
     }
 
     /// A story told in chapters: pick a chapter and scene, then switch to replay and list what was missed.

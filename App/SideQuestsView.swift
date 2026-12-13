@@ -40,6 +40,9 @@ struct SideQuestsView: View {
         let list = engine.sideQuests(progress, area: area)
         let areasWithQuests = pack.areas.filter { a in pack.quests.contains { $0.area == a.id } }
         return VStack(alignment: .leading, spacing: 16) {
+            if !model.startedQuests(pack).isEmpty {
+                Card { StartedQuests(loaded: loaded) { open($0) } }
+            }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(areasWithQuests) { a in
@@ -56,7 +59,7 @@ struct SideQuestsView: View {
             Card {
                 Eyebrow(text: "You can do these now (\(ready.count))")
                 if ready.isEmpty { Text("Nothing open here right now.").foregroundStyle(style.dim) }
-                ForEach(ready) { q in QuestRow(quest: q, time: progress.time) { open(q) } }
+                ForEach(ready) { q in QuestRow(quest: q, time: progress.time, started: progress.active.contains(q.id)) { open(q) } }
             }
             let later = list.later.filter { keep($0.quest) }
             if !later.isEmpty {

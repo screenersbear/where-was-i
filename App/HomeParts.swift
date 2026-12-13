@@ -23,6 +23,7 @@ struct QuestRow: View {
     let quest: Quest
     var time: String?
     var note: String?
+    var started = false
     let open: () -> Void
 
     var body: some View {
@@ -34,6 +35,12 @@ struct QuestRow: View {
                         .multilineTextAlignment(.leading)
                     Text(note ?? quest.place ?? "").font(.footnote).foregroundStyle(style.dim).lineLimit(2)
                         .multilineTextAlignment(.leading)
+                    if started {
+                        Text("STARTED").font(.system(size: 9, weight: .bold)).tracking(1.2)
+                            .foregroundStyle(style.ground)
+                            .padding(.horizontal, 5).padding(.vertical, 2)
+                            .background(style.accent, in: GuideShape(radius: 2))
+                    }
                     if quest.missable {
                         Text("MISSABLE").font(.system(size: 9, weight: .bold)).tracking(1.2)
                             .foregroundStyle(style.accent2)
@@ -91,4 +98,27 @@ struct StatsCheck: View {
 
     @Environment(\.openRoute) private var openRoute
     private func openStats() { openRoute(.stats) }
+}
+
+/// Every quest he has marked as started, across the whole game, so he can see what's in progress.
+struct StartedQuests: View {
+    @EnvironmentObject var model: AppModel
+    @Environment(\.packStyle) private var style
+    let loaded: LoadedPack
+    var limit = 99
+    let open: (Quest) -> Void
+
+    var body: some View {
+        let quests = model.startedQuests(loaded.pack)
+        if !quests.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                Eyebrow(text: "Started (\(quests.count))")
+                ForEach(quests.prefix(limit)) { q in
+                    QuestRow(quest: q, note: [loaded.pack.area(q.area)?.name, q.place].compactMap { $0 }.joined(separator: " · "),
+                             started: true) { open(q) }
+                }
+            }
+            .accessibilityIdentifier("started-quests")
+        }
+    }
 }

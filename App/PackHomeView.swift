@@ -32,6 +32,7 @@ struct PackHomeView: View {
                     if let first = recap.first { recapBlock(first, more: Array(recap.dropFirst())) }
                     if let step = next.first { nextCard(step, progress: progress) }
                     if pack.stats.contains(where: { $0.kind == "number" }) { StatsCheck(loaded: loaded) }
+                    StartedQuests(loaded: loaded, limit: 5) { q in path.append(.quest(q.id)) }
                     nearby(engine: engine, progress: progress, area: next.first?.area)
                 }
                 contents(progress)
@@ -122,7 +123,9 @@ struct PackHomeView: View {
             if !list.ready.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
                     Eyebrow(text: "Nearby in \(loaded.pack.area(area)?.name ?? area)")
-                    ForEach(list.ready.prefix(4)) { q in QuestRow(quest: q, time: progress.time) { path.append(.quest(q.id)) } }
+                    ForEach(list.ready.prefix(4)) { q in
+                        QuestRow(quest: q, time: progress.time, started: progress.active.contains(q.id)) { path.append(.quest(q.id)) }
+                    }
                     if list.ready.count > 4 {
                         Button("SEE ALL \(list.ready.count)") { Feedback.tap(); path.append(.sideQuests) }
                             .font(.system(size: 12, weight: .semibold)).tracking(1.2).foregroundStyle(style.accent)

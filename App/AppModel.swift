@@ -109,7 +109,8 @@ final class AppModel: ObservableObject {
             p.time = time
             p.answers = answers
             p.done = p.done.filter { pack.quest($0) != nil }.union(spot.done)
-            p.active = spot.active
+            // Quests he marked as started stay started; the story's place comes from his answers.
+            p.active = spot.active.union(p.active.filter { pack.quest($0) != nil && !spot.done.contains($0) })
         }
     }
 
@@ -147,7 +148,7 @@ final class AppModel: ObservableObject {
                 counts[id] = total
                 p.counts = counts
             }
-            if pack.step(id) != nil, let next = Engine(pack: pack).nextUp(p).first, p.active.isEmpty {
+            if pack.step(id) != nil, p.active.allSatisfy({ pack.step($0) == nil }), let next = Engine(pack: pack).nextUp(p).first {
                 p.active.insert(next.id)
             }
         }
@@ -183,6 +184,20 @@ final class AppModel: ObservableObject {
                 if value >= total { p.done.insert(id) } else { p.done.remove(id) }
             }
         }
+    }
+
+    /// "I've started it": a quest he has accepted in the game but not finished. Kept with his progress.
+    func setStarted(_ id: String, _ on: Bool, pack: Pack) {
+        update(pack.id) { p in
+            if on { p.active.insert(id); p.done.remove(id) } else { p.active.remove(id) }
+        }
+        Feedback.success()
+    }
+
+    /// Quests he has started and not finished, in the guide's order.
+    func startedQuests(_ pack: Pack) -> [Quest] {
+        let p = progress(pack.id)
+        return pack.quests.filter { p.active.contains($0.id) && !p.done.contains($0.id) }
     }
 
     func undoDone(_ id: String, pack: Pack) {

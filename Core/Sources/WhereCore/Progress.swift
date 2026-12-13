@@ -61,7 +61,7 @@ public struct GameProgress: Codable, Hashable {
         }
         mode = "replay"
         done.formUnion(storySteps)
-        active = []
+        active = active.subtracting(storySteps)   // quests he has started stay started
     }
 
     /// Back to the first run: his story place comes back; side content he ticked while replaying stays done.
@@ -71,7 +71,7 @@ public struct GameProgress: Codable, Hashable {
         replayChapter = nil
         if let place = firstRun {
             done = done.subtracting(storySteps).union(place.done)
-            active = place.active
+            active = place.active.intersection(storySteps).union(active.subtracting(storySteps)).subtracting(done)
             answers = place.answers
             firstRun = nil
         }

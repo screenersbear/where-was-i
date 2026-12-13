@@ -19,6 +19,16 @@ final class PlaceTests: XCTestCase {
         XCTAssertEqual(engine.questsBefore("q-island-bell"), ["q-reed-flute"])
     }
 
+    func testStartedQuestsSurviveReplaySwitch() {
+        let story = Set(pack.steps.map(\.id))
+        var p = GameProgress(done: ["river-1"], active: ["river-2", "q-reed-flute"])
+        p.startReplay(storySteps: story)
+        XCTAssertEqual(p.active, ["q-reed-flute"])
+        p.active.insert("q-kite")
+        p.endReplay(storySteps: story)
+        XCTAssertEqual(p.active, ["river-2", "q-reed-flute", "q-kite"])
+    }
+
     func testFinishedStepMovesToTheNextOne() {
         let a = engine.place("river-2", finished: true, into: SpotAnswers(day: 1))
         XCTAssertEqual(a.chains["river"]?.pick, "river-3")
