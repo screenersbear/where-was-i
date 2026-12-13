@@ -5,9 +5,13 @@ import SwiftUI
 // section heads, numbered badges and colour-coded tabs, like a 90s strategy guide (taste.md).
 
 /// Nearly square corners, as on a printed page.
-struct GuideShape: Shape {
+struct GuideShape: InsettableShape {
     var radius: CGFloat = 3
-    func path(in rect: CGRect) -> Path { RoundedRectangle(cornerRadius: radius).path(in: rect) }
+    var inset: CGFloat = 0
+    func path(in rect: CGRect) -> Path {
+        RoundedRectangle(cornerRadius: max(0, radius - inset)).path(in: rect.insetBy(dx: inset, dy: inset))
+    }
+    func inset(by amount: CGFloat) -> GuideShape { GuideShape(radius: radius, inset: inset + amount) }
 }
 
 /// A raised printed button: it sits on a flat block of a darker tone and sinks onto it when pressed,
