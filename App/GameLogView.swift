@@ -36,7 +36,10 @@ struct GameLog: View {
             strip(layout.tabs.map { ($0.id, $0.title) }, selection: current?.id ?? "", id: "log-tab") { tab = $0 }
             if let current {
                 let regional = layout.regions == true && !current.show.contains("story")
-                let areas = pack.areas.filter { a in pack.quests.contains { $0.area == a.id && current.show.contains($0.kind) } }
+                let reached = engine.reachedAreas(progress)
+                let areas = pack.areas.filter { a in
+                    (reached?.contains(a.id) ?? true) && pack.quests.contains { $0.area == a.id && current.show.contains($0.kind) }
+                }
                 let want = region.isEmpty ? here : region
                 let picked = areas.contains { $0.id == want } ? want : areas.first?.id ?? ""
                 if regional {
@@ -49,6 +52,7 @@ struct GameLog: View {
                 ForEach(groups) { group in section(group, progress: progress) }
             }
         }
+        .onChange(of: progress.updatedAt) { region = "" }
         .sheet(item: $asking) { entry in
             NavigationStack {
                 ScrollView { PageAsk(loaded: loaded, id: entry.id).padding(20) }
@@ -95,10 +99,10 @@ struct GameLog: View {
     // MARK: One area, chain or chapter of the log
 
     private func section(_ group: LogGroup, progress: GameProgress) -> some View {
-        let now = group.entries.filter { $0.state != .later }
+        let now = group.entries.filter { $0.state == .started || $0.state == .open }
         let later = group.entries.filter { $0.state == .later }
-        let done = group.entries.filter { $0.state == .done }.count
-        let showLater = openLater.contains(group.id)
+        let finished = group.entries.filter { $0.state == .done }
+        let done = finished.count
         return VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Eyebrow(text: group.title)
@@ -110,19 +114,27 @@ struct GameLog: View {
                 Text(group.hidden == 1 ? "1 more step further on, kept hidden." : "\(group.hidden) more steps further on, kept hidden.")
                     .font(.footnote).foregroundStyle(style.dim).padding(.vertical, 10)
             }
-            if !later.isEmpty {
-                Button {
-                    Feedback.tap()
-                    withAnimation(Motion.calm) { if showLater { openLater.remove(group.id) } else { openLater.insert(group.id) } }
-                } label: {
-                    Text(showLater ? "HIDE WHAT OPENS LATER" : "OPENS LATER (\(later.count))")
-                        .font(.system(size: 12, weight: .semibold)).tracking(1.2).foregroundStyle(style.accent)
-                        .frame(minHeight: 44)
-                        .contentTransition(.identity)   // swap the words at once, never two labels on top of each other
-                }
-                .accessibilityIdentifier("later-\(group.id)")
-                if showLater { ForEach(later) { e in row(e, id: "log-\(e.id)", progress: progress) } }
+            fold(finished, key: "done-\(group.id)", closed: "DONE (\(finished.count))", open: "HIDE DONE", progress: progress)
+            fold(later, key: "later-\(group.id)", closed: "OPENS LATER (\(later.count))", open: "HIDE WHAT OPENS LATER", progress: progress)
+        }
+    }
+
+    /// A folded part of a group: tap to show or hide it. The words swap at once, never two labels on top of each other.
+    @ViewBuilder
+    private func fold(_ entries: [LogEntry], key: String, closed: String, open: String, progress: GameProgress) -> some View {
+        if !entries.isEmpty {
+            let shown = openLater.contains(key)
+            Button {
+                Feedback.tap()
+                withAnimation(Motion.calm) { if shown { openLater.remove(key) } else { openLater.insert(key) } }
+            } label: {
+                Text(shown ? open : closed)
+                    .font(.system(size: 12, weight: .semibold)).tracking(1.2).foregroundStyle(style.accent)
+                    .frame(minHeight: 44)
+                    .contentTransition(.identity)
             }
+            .accessibilityIdentifier(key)
+            if shown { ForEach(entries) { e in row(e, id: "log-\(e.id)", progress: progress) } }
         }
     }
 
@@ -151,6 +163,8 @@ struct GameLog: View {
                 .padding(.top, 4)
                 .accessibilityLabel("Ask about \(e.title)")
                 .accessibilityIdentifier("ask-\(id)")
+            } else {
+                Color.clear.frame(width: 48, height: 44).accessibilityHidden(true)   // keeps rows lined up
             }
         }
         .ruled(style.ink)

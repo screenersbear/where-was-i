@@ -61,8 +61,15 @@ public extension Engine {
         if tab.show.contains("story") { groups += storyGroups(progress) }
         let kinds = Set(tab.show.filter { $0 != "story" })
         if !kinds.isEmpty {
-            for area in pack.areas where region == nil || area.id == region {
-                let quests = pack.quests.filter { kinds.contains($0.kind) && $0.area == area.id }
+            let reached = reachedAreas(progress)
+            let now = currentChapter(progress)
+            for area in pack.areas where (region == nil || area.id == region) && (reached?.contains(area.id) ?? true) {
+                let quests = pack.quests.filter { q in
+                    guard kinds.contains(q.kind), q.area == area.id else { return false }
+                    // A first run never lists what belongs to chapters still ahead of him.
+                    if !progress.isReplay, let now, (q.fromChapter ?? 1) > now { return false }
+                    return true
+                }
                     .sorted { $0.title.lowercased() < $1.title.lowercased() }
                 guard !quests.isEmpty else { continue }
                 let order: [LogState: Int] = [.started: 0, .open: 1, .later: 2, .done: 3]
@@ -113,6 +120,20 @@ public extension Engine {
         return groups
     }
 
+    /// Chapter games on a first run: the regions the chapters so far have let him reach. Nil means every region.
+    func reachedAreas(_ progress: GameProgress) -> Set<String>? {
+        guard !progress.isReplay, let chapters = pack.chapters, let now = currentChapter(progress) else { return nil }
+        var areas = Set<String>()
+        for c in chapters where c.number <= now { areas.formUnion(c.openAreas); areas.insert(c.area) }
+        for s in pack.steps where progress.done.contains(s.id) || progress.active.contains(s.id) { areas.insert(s.area) }
+        return areas
+    }
+
+    /// Whether the log already shows this story step: done, under way, or open now.
+    private func storyKnown(_ id: String, _ progress: GameProgress) -> Bool {
+        progress.done.contains(id) || progress.active.contains(id) || nextUp(progress).contains { $0.id == id }
+    }
+
     private func gone(_ e: LogEntry, _ progress: GameProgress) -> Bool {
         guard let q = pack.quest(e.id), let to = q.days?.to else { return false }
         return progress.day > to
@@ -128,7 +149,11 @@ public extension Engine {
 
     private func entry(_ quest: Quest, _ progress: GameProgress) -> LogEntry {
         let area = pack.area(quest.area)?.name ?? quest.area
-        var reason = lockReason(quest, progress).map(describe)
+        let lock = lockReason(quest, progress)
+        var reason = lock.map(describe)
+        if !progress.isReplay, case .after(let id)? = lock, pack.step(id) != nil, !storyKnown(id, progress) {
+            reason = "Later in the main story"
+        }
         if let to = quest.days?.to, progress.day > to, reason == nil { reason = "Ended after Day \(to)" }
         let state: LogState = progress.done.contains(quest.id) ? .done
             : progress.active.contains(quest.id) ? .started : reason == nil ? .open : .later

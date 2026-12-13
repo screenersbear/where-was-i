@@ -55,6 +55,25 @@ final class LogTests: XCTestCase {
         XCTAssertEqual(Set(engine.logStarted(p).map(\.id)), ["river-2", "q-reed-flute"])
     }
 
+    func testLaterQuestNeverNamesAStoryStepHeHasntReached() {
+        let side = pack.logLayout.tabs.first { $0.show.contains("side") }!
+        let fresh = engine.log(side, GameProgress(day: 1, done: [], active: [])).flatMap(\.entries)
+        XCTAssertEqual(fresh.first { $0.id == "q-reed-flute" }?.needs, "Later in the main story")
+        let further = engine.log(side, GameProgress(day: 1, done: ["town-0"], active: [])).flatMap(\.entries)
+        XCTAssertEqual(further.first { $0.id == "q-reed-flute" }?.needs, "After The Ferryman's Bell")
+    }
+
+    func testChapterGameListsOnlyWhatHeHasReached() {
+        let e = Engine(pack: chapters)
+        let tab = chapters.logLayout.tabs.first { $0.show.contains("side") }!
+        let fresh = GameProgress(day: 1, done: [], active: [])
+        let ids = e.log(tab, fresh).flatMap(\.entries).map(\.id)
+        XCTAssertFalse(ids.contains("q-isle-keeper"), "a quest from a later chapter stays out of a first run")
+        var replay = fresh
+        replay.mode = "replay"
+        XCTAssertTrue(e.log(tab, replay).flatMap(\.entries).map(\.id).contains("q-isle-keeper"))
+    }
+
     func testRegionKeepsOneRegion() {
         let e = Engine(pack: chapters)
         let tab = chapters.logLayout.tabs.first { !$0.show.contains("story") }!

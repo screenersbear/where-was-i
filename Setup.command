@@ -9,12 +9,12 @@ cd "$(dirname "$0")"
 say() { printf '\n== %s\n' "$1"; }
 
 say "Getting the latest app and game packs"
-git pull --ff-only
+git pull --ff-only || echo "Couldn't get the latest app (no connection?). Going on with the copy on this Mac."
 PACKS="$HOME/Developer/where-was-i-packs"
 if [ ! -d "$PACKS/.git" ]; then
   git clone https://github.com/screenersbear/where-was-i-packs.git "$PACKS"
 else
-  git -C "$PACKS" pull --ff-only
+  git -C "$PACKS" pull --ff-only || echo "Couldn't get the latest packs (no connection?). Going on with the copy on this Mac."
 fi
 
 say "Checking the packs before they go on the phone"
@@ -70,6 +70,9 @@ fi
 say "GitHub key for flags"
 # Kept in this Mac's keychain only. It goes into the app at build time and is removed from the folder after.
 KEY_SERVICE="where-was-i-flag-key"
+# Clear any key left by an earlier run, and make sure no copy is left behind however this run ends.
+forget_key_copies() { rm -f Packs/flag-key; find build -name flag-key -delete 2>/dev/null || true; }
+forget_key_copies
 if [ "${1:-}" = "--new-flag-key" ]; then
   security delete-generic-password -s "$KEY_SERVICE" -a "$USER" >/dev/null 2>&1 || true
 fi
@@ -93,8 +96,8 @@ else
     403|404) echo "This key can't reach the where-was-i-packs repo. Make one for that repo, then run: bash Setup.command --new-flag-key" ;;
     *) echo "Couldn't check the key with GitHub just now (no connection?). It goes in anyway." ;;
   esac
+  trap forget_key_copies EXIT
   (umask 077; printf '%s' "$FLAG_KEY" > Packs/flag-key)
-  trap 'rm -f Packs/flag-key' EXIT
 fi
 unset FLAG_KEY
 
