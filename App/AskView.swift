@@ -54,6 +54,10 @@ struct AskView: View {
         .navigationTitle("Ask")
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: speech.transcript) { _, text in if !text.isEmpty { question = text } }
+        // A text field that grows to more lines takes Return as a new line, so Return asks instead.
+        .onChange(of: question) { _, text in
+            if text.contains("\n") { question = text.replacingOccurrences(of: "\n", with: ""); ask() }
+        }
         .onChange(of: speech.listening) { _, listening in if !listening && !question.isEmpty { ask() } }
     }
 
