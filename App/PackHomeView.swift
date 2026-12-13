@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum Route: Hashable {
-    case findSpot, step(String), quest(String), sideQuests, ask, stats
+    case findSpot, step(String), quest(String), sideQuests, ask, stats, replayCheck, missed
 }
 
 /// Inside one game: its own colours, a stack of pages, and the flag button on every page.
@@ -23,6 +23,8 @@ struct PackRootView: View {
                         case .sideQuests: SideQuestsView(loaded: loaded)
                         case .ask: AskView(loaded: loaded, path: $path)
                         case .stats: StatsView(loaded: loaded)
+                        case .replayCheck: ReplayCheckView(loaded: loaded, path: $path)
+                        case .missed: MissedView(loaded: loaded)
                         }
                     }
                     .packPage(loaded: loaded, page: route.pageName(loaded.pack))
@@ -43,6 +45,8 @@ extension Route {
         case .sideQuests: return "Side quests"
         case .ask: return "Ask"
         case .stats: return "Stats"
+        case .replayCheck: return "What I've done"
+        case .missed: return "What I missed"
         }
     }
 }
@@ -96,7 +100,10 @@ struct PackHomeView: View {
             VStack(alignment: .leading, spacing: 16) {
                 Text(pack.title).font(style.title(34)).foregroundStyle(style.ink)
                     .accessibilityIdentifier("pack-title")
-                if progress.isEmpty {
+                if pack.has("replay") { ModeSwitch(loaded: loaded) }
+                if progress.isReplay {
+                    ReplayHome(loaded: loaded, path: $path)
+                } else if progress.isEmpty {
                     firstVisit
                 } else {
                     if pack.has("clock") { ClockCard(pack: pack, progress: progress) }
@@ -106,10 +113,16 @@ struct PackHomeView: View {
                     nearby(engine: engine, progress: progress, area: next.first?.area)
                 }
                 VStack(spacing: 10) {
-                    PackButton(title: "Find my spot", icon: "location.viewfinder", filled: progress.isEmpty) {
-                        path.append(.findSpot)
+                    if progress.isReplay {
+                        PackButton(title: "What I've done", icon: "checklist") { path.append(.replayCheck) }
+                            .accessibilityIdentifier("replay-check")
+                        PackButton(title: "Everything I missed", icon: "sparkle.magnifyingglass") { path.append(.missed) }
+                    } else {
+                        PackButton(title: "Find my spot", icon: "location.viewfinder", filled: progress.isEmpty) {
+                            path.append(.findSpot)
+                        }
+                        .accessibilityIdentifier("find-my-spot")
                     }
-                    .accessibilityIdentifier("find-my-spot")
                     PackButton(title: "Side quests and progress", icon: "list.bullet") { path.append(.sideQuests) }
                     PackButton(title: "Ask a question", icon: "text.bubble") { path.append(.ask) }
                     PackButton(title: "My stats", icon: "slider.horizontal.3") { path.append(.stats) }

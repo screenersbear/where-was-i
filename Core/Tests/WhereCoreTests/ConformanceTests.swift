@@ -14,7 +14,13 @@ final class ConformanceTests: XCTestCase {
         var answers: SpotAnswers
         var time: String?
         var stats: [String: String]?
+        var replay: Replay?
         var expect: Expect
+    }
+    struct Replay: Decodable {
+        var done: [String]?
+        var counts: [String: Int]?
+        var chapter: Int?
     }
     struct Expect: Decodable {
         var active: [String]?
@@ -25,6 +31,10 @@ final class ConformanceTests: XCTestCase {
         var readyIncludes: [String]?
         var laterIncludes: [String]?
         var previouslyOn: [String]?
+        var chapter: Int?
+        var missedIncludes: [String]?
+        var notMissed: [String]?
+        var missedFirstIn: [String: String]?
     }
 
     func run(pack packURL: URL, cases casesURL: URL) throws {
@@ -37,10 +47,24 @@ final class ConformanceTests: XCTestCase {
             var progress = GameProgress(day: c.answers.day, time: c.time, done: spot.done, active: spot.active,
                                         stats: c.stats ?? [:])
             progress.answers = c.answers
+            if let r = c.replay {
+                progress = GameProgress(done: Set(pack.steps.map(\.id)).union(r.done ?? []))
+                progress.mode = "replay"
+                progress.counts = r.counts ?? [:]
+                progress.replayChapter = r.chapter
+            }
             let e = c.expect
-            if let want = e.active { XCTAssertEqual(Set(want), spot.active, c.name) }
-            if let want = e.doneIncludes { XCTAssertTrue(Set(want).isSubset(of: spot.done), "\(c.name): done") }
-            if let want = e.notDone { XCTAssertTrue(Set(want).isDisjoint(with: spot.done), "\(c.name): not done") }
+            let missed = engine.missed(progress)
+            let missedIDs = Set(missed.flatMap { $0.items.map(\.id) })
+            if let want = e.chapter { XCTAssertEqual(engine.currentChapter(progress), want, "\(c.name): chapter") }
+            if let want = e.missedIncludes { XCTAssertTrue(Set(want).isSubset(of: missedIDs), "\(c.name): missed") }
+            if let want = e.notMissed { XCTAssertTrue(Set(want).isDisjoint(with: missedIDs), "\(c.name): not missed") }
+            for (area, id) in e.missedFirstIn ?? [:] {
+                XCTAssertEqual(missed.first { $0.id == area }?.items.first?.id, id, "\(c.name): first missed in \(area)")
+            }
+            if let want = e.active { XCTAssertEqual(Set(want), progress.active, c.name) }
+            if let want = e.doneIncludes { XCTAssertTrue(Set(want).isSubset(of: progress.done), "\(c.name): done") }
+            if let want = e.notDone { XCTAssertTrue(Set(want).isDisjoint(with: progress.done), "\(c.name): not done") }
             if let want = e.nextUpFirst { XCTAssertEqual(engine.nextUp(progress).first?.id, want, c.name) }
             if let want = e.previouslyOn { XCTAssertEqual(engine.previouslyOn(progress).map(\.id), want, c.name) }
             if let area = e.area {
@@ -66,6 +90,18 @@ final class ConformanceTests: XCTestCase {
             throw XCTSkip("No real pack given; the Mac setup runs this one.")
         }
         try run(pack: URL(fileURLWithPath: pack), cases: URL(fileURLWithPath: cases))
+    }
+
+    func testChapterDemoPack() throws {
+        try run(pack: Self.repo.appendingPathComponent("Packs/demo-chapters/pack.json"),
+                cases: Self.repo.appendingPathComponent("checks/spots-demo-chapters.json"))
+    }
+
+    func testOldSavesStillLoad() throws {
+        let old = #"{"day":2,"done":["a"],"active":[],"stats":{},"updatedAt":0}"#
+        let p = try JSONDecoder().decode(GameProgress.self, from: Data(old.utf8))
+        XCTAssertFalse(p.isReplay)
+        XCTAssertNil(p.counts)
     }
 
     func testNoSpoilersInDemo() throws {

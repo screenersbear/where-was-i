@@ -15,6 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 tools/check_pack.py Packs/demo/pack.json checks/spots-demo.json
+      - run: python3 tools/check_pack.py Packs/demo-chapters/pack.json checks/spots-demo-chapters.json
       - run: python3 tools/check_offline.py
       - run: python3 tools/check_public.py
 

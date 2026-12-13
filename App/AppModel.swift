@@ -54,7 +54,7 @@ final class AppModel: ObservableObject {
         network.start()
     }
 
-    /// Every pack folder inside the app's Packs folder. The made-up demo shows only when it's alone.
+    /// Every pack folder inside the app's Packs folder. The made-up demos show only when they're alone.
     static func loadPacks(includeDemo: Bool) -> [LoadedPack] {
         guard let root = Bundle.main.url(forResource: "Packs", withExtension: nil) else { return [] }
         let folders = (try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? []
@@ -63,8 +63,13 @@ final class AppModel: ObservableObject {
             return LoadedPack(pack: pack, folder: folder)
         }
         found.sort { $0.pack.title < $1.pack.title }
-        let real = found.filter { $0.id != "demo" }
-        return includeDemo || real.isEmpty ? found : real
+        let real = found.filter { !$0.id.hasPrefix("demo") }
+        if includeDemo {
+            // Screen tests use one made-up pack at a time: the chapter demo only when asked for.
+            let want = ProcessInfo.processInfo.arguments.contains("-chapterDemo") ? "demo-chapters" : "demo"
+            return found.filter { $0.id == want }
+        }
+        return real.isEmpty ? found : real
     }
 
     var currentPack: LoadedPack? { packs.first { $0.id == currentPackID } }
@@ -109,6 +114,37 @@ final class AppModel: ObservableObject {
             }
         }
         Feedback.success()
+    }
+
+    /// First playthrough or replay. Switching keeps everything he has told the app.
+    func setReplay(_ on: Bool, pack: Pack) {
+        update(pack.id) { p in
+            p.mode = on ? "replay" : nil
+            if on { p.done.formUnion(pack.steps.map(\.id)); p.active = [] }
+        }
+        Feedback.success()
+    }
+
+    /// Replay check-in: the chapter he loaded and what he has already done.
+    func applyReplay(chapter: Int?, done: Set<String>, counts: [String: Int], pack: Pack) {
+        update(pack.id) { p in
+            p.mode = "replay"
+            p.replayChapter = chapter
+            p.done = Set(pack.steps.map(\.id)).union(done)
+            p.active = []
+            p.counts = counts
+        }
+    }
+
+    func setCount(_ id: String, to value: Int, pack: Pack) {
+        update(pack.id) { p in
+            var counts = p.counts ?? [:]
+            counts[id] = value
+            p.counts = counts
+            if let total = pack.quest(id)?.count {
+                if value >= total { p.done.insert(id) } else { p.done.remove(id) }
+            }
+        }
     }
 
     func undoDone(_ id: String, pack: Pack) {

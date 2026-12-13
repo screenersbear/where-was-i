@@ -21,6 +21,8 @@ public struct Pack: Codable, Identifiable, Hashable {
     public var quests: [Quest]
     public var facts: [Fact]
     public var spoilerWords: [String]
+    /// For story games told in chapters (no clock): which regions each chapter lets you roam.
+    public var chapters: [Chapter]?
 
     public static func load(from url: URL) throws -> Pack {
         try JSONDecoder().decode(Pack.self, from: Data(contentsOf: url))
@@ -31,6 +33,15 @@ public struct Pack: Codable, Identifiable, Hashable {
     public func step(_ id: String) -> Step? { steps.first { $0.id == id } }
     public func quest(_ id: String) -> Quest? { quests.first { $0.id == id } }
     public func title(of id: String) -> String { step(id)?.title ?? quest(id)?.title ?? id }
+    public func chapter(_ number: Int) -> Chapter? { chapters?.first { $0.number == number } }
+}
+
+public struct Chapter: Codable, Hashable, Identifiable {
+    public var number: Int
+    public var title: String
+    public var area: String
+    public var openAreas: [String]
+    public var id: Int { number }
 }
 
 public struct PackTheme: Codable, Hashable {
@@ -105,6 +116,7 @@ public struct Fight: Codable, Hashable {
 public struct Step: Codable, Hashable, Identifiable {
     public var id: String
     public var chain: String?
+    public var chapter: Int?
     public var order: Int
     public var area: String
     public var part: String?
@@ -127,7 +139,7 @@ public struct Step: Codable, Hashable, Identifiable {
 /// A side quest or a Canvas of Prayers request.
 public struct Quest: Codable, Hashable, Identifiable {
     public var id: String
-    public var kind: String          // "side" or "canvas"
+    public var kind: String          // "side" or "canvas"; chapter games add world kinds like "intel"
     public var area: String
     public var title: String
     public var giver: String?
@@ -145,6 +157,15 @@ public struct Quest: Codable, Hashable, Identifiable {
     public var reward: String?
     public var missable: Bool
     public var differ: Bool
+    // Chapter games only.
+    public var fromChapter: Int?
+    public var chapterOnly: Bool?     // can only be done during that one chapter (replay it with Chapter Select)
+    public var count: Int?            // a group of the same thing in one region, like 6 towers
+    public var category: String?
+    public var places: [String]?
+    public var hard: String?          // what Hard mode adds, like a manuscript
+
+    public var isSideQuest: Bool { kind == "side" || kind == "canvas" }
 }
 
 public struct Fact: Codable, Hashable, Identifiable {

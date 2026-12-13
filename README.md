@@ -8,6 +8,13 @@ This repo is public and holds **code only**. Game packs (guide data and game pic
 repo `screenersbear/where-was-i-packs` and are copied in on the Mac at install time. `tools/check_public.py`
 fails the build if game art, guide text or a key ever lands here.
 
+## Replay mode
+
+For games told in chapters (like the second pack), the home page has a switch: First playthrough or Replaying.
+Replaying is for a game you've finished: tell it which chapter you loaded with Chapter Select and tick what
+you've already done (side quests, plus counts for things like towers), and it lists only what you missed,
+by region, with which chapter to load. Spoilers are relaxed there, since you know the story.
+
 ## Put it on your iPhone
 
 1. Plug the iPhone into the Mac and unlock it.

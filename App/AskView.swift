@@ -77,8 +77,10 @@ struct AskView: View {
         thinking = true
         Task {
             let worded = await OnDeviceAI.answer(question: q, notes: hits, pack: pack)
-            // The model's wording is used only when it trips none of the pack's spoiler words.
-            if let worded, !pack.spoilerWords.contains(where: { Engine.containsWord(worded, $0) }) {
+            // The model's wording is used only when it trips none of the pack's spoiler words,
+            // unless he's replaying a game he has finished.
+            let replaying = model.progress(pack.id).isReplay
+            if let worded, replaying || !pack.spoilerWords.contains(where: { Engine.containsWord(worded, $0) }) {
                 answer = worded
             }
             thinking = false

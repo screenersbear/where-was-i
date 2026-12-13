@@ -110,6 +110,7 @@ public struct Engine {
     public enum LockReason: Hashable {
         case after(String)
         case fromDay(Int)
+        case fromChapter(Int)
         case needs(stat: String, level: String)
     }
 
@@ -128,7 +129,7 @@ public struct Engine {
     public func sideQuests(_ progress: GameProgress, area: String) -> SideQuestList {
         var list = SideQuestList(ready: [], later: [])
         let sorted = pack.quests.sorted { $0.title.lowercased() < $1.title.lowercased() }
-        for quest in sorted where quest.area == area && !progress.done.contains(quest.id) {
+        for quest in sorted where quest.isSideQuest && quest.area == area && !progress.done.contains(quest.id) {
             if let to = quest.days?.to, progress.day > to { continue }
             if let reason = lockReason(quest, progress) {
                 list.later.append(Locked(quest: quest, reason: reason))
@@ -144,6 +145,7 @@ public struct Engine {
             return .after(missing.id)
         }
         if let from = quest.days?.from, progress.day < from { return .fromDay(from) }
+        if let from = quest.fromChapter, let now = currentChapter(progress), now < from { return .fromChapter(from) }
         if let need = quest.needs.first(where: { !statOK($0, progress) }) {
             return .needs(stat: need.stat, level: need.atLeast)
         }
@@ -154,10 +156,87 @@ public struct Engine {
         switch reason {
         case .after(let id): return "After \(pack.title(of: id))"
         case .fromDay(let day): return "From Day \(day)"
+        case .fromChapter(let chapter): return "From Chapter \(chapter)"
         case .needs(let stat, let level):
             let label = pack.stats.first { $0.id == stat }?.label ?? stat
             return "\(label): \(level)"
         }
+    }
+
+    // MARK: Chapters and replays
+
+    /// The chapter he's in. First run: the chapter of the step he's on, else of the first story step not done.
+    /// Replay: the chapter he loaded with Chapter Select, or nil after the credits (everything open).
+    public func currentChapter(_ progress: GameProgress) -> Int? {
+        guard pack.chapters != nil else { return nil }
+        if progress.isReplay { return progress.replayChapter }
+        let ordered = pack.steps.sorted { $0.order < $1.order }
+        if let on = ordered.last(where: { progress.active.contains($0.id) })?.chapter { return on }
+        return ordered.first { !progress.done.contains($0.id) }?.chapter ?? pack.chapters?.last?.number
+    }
+
+    /// How many of a quest or group he still has to do (0 when finished).
+    public func remaining(_ quest: Quest, _ progress: GameProgress) -> Int {
+        if progress.done.contains(quest.id) { return 0 }
+        let total = quest.count ?? 1
+        return max(0, total - (progress.counts?[quest.id] ?? 0))
+    }
+
+    /// Whether he can do it while in this chapter: its own chapter for chapter-only things,
+    /// otherwise any chapter from its first that lets him roam its region.
+    public func openIn(_ quest: Quest, chapter: Int) -> Bool {
+        let from = quest.fromChapter ?? 1
+        if quest.chapterOnly == true { return chapter == from }
+        guard chapter >= from, let c = pack.chapter(chapter) else { return false }
+        return c.openAreas.contains(quest.area)
+    }
+
+    /// Where to go with Chapter Select, in a few words.
+    public func replayHint(_ quest: Quest) -> String {
+        let from = quest.fromChapter ?? 1
+        if quest.chapterOnly == true { return "Only in Chapter \(from)" }
+        let open = (pack.chapters ?? []).map(\.number).filter { openIn(quest, chapter: $0) }
+        guard let first = open.first, let last = open.last else { return "Chapter \(from)" }
+        return first == last ? "Chapter \(first)" : "Chapter \(first) on, or \(last) with every region open"
+    }
+
+    public struct Missed: Identifiable {
+        public var quest: Quest
+        public var left: Int
+        public var openNow: Bool
+        public var blocked: Bool          // waits on another quest first
+        public var hint: String
+        public var id: String { quest.id }
+    }
+
+    public struct MissedArea: Identifiable {
+        public var area: Area
+        public var items: [Missed]
+        public var id: String { area.id }
+    }
+
+    static let kindOrder = ["side", "canvas", "quest-chain", "intel", "cards", "challenge", "minigame", "collectible"]
+
+    /// Replay mode: everything he hasn't done, by region. What he can do in the chapter he loaded comes first,
+    /// then things tied to one chapter, then by chapter, kind and name.
+    public func missed(_ progress: GameProgress) -> [MissedArea] {
+        let chapter = currentChapter(progress)
+        return pack.areas.compactMap { area in
+            let items = pack.quests.filter { $0.area == area.id }.compactMap { q -> Missed? in
+                let left = remaining(q, progress)
+                guard left > 0 else { return nil }
+                let open = chapter.map { openIn(q, chapter: $0) } ?? (q.chapterOnly != true)
+                let blocked = !q.requires.allSatisfy { met($0, progress.done, progress.active) }
+                return Missed(quest: q, left: left, openNow: open, blocked: blocked, hint: replayHint(q))
+            }
+            .sorted { Engine.sortKey($0) < Engine.sortKey($1) }
+            return items.isEmpty ? nil : MissedArea(area: area, items: items)
+        }
+    }
+
+    static func sortKey(_ m: Missed) -> (Int, Int, Int, Int, Int, String) {
+        (m.openNow ? 0 : 1, m.quest.chapterOnly == true ? 0 : 1, m.blocked ? 1 : 0, m.quest.fromChapter ?? 0,
+         kindOrder.firstIndex(of: m.quest.kind) ?? kindOrder.count, m.quest.title.lowercased())
     }
 
     // MARK: Time
@@ -193,6 +272,7 @@ public struct Engine {
         for q in pack.quests {
             scan(q.id, "directions", q.directions); scan(q.id, "place", [q.place]); scan(q.id, "chainNote", [q.chainNote])
             scan(q.id, "requiresText", [q.requiresText]); scan(q.id, "reward", [q.reward])
+            scan(q.id, "places", q.places ?? []); scan(q.id, "hard", [q.hard])
         }
         return hits
     }

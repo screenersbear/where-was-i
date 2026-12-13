@@ -66,6 +66,40 @@ final class WhereUITests: XCTestCase {
         snap("08-ask")
     }
 
+    /// A story told in chapters: pick a chapter and scene, then switch to replay and list what was missed.
+    func testChapterGameAndReplay() throws {
+        app.launchArguments = ["-uiTest", "-chapterDemo"]
+        app.launch()
+        if app.buttons["back-to-shelf"].waitForExistence(timeout: 3) { app.buttons["back-to-shelf"].tap() }
+        XCTAssertTrue(app.buttons["open-guide"].waitForExistence(timeout: 10))
+        app.buttons["open-guide"].tap()
+        XCTAssertTrue(app.staticTexts["pack-title"].waitForExistence(timeout: 5))
+        if app.buttons["First playthrough"].exists { app.buttons["First playthrough"].tap() }
+        app.buttons["find-my-spot"].tap()
+        app.buttons["chapter-2"].tap()
+        let scene = app.buttons["scene-c2-2"]
+        XCTAssertTrue(scene.waitForExistence(timeout: 5))
+        scene.tap()
+        snap("10-chapter-find-spot")
+        app.buttons["show-me"].tap()
+        XCTAssertTrue(app.staticTexts["Find the glass well"].waitForExistence(timeout: 5))
+        snap("11-chapter-home")
+
+        app.buttons["Replaying"].tap()
+        XCTAssertTrue(app.buttons["replay-check"].waitForExistence(timeout: 5))
+        snap("12-replay-home")
+        app.buttons["replay-check"].tap()
+        app.buttons["chapter-3"].tap()
+        let tick = app.buttons["tick-q-harbor-nets"]
+        XCTAssertTrue(tick.waitForExistence(timeout: 5))
+        tick.tap()
+        snap("13-replay-check")
+        app.buttons["show-missed"].tap()
+        XCTAssertTrue(app.staticTexts["Ferry card table"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Mend the nets"].exists)
+        snap("14-missed")
+    }
+
     /// Opening the app again must show the same place: progress is read back from the phone.
     func testProgressSurvivesRelaunch() throws {
         app.launchArguments = ["-uiTest", "-seedDemoProgress"]

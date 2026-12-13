@@ -19,12 +19,14 @@ fi
 say "Checking the packs before they go on the phone"
 for pack in "$PACKS"/*/pack.json; do
   dir="$(dirname "$pack")"
-  python3 tools/check_pack.py "$pack" "$PACKS/checks/spots.json"
+  python3 tools/check_pack.py "$pack" "$PACKS/checks/spots-$(basename "$dir").json"
 done
 python3 tools/check_offline.py
 
 say "Fetching game pictures for your copy (kept on this Mac, never in a public repo)"
-python3 "$PACKS/tools/fetch_art.py" "$PACKS/lightning-returns" || echo "Some pictures couldn't be fetched. The app draws its own cover instead."
+for pack in "$PACKS"/*/pack.json; do
+  python3 "$PACKS/tools/fetch_art.py" "$(dirname "$pack")" || echo "Some pictures couldn't be fetched. The app draws its own cover instead."
+done
 
 say "Copying the packs into the app"
 for dir in "$PACKS"/*/; do

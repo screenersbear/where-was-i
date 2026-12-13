@@ -1,0 +1,560 @@
+{
+ "format": 1,
+ "id": "demo-chapters",
+ "title": "The Glass Coast",
+ "fullTitle": "The Glass Coast (made-up demo)",
+ "platform": "Demo",
+ "line": "A made-up story in four chapters.",
+ "theme": {
+  "ground": "#14201F",
+  "panel": "#1C2B29",
+  "ink": "#EFEAE0",
+  "dim": "#A3ADA8",
+  "accent": "#7FB59A",
+  "accent2": "#D08A4E",
+  "display": "Georgia-Bold"
+ },
+ "cover": null,
+ "coverPage": null,
+ "clock": null,
+ "features": [
+  "linear",
+  "replay"
+ ],
+ "startDone": [],
+ "stats": [
+  {
+   "id": "difficulty",
+   "label": "Mode",
+   "kind": "choice",
+   "options": [
+    "Easy",
+    "Normal",
+    "Hard"
+   ],
+   "help": "The difficulty you picked.",
+   "impliedBy": null
+  }
+ ],
+ "areas": [
+  {
+   "id": "harbor",
+   "name": "The Harbor",
+   "blurb": null
+  },
+  {
+   "id": "dunes",
+   "name": "The Dunes",
+   "blurb": null
+  },
+  {
+   "id": "other",
+   "name": "At sea",
+   "blurb": null
+  },
+  {
+   "id": "isle",
+   "name": "The Isle",
+   "blurb": null
+  }
+ ],
+ "chains": [
+  {
+   "id": "ch1",
+   "number": "1",
+   "name": "The Lighthouse",
+   "area": "harbor",
+   "ask": "scene",
+   "fromDay": null
+  },
+  {
+   "id": "ch2",
+   "number": "2",
+   "name": "Sand and Glass",
+   "area": "dunes",
+   "ask": "scene",
+   "fromDay": null
+  },
+  {
+   "id": "ch3",
+   "number": "3",
+   "name": "Night Crossing",
+   "area": "other",
+   "ask": "scene",
+   "fromDay": null
+  },
+  {
+   "id": "ch4",
+   "number": "4",
+   "name": "The Isle",
+   "area": "isle",
+   "ask": "scene",
+   "fromDay": null
+  }
+ ],
+ "steps": [
+  {
+   "id": "c1-1",
+   "chain": "ch1",
+   "chapter": 1,
+   "order": 1,
+   "area": "harbor",
+   "part": null,
+   "title": "Leave the lighthouse",
+   "place": null,
+   "hours": null,
+   "fromDay": null,
+   "requires": [],
+   "directions": [
+    "Take the spiral stair down and out the front door."
+   ],
+   "meet": [
+    "Mara"
+   ],
+   "boss": null,
+   "scene": "A white lighthouse above grey water",
+   "pictureURL": null,
+   "picturePage": null,
+   "recap": "Climbed down from the lighthouse",
+   "final": false,
+   "differ": false
+  },
+  {
+   "id": "c1-2",
+   "chain": "ch1",
+   "chapter": 1,
+   "order": 2,
+   "area": "harbor",
+   "part": null,
+   "title": "Reach the fish market",
+   "place": null,
+   "hours": null,
+   "fromDay": null,
+   "requires": [
+    {
+     "id": "c1-1",
+     "state": "done"
+    }
+   ],
+   "directions": [
+    "Follow the quay south to the market."
+   ],
+   "meet": [],
+   "boss": null,
+   "scene": "Striped awnings over wet stone stalls",
+   "pictureURL": null,
+   "picturePage": null,
+   "recap": "Found the market and the ferry office",
+   "final": false,
+   "differ": false
+  },
+  {
+   "id": "c2-1",
+   "chain": "ch2",
+   "chapter": 2,
+   "order": 3,
+   "area": "dunes",
+   "part": null,
+   "title": "Cross the first dune",
+   "place": null,
+   "hours": null,
+   "fromDay": null,
+   "requires": [
+    {
+     "id": "c1-2",
+     "state": "done"
+    }
+   ],
+   "directions": [
+    "Head inland past the last fence post."
+   ],
+   "meet": [
+    "Oren"
+   ],
+   "boss": null,
+   "scene": "Pale sand under a low orange sun",
+   "pictureURL": null,
+   "picturePage": null,
+   "recap": "Crossed the first dune on foot",
+   "final": false,
+   "differ": false
+  },
+  {
+   "id": "c2-2",
+   "chain": "ch2",
+   "chapter": 2,
+   "order": 4,
+   "area": "dunes",
+   "part": null,
+   "title": "Find the glass well",
+   "place": null,
+   "hours": null,
+   "fromDay": null,
+   "requires": [
+    {
+     "id": "c2-1",
+     "state": "done"
+    }
+   ],
+   "directions": [
+    "Follow the cairns west until the ground glitters."
+   ],
+   "meet": [],
+   "boss": "Sand Wyrm",
+   "scene": "A ring of green glass in the sand",
+   "pictureURL": null,
+   "picturePage": null,
+   "recap": "Found the glass well",
+   "final": false,
+   "differ": false
+  },
+  {
+   "id": "c2-3",
+   "chain": "ch2",
+   "chapter": 2,
+   "order": 5,
+   "area": "dunes",
+   "part": null,
+   "title": "Camp at the oasis",
+   "place": null,
+   "hours": null,
+   "fromDay": null,
+   "requires": [
+    {
+     "id": "c2-2",
+     "state": "done"
+    }
+   ],
+   "directions": [
+    "Go north from the well to the palms."
+   ],
+   "meet": [],
+   "boss": null,
+   "scene": "Palms around a still pool at dusk",
+   "pictureURL": null,
+   "picturePage": null,
+   "recap": "Made camp at the oasis",
+   "final": false,
+   "differ": false
+  },
+  {
+   "id": "c3-1",
+   "chain": "ch3",
+   "chapter": 3,
+   "order": 6,
+   "area": "other",
+   "part": null,
+   "title": "Board the night ferry",
+   "place": null,
+   "hours": null,
+   "fromDay": null,
+   "requires": [
+    {
+     "id": "c2-3",
+     "state": "done"
+    }
+   ],
+   "directions": [
+    "Walk the length of the deck to the bow."
+   ],
+   "meet": [],
+   "boss": null,
+   "scene": "Lanterns on a ferry deck at night",
+   "pictureURL": null,
+   "picturePage": null,
+   "recap": "Rode the night ferry",
+   "final": false,
+   "differ": false
+  },
+  {
+   "id": "c4-1",
+   "chain": "ch4",
+   "chapter": 4,
+   "order": 7,
+   "area": "isle",
+   "part": null,
+   "title": "Land on the isle",
+   "place": null,
+   "hours": null,
+   "fromDay": null,
+   "requires": [
+    {
+     "id": "c3-1",
+     "state": "done"
+    }
+   ],
+   "directions": [
+    "Climb the jetty steps to the cliff path."
+   ],
+   "meet": [
+    "Mara",
+    "Oren"
+   ],
+   "boss": null,
+   "scene": "Black cliffs and a narrow jetty",
+   "pictureURL": null,
+   "picturePage": null,
+   "recap": "Landed on the isle",
+   "final": false,
+   "differ": false
+  },
+  {
+   "id": "c4-2",
+   "chain": "ch4",
+   "chapter": 4,
+   "order": 8,
+   "area": "isle",
+   "part": null,
+   "title": "Open the tide gate",
+   "place": null,
+   "hours": null,
+   "fromDay": null,
+   "requires": [
+    {
+     "id": "c4-1",
+     "state": "done"
+    }
+   ],
+   "directions": [
+    "Turn both wheels on the sea wall."
+   ],
+   "meet": [],
+   "boss": "Gate Keeper",
+   "scene": "A rusted gate in a sea wall",
+   "pictureURL": null,
+   "picturePage": null,
+   "recap": "Opened the tide gate",
+   "final": false,
+   "differ": false
+  }
+ ],
+ "quests": [
+  {
+   "id": "q-harbor-nets",
+   "kind": "side",
+   "area": "harbor",
+   "title": "Mend the nets",
+   "giver": null,
+   "place": null,
+   "hours": null,
+   "days": null,
+   "requires": [],
+   "needs": [],
+   "requiresText": null,
+   "chain": null,
+   "chainNote": null,
+   "stars": 1,
+   "fight": null,
+   "directions": [
+    "Bring three ropes to the net mender."
+   ],
+   "reward": null,
+   "missable": false,
+   "differ": false,
+   "fromChapter": 1,
+   "chapterOnly": null,
+   "count": null,
+   "category": null,
+   "places": null,
+   "hard": null
+  },
+  {
+   "id": "q-dunes-lost-goat",
+   "kind": "side",
+   "area": "dunes",
+   "title": "The lost goat",
+   "giver": null,
+   "place": null,
+   "hours": null,
+   "days": null,
+   "requires": [],
+   "needs": [],
+   "requiresText": null,
+   "chain": null,
+   "chainNote": null,
+   "stars": 1,
+   "fight": null,
+   "directions": [
+    "Look behind the tall dune for the goat."
+   ],
+   "reward": null,
+   "missable": false,
+   "differ": false,
+   "fromChapter": 2,
+   "chapterOnly": null,
+   "count": null,
+   "category": null,
+   "places": null,
+   "hard": null
+  },
+  {
+   "id": "q-dunes-race",
+   "kind": "side",
+   "area": "dunes",
+   "title": "Sand sled race",
+   "giver": null,
+   "place": null,
+   "hours": null,
+   "days": null,
+   "requires": [
+    {
+     "id": "q-dunes-lost-goat",
+     "state": "done"
+    }
+   ],
+   "needs": [],
+   "requiresText": null,
+   "chain": null,
+   "chainNote": null,
+   "stars": 2,
+   "fight": null,
+   "directions": [
+    "Win the sled race at the oasis."
+   ],
+   "reward": null,
+   "missable": false,
+   "differ": false,
+   "fromChapter": 2,
+   "chapterOnly": null,
+   "count": null,
+   "category": null,
+   "places": null,
+   "hard": "Gold sled"
+  },
+  {
+   "id": "w-dunes-towers",
+   "kind": "intel",
+   "area": "dunes",
+   "title": "Signal towers",
+   "giver": null,
+   "place": null,
+   "hours": null,
+   "days": null,
+   "requires": [],
+   "needs": [],
+   "requiresText": null,
+   "chain": null,
+   "chainNote": null,
+   "stars": 1,
+   "fight": null,
+   "directions": [
+    "Climb each tower and light the beacon."
+   ],
+   "reward": null,
+   "missable": false,
+   "differ": false,
+   "fromChapter": 2,
+   "chapterOnly": null,
+   "count": 3,
+   "category": "Tower",
+   "places": null,
+   "hard": null
+  },
+  {
+   "id": "w-ferry-cards",
+   "kind": "minigame",
+   "area": "other",
+   "title": "Ferry card table",
+   "giver": null,
+   "place": null,
+   "hours": null,
+   "days": null,
+   "requires": [],
+   "needs": [],
+   "requiresText": null,
+   "chain": null,
+   "chainNote": null,
+   "stars": 1,
+   "fight": null,
+   "directions": [
+    "Beat the card dealer on the ferry."
+   ],
+   "reward": null,
+   "missable": true,
+   "differ": false,
+   "fromChapter": 3,
+   "chapterOnly": true,
+   "count": null,
+   "category": "Cards",
+   "places": null,
+   "hard": null
+  },
+  {
+   "id": "q-isle-keeper",
+   "kind": "side",
+   "area": "isle",
+   "title": "The keeper's log",
+   "giver": null,
+   "place": null,
+   "hours": null,
+   "days": null,
+   "requires": [],
+   "needs": [],
+   "requiresText": null,
+   "chain": null,
+   "chainNote": null,
+   "stars": 1,
+   "fight": null,
+   "directions": [
+    "Read the log in the gatehouse."
+   ],
+   "reward": null,
+   "missable": false,
+   "differ": false,
+   "fromChapter": 4,
+   "chapterOnly": null,
+   "count": null,
+   "category": null,
+   "places": null,
+   "hard": null
+  }
+ ],
+ "facts": [
+  {
+   "id": "f-chapter-select",
+   "topic": "replay",
+   "text": "After the credits you can load any chapter again and keep what you have done."
+  }
+ ],
+ "spoilerWords": [
+  "betrays",
+  "dies",
+  "the truth",
+  "really is"
+ ],
+ "chapters": [
+  {
+   "number": 1,
+   "title": "The Lighthouse",
+   "area": "harbor",
+   "openAreas": [
+    "harbor"
+   ]
+  },
+  {
+   "number": 2,
+   "title": "Sand and Glass",
+   "area": "dunes",
+   "openAreas": [
+    "harbor",
+    "dunes"
+   ]
+  },
+  {
+   "number": 3,
+   "title": "Night Crossing",
+   "area": "other",
+   "openAreas": []
+  },
+  {
+   "number": 4,
+   "title": "The Isle",
+   "area": "isle",
+   "openAreas": [
+    "harbor",
+    "dunes",
+    "isle"
+   ]
+  }
+ ]
+}

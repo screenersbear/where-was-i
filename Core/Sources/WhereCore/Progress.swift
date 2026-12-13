@@ -31,6 +31,12 @@ public struct GameProgress: Codable, Hashable {
     public var statsCheckedAt: Date?
     public var answers: SpotAnswers?
     public var updatedAt: Date
+    /// "replay" once he has finished the game and is going back for what he missed. nil means first run.
+    public var mode: String?
+    /// How many of a counted group he has done, like 4 of 6 towers.
+    public var counts: [String: Int]?
+    /// In a replay, the chapter he has loaded with Chapter Select. nil means after the credits.
+    public var replayChapter: Int?
 
     public init(day: Int = 1, time: String? = nil, done: Set<String> = [], active: Set<String> = [],
                 stats: [String: String] = [:], answers: SpotAnswers? = nil, updatedAt: Date = Date()) {
@@ -43,7 +49,8 @@ public struct GameProgress: Codable, Hashable {
         self.updatedAt = updatedAt
     }
 
-    public var isEmpty: Bool { done.isEmpty && active.isEmpty && answers == nil }
+    public var isEmpty: Bool { done.isEmpty && active.isEmpty && answers == nil && mode == nil }
+    public var isReplay: Bool { mode == "replay" }
 }
 
 /// Everything the app saves: one progress per game plus the last game he used.

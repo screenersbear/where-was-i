@@ -57,6 +57,7 @@ def gates_match_text(pack):
     parts = {s["part"]: s["id"] for s in pack["steps"] if s.get("part")}
     titles = {q["title"].lower(): q["id"] for q in pack["quests"]}
     problems = []
+    has_chocobo = any(s["id"] == "chocobo" for s in pack["stats"])
     for q in pack["quests"]:
         text = q.get("requiresText") or ""
         have = {r["id"] for r in q.get("requires", [])}
@@ -66,7 +67,7 @@ def gates_match_text(pack):
             for w in want:
                 if w not in have and w != q["id"]:
                     problems.append("%s: guide says %r but the pack has no gate on %s" % (q["id"], text, w))
-        if re.search(r"\bglid", text, re.I) and not q.get("needs"):
+        if has_chocobo and re.search(r"\bglid", text, re.I) and not q.get("needs"):
             problems.append("%s: guide mentions gliding but the pack has no chocobo need" % q["id"])
     return problems
 

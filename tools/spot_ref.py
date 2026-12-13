@@ -10,6 +10,8 @@ import re
 import sys
 
 STATES = ("notYet", "started", "done")
+SIDE_KINDS = ("side", "canvas")
+KIND_ORDER = ["side", "canvas", "quest-chain", "intel", "cards", "challenge", "minigame", "collectible"]
 
 
 def minutes(hhmm):
@@ -126,7 +128,7 @@ class Engine:
         stats = stats or {}
         ready, later = [], []
         for q in sorted(self.pack["quests"], key=lambda q: q["title"].lower()):
-            if q["area"] != area or q["id"] in done:
+            if q["kind"] not in SIDE_KINDS or q["area"] != area or q["id"] in done:
                 continue
             days = q.get("days") or {}
             if days.get("to") and day > days["to"]:
@@ -137,6 +139,9 @@ class Engine:
                 reason = "after:" + missing[0]["id"]
             elif days.get("from") and day < days["from"]:
                 reason = "day:%d" % days["from"]
+            elif q.get("fromChapter") and self.current_chapter(progress) is not None \
+                    and self.current_chapter(progress) < q["fromChapter"]:
+                reason = "chapter:%d" % q["fromChapter"]
             else:
                 for need in q.get("needs", []):
                     if not self.stat_ok(need, stats, done):
@@ -148,12 +153,58 @@ class Engine:
                 ready.append(q["id"])
         return {"ready": ready, "later": later}
 
+    # ---- Chapters and replays -------------------------------------------------------------------
+    def current_chapter(self, progress):
+        """First run: chapter of the step he's on, else of the first story step not done.
+        Replay: the chapter he loaded with Chapter Select, or None after the credits."""
+        if not self.pack.get("chapters"):
+            return None
+        if progress.get("mode") == "replay":
+            return progress.get("replayChapter")
+        ordered = sorted(self.pack["steps"], key=lambda s: s["order"])
+        on = [s for s in ordered if s["id"] in set(progress["active"])]
+        if on and on[-1].get("chapter") is not None:
+            return on[-1]["chapter"]
+        nxt = [s for s in ordered if s["id"] not in set(progress["done"])]
+        return nxt[0].get("chapter") if nxt else self.pack["chapters"][-1]["number"]
+
+    def remaining(self, q, progress):
+        if q["id"] in set(progress["done"]):
+            return 0
+        return max(0, (q.get("count") or 1) - progress.get("counts", {}).get(q["id"], 0))
+
+    def open_in(self, q, chapter):
+        start = q.get("fromChapter") or 1
+        if q.get("chapterOnly"):
+            return chapter == start
+        c = next((c for c in self.pack.get("chapters", []) if c["number"] == chapter), None)
+        return chapter >= start and c is not None and q["area"] in c["openAreas"]
+
+    def missed(self, progress):
+        """Replay: {area: [ids not done]}, what's open in the loaded chapter first."""
+        chapter = self.current_chapter(progress)
+        out = {}
+        for area in self.pack["areas"]:
+            items = []
+            for q in self.pack["quests"]:
+                if q["area"] != area["id"] or self.remaining(q, progress) == 0:
+                    continue
+                open_now = self.open_in(q, chapter) if chapter is not None else not q.get("chapterOnly")
+                kind = KIND_ORDER.index(q["kind"]) if q["kind"] in KIND_ORDER else len(KIND_ORDER)
+                blocked = not all(self.met(r, set(progress["done"]), set(progress["active"])) for r in q.get("requires", []))
+                key = (not open_now, not q.get("chapterOnly"), blocked, q.get("fromChapter") or 0, kind, q["title"].lower())
+                items.append((key, q["id"]))
+            if items:
+                out[area["id"]] = [i for _, i in sorted(items)]
+        return out
+
     # ---- Checks ---------------------------------------------------------------------------------
     def spoilers(self):
         words = self.pack.get("spoilerWords", [])
         pats = [re.compile(r"\b" + re.escape(w) + r"\b", re.I) for w in words]
         hits = []
-        fields = ("directions", "recap", "scene", "place", "meet", "boss", "chainNote", "requiresText", "reward")
+        fields = ("directions", "recap", "scene", "place", "meet", "boss", "chainNote", "requiresText", "reward",
+                  "places", "hard")
         for rec in self.records.values():
             for f in fields:
                 val = rec.get(f)
@@ -169,9 +220,14 @@ def run_cases(pack, cases):
     failures = []
     for case in cases:
         prog = eng.find_spot(case["answers"])
+        if "replay" in case:
+            r = case["replay"]
+            prog = {"done": sorted(set(s["id"] for s in pack["steps"]) | set(r.get("done", []))), "active": [],
+                    "mode": "replay", "counts": r.get("counts", {}), "replayChapter": r.get("chapter")}
         day, time = case["answers"].get("day", 1), case.get("time")
         exp = case["expect"]
         nxt = eng.next_up(prog, day, time)
+        missed = eng.missed(prog)
         side = eng.side_quests(prog, exp.get("area", ""), day, case.get("stats"), time) if "area" in exp else None
         checks = [
             ("active", lambda: sorted(exp["active"]) == prog["active"], prog["active"]),
@@ -181,6 +237,11 @@ def run_cases(pack, cases):
             ("readyIncludes", lambda: set(exp["readyIncludes"]) <= set(side["ready"]), side and side["ready"]),
             ("laterIncludes", lambda: set(exp["laterIncludes"]) <= {i for i, _ in side["later"]}, side and side["later"]),
             ("previouslyOn", lambda: eng.previously_on(prog) == exp["previouslyOn"], eng.previously_on(prog)),
+            ("chapter", lambda: eng.current_chapter(prog) == exp["chapter"], eng.current_chapter(prog)),
+            ("missedIncludes", lambda: set(exp["missedIncludes"]) <= {i for v in missed.values() for i in v}, None),
+            ("notMissed", lambda: not set(exp["notMissed"]) & {i for v in missed.values() for i in v}, None),
+            ("missedFirstIn", lambda: all(missed.get(a, [None])[0] == i for a, i in exp["missedFirstIn"].items()),
+             {a: v[:3] for a, v in missed.items()}),
         ]
         for key, ok, got in checks:
             if key in exp and not ok():

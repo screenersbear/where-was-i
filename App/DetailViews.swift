@@ -58,12 +58,15 @@ struct QuestDetailView: View {
         ScrollView {
             if let q = pack.quest(id) {
                 VStack(alignment: .leading, spacing: 16) {
-                    Eyebrow(text: q.kind == "canvas" ? "Canvas of Prayers" : "Side quest")
+                    Eyebrow(text: q.category ?? (q.kind == "canvas" ? "Canvas of Prayers" : "Side quest"))
                     Text(q.title).font(style.title(30)).foregroundStyle(style.ink)
                     if let reason = engine.lockReason(q, progress) {
                         Label("Not yet: \(engine.describe(reason))", systemImage: "lock").foregroundStyle(style.accent2)
                     }
-                    if q.missable {
+                    if q.chapterOnly == true {
+                        Label("Tied to one chapter. Replay it with Chapter Select.", systemImage: "exclamationmark.circle")
+                            .foregroundStyle(style.accent2)
+                    } else if q.missable {
                         Label("Missable: it can close for good.", systemImage: "exclamationmark.circle").foregroundStyle(style.accent2)
                     }
                     Card {
@@ -79,6 +82,15 @@ struct QuestDetailView: View {
                             FactRow(label: "Fight", value: [enemy, fight.note].compactMap { $0 }.joined(separator: ". "))
                         }
                         if let reward = q.reward { FactRow(label: "Reward", value: reward) }
+                        if let hard = q.hard { FactRow(label: "On Hard", value: hard) }
+                        if pack.chapters != nil { FactRow(label: "Chapter", value: Engine(pack: pack).replayHint(q)) }
+                        if let count = q.count { CountRow(loaded: loaded, quest: q, total: count) }
+                    }
+                    if let places = q.places, !places.isEmpty {
+                        Card {
+                            Eyebrow(text: "Where they are")
+                            ForEach(places, id: \.self) { Text($0).foregroundStyle(style.ink) }
+                        }
                     }
                     if let note = q.chainNote ?? q.chain.map({ "Part of \($0)." }) {
                         Card {
@@ -88,7 +100,9 @@ struct QuestDetailView: View {
                     }
                     Directions(lines: q.directions)
                     if q.differ { SourcesDiffer() }
-                    if progress.done.contains(q.id) {
+                    if q.count != nil {
+                        EmptyView()
+                    } else if progress.done.contains(q.id) {
                         PackButton(title: "Not done after all", icon: "arrow.uturn.backward") { model.undoDone(q.id, pack: pack) }
                     } else {
                         PackButton(title: "Mark done", icon: "checkmark", filled: true) { model.markDone(q.id, pack: pack) }
@@ -106,6 +120,33 @@ struct QuestDetailView: View {
         case let (a?, nil): return "From Day \(a)"
         case let (nil, b?): return "Until Day \(b)"
         default: return "Any day"
+        }
+    }
+}
+
+/// "3 of 6" with minus and plus, for groups like towers.
+struct CountRow: View {
+    @EnvironmentObject var model: AppModel
+    @Environment(\.packStyle) private var style
+    let loaded: LoadedPack
+    let quest: Quest
+    let total: Int
+
+    var body: some View {
+        let have = model.progress(loaded.id).counts?[quest.id]
+            ?? (model.progress(loaded.id).done.contains(quest.id) ? total : 0)
+        HStack(spacing: 12) {
+            Text("Done").font(.footnote.weight(.semibold)).foregroundStyle(style.dim).frame(width: 84, alignment: .leading)
+            Button { Feedback.tap(); model.setCount(quest.id, to: max(0, have - 1), pack: loaded.pack) } label: {
+                Image(systemName: "minus").frame(width: 44, height: 44)
+            }
+            .accessibilityLabel("One fewer")
+            Text("\(min(have, total)) of \(total)").font(.body.monospacedDigit()).foregroundStyle(style.ink)
+            Button { Feedback.tap(); model.setCount(quest.id, to: min(total, have + 1), pack: loaded.pack) } label: {
+                Image(systemName: "plus").frame(width: 44, height: 44)
+            }
+            .accessibilityLabel("One more")
+            Spacer(minLength: 0)
         }
     }
 }
