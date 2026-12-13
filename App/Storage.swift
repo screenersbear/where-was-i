@@ -1,5 +1,4 @@
 import Foundation
-import Network
 import Security
 
 /// A copy of the save in the Keychain, which iOS keeps apart from the app's files.
@@ -81,18 +80,5 @@ enum OutsideBackup {
             ok = (try? bytes.write(to: url, options: [.atomic])) != nil
         }
         return ok
-    }
-}
-
-/// Tells the app when the phone gets a connection, so waiting flags can go.
-final class NetworkWatcher {
-    private let monitor = NWPathMonitor()
-    var onOnline: (() -> Void)?
-
-    func start() {
-        monitor.pathUpdateHandler = { [weak self] path in
-            if path.status == .satisfied { self?.onOnline?() }
-        }
-        monitor.start(queue: DispatchQueue(label: "network-watcher"))
     }
 }

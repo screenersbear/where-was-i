@@ -16,19 +16,16 @@ struct LoadedPack: Identifiable, Hashable {
     func picture(for step: Step) -> UIImage? { image("art/steps/\(step.id).jpg") }
 }
 
-/// Holds the packs, his progress and the flag queue, and saves after every change.
+/// Holds the packs and his progress, and saves after every change.
 @MainActor
 final class AppModel: ObservableObject {
     @Published private(set) var packs: [LoadedPack] = []
     @Published private(set) var saved = SavedData()
     @Published var currentPackID: String?
     @Published var notice: String?
-    @Published private(set) var waitingFlags = 0
 
     let store: ProgressStore
-    let flags: FlagQueue
     private let isUITest = ProcessInfo.processInfo.arguments.contains("-uiTest")
-    private let network = NetworkWatcher()
 
     static var documents: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -36,7 +33,6 @@ final class AppModel: ObservableObject {
 
     init() {
         store = ProgressStore(folder: Self.documents)
-        flags = FlagQueue(file: Self.documents.appendingPathComponent("Flags/waiting.json"))
         store.mirror = { Keychain.save($0, key: "progress") }
         store.mirrorLoad = { Keychain.load(key: "progress") }
         packs = Self.loadPacks(includeDemo: isUITest)
@@ -52,10 +48,7 @@ final class AppModel: ObservableObject {
         }
         if ProcessInfo.processInfo.arguments.contains("-seedDemoProgress") { seedDemo() }
         currentPackID = saved.lastPackID.flatMap { id in packs.contains { $0.id == id } ? id : nil }
-        waitingFlags = flags.waiting.count
-        FlagSender.adoptKeyFromSetup()
-        network.onOnline = { [weak self] in Task { @MainActor in self?.sendFlags() } }
-        network.start()
+        Self.forgetFlags()
     }
 
     /// Every pack folder inside the app's Packs folder. The made-up demos show only when they're alone.
@@ -240,47 +233,11 @@ final class AppModel: ObservableObject {
         }
     }
 
-    // MARK: Flags
-
-    func addFlag(_ flag: Flag) {
-        do {
-            try flags.add(flag)
-            waitingFlags = flags.waiting.count
-            Feedback.success()
-            sendFlags()
-        } catch {
-            notice = "The flag couldn't be saved: \(error.localizedDescription)"
-        }
-    }
-
-    func clearFlag(_ flag: Flag) {
-        try? flags.remove(flag.id)
-        waitingFlags = flags.waiting.count
-        Feedback.success()
-    }
-
-    private var sendingFlags = false
-
-    func sendFlags() {
-        guard !sendingFlags, !flags.waiting.isEmpty, let token = Keychain.loadString(key: "github-token") else { return }
-        sendingFlags = true
-        Task {
-            defer { sendingFlags = false }
-            var refused = 0
-            let sent = await flags.sendAll { flag in
-                let answer = await FlagSender.send(flag, token: token)
-                if [401, 403, 404].contains(answer) { refused = answer }
-                return answer == 201
-            }
-            waitingFlags = flags.waiting.count
-            if sent > 0 {
-                Feedback.success()
-                notice = sent == 1 ? "Your flag was sent to GitHub." : "\(sent) flags were sent to GitHub."
-            } else if refused != 0 {
-                notice = "GitHub didn't take the flag (\(refused)), so it's still waiting. The key may have run out: "
-                    + "on the Mac, run Setup.command with --new-flag-key."
-            }
-        }
+    /// Flags were taken out of the app. Anything an earlier version left behind (a flag waiting to send,
+    /// the GitHub key) is cleared quietly. His progress is kept elsewhere and isn't touched.
+    private static func forgetFlags() {
+        try? FileManager.default.removeItem(at: documents.appendingPathComponent("Flags"))
+        Keychain.delete(key: "github-token")
     }
 
     private func seedDemo() {

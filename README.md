@@ -49,12 +49,10 @@ keeps your progress.
 
 The Swift and Python versions of find my spot run the same test points, so they can't drift apart.
 Answers to typed or spoken questions come from the pack, worded by Apple's on-device model when the phone has
-it (iPhone 15 Pro or newer), and are dropped for the plain answer if they trip a spoiler word. Only the flag
-button uses the internet; `tools/check_offline.py` checks that.
+it (iPhone 15 Pro or newer), and are dropped for the plain answer if they trip a spoiler word. Nothing in the
+app uses the internet; `tools/check_offline.py` checks that.
 
-## Flags
+## Problems and ideas
 
-Every page has a flag button: missing quest, wrong info, app bug, feature idea or other, with an optional
-typed or spoken note. Flags wait on the phone and become labelled issues in `where-was-i-packs` when there is
-a connection and a GitHub key is set (gear on the shelf). Without a key, each flag opens GitHub's new-issue
-page already filled in.
+There is no flag button: Starky tells Claude directly. An app that had flags clears what they left (the
+waiting flags on the phone, the GitHub key on the phone and in the Mac keychain) the next time it runs.

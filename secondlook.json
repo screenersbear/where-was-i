@@ -79,7 +79,7 @@
   },
   {
    "key": "offline",
-   "says": "Everything but the flag button works in airplane mode",
+   "says": "Everything works in airplane mode",
    "checks": [
     "Works offline"
    ]

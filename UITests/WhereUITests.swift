@@ -52,11 +52,7 @@ final class WhereUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Night Crossing"].waitForExistence(timeout: 5), "done should move to the next step")
         snap("05-done-whats-next")
 
-        app.buttons["flag-button"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["flag-Wrong info"].waitForExistence(timeout: 5))
-        app.buttons["flag-Wrong info"].tap()
-        snap("06-flag")
-        app.buttons["Cancel"].tap()
+        XCTAssertFalse(app.buttons["flag-button"].exists, "flags were taken out")
 
         app.buttons["Side quests and progress"].tap()
         snap("07-side-quests")

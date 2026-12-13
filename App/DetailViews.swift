@@ -200,7 +200,7 @@ struct Directions: View {
 struct SourcesDiffer: View {
     @Environment(\.packStyle) private var style
     var body: some View {
-        Label("Guides disagree on a detail here. Flag it if the game shows something else.", systemImage: "questionmark.circle")
+        Label("Guides disagree on a detail here. Tell Claude if the game shows something else.", systemImage: "questionmark.circle")
             .font(.footnote).foregroundStyle(style.dim)
     }
 }

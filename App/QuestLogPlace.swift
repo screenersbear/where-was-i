@@ -31,7 +31,7 @@ struct QuestLogPlace: View {
                 .accessibilityIdentifier("questlog-field")
                 .onChange(of: typed) { _, _ in picked = nil }
             if !typed.isEmpty && typed.count >= 3 && matches.isEmpty {
-                Text("No quest by that name in this guide. Check the spelling, or flag it as missing.")
+                Text("No quest by that name in this guide. Check the spelling, or tell Claude it's missing.")
                     .font(.footnote).foregroundStyle(style.accent2)
             }
             ForEach(matches, id: \.id) { hit in row(hit) }

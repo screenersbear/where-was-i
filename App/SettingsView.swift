@@ -1,15 +1,12 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Backups and flags. Reached from the gear on the shelf.
+/// Backups. Reached from the gear on the shelf.
 struct SettingsView: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.openURL) private var openURL
     @State private var picking: Picking?
     @State private var pickKind: Picking = .file     // kept after the picker closes, so a folder pick stays a folder pick
-    @State private var filedCheck: Flag?
-    @State private var token = ""
     @State private var outsideFolder = OutsideBackup.folderName
     @State private var backups: [URL] = []
     @State private var confirmRestore: URL?
@@ -52,32 +49,6 @@ struct SettingsView: View {
                         }
                     }
                 }
-                Section {
-                    LabeledContent("Waiting to send", value: "\(model.flags.waiting.count)")
-                    SecureField("GitHub key for flags", text: $token).textContentType(.password)
-                        .frame(minHeight: 44)
-                    Button("Save key and send") {
-                        Feedback.tap()
-                        Keychain.save(Data(token.utf8), key: "github-token")
-                        token = ""
-                        model.sendFlags()
-                    }
-                    .frame(minHeight: 44)
-                    ForEach(model.flags.waiting) { flag in
-                        Button("Open on GitHub: \(flag.issueTitle)") {
-                            Feedback.tap()
-                            if let url = FlagSender.newIssueURL(flag) {
-                                openURL(url)
-                                filedCheck = flag   // asked when he comes back, so a flag he didn't file isn't lost
-                            }
-                        }
-                        .frame(minHeight: 44)
-                    }
-                } header: {
-                    Text("Flags")
-                } footer: {
-                    Text("The Mac setup puts your GitHub key in, so flags file themselves once you're online. Without a key, open each on GitHub.")
-                }
             }
             .navigationTitle("Backups and settings")
             .navigationBarTitleDisplayMode(.inline)
@@ -88,12 +59,6 @@ struct SettingsView: View {
             .fileImporter(isPresented: Binding(get: { picking != nil }, set: { if !$0 { picking = nil } }),
                           allowedContentTypes: pickKind == .folder ? [.folder] : [.json]) { result in
                 handle(result)
-            }
-            .confirmationDialog("Did that flag go through on GitHub?",
-                                isPresented: Binding(get: { filedCheck != nil }, set: { if !$0 { filedCheck = nil } }),
-                                titleVisibility: .visible) {
-                Button("Yes, clear it") { if let flag = filedCheck { model.clearFlag(flag) } }
-                Button("Not yet, keep it", role: .cancel) {}
             }
             .confirmationDialog("Restore this backup?", isPresented: Binding(get: { confirmRestore != nil },
                                                                               set: { if !$0 { confirmRestore = nil } }),

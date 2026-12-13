@@ -11,7 +11,6 @@ struct WhereWasIApp: App {
                 .environmentObject(model)
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .background { model.backUpOutside() }
-                    if phase == .active { model.sendFlags() }
                 }
         }
     }
@@ -34,7 +33,7 @@ struct RootView: View {
         }
         .animation(Motion.calm, value: model.currentPackID)
         .overlay(alignment: .bottom) {
-            // At the bottom, clear of the flag and Shelf buttons, and gone by itself after a while.
+            // At the bottom, clear of the Shelf button, and gone by itself after a while.
             if let note = model.notice {
                 NoticeBanner(text: note) { model.notice = nil }
                     .padding(.bottom, 8)

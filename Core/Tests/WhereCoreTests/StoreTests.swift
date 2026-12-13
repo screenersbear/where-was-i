@@ -81,15 +81,4 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(store.load().0.games["demo"]?.day, 4)
     }
 
-    func testFlagsWaitUntilSent() async throws {
-        let file = folder.appendingPathComponent("flags.json")
-        let queue = FlagQueue(file: file)
-        try queue.add(Flag(packID: "demo", page: "Home", category: "Wrong info", note: "x", appVersion: "1"))
-        let none = await queue.sendAll { _ in false }
-        XCTAssertEqual(none, 0)
-        XCTAssertEqual(FlagQueue(file: file).waiting.count, 1)
-        let one = await queue.sendAll { _ in true }
-        XCTAssertEqual(one, 1)
-        XCTAssertEqual(FlagQueue(file: file).waiting.count, 0)
-    }
 }

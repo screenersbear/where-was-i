@@ -4,7 +4,7 @@ enum Route: Hashable {
     case findSpot, step(String), quest(String), sideQuests, ask, stats, replayCheck, missed
 }
 
-/// Inside one game: its own colours, a stack of pages, and the flag button on every page.
+/// Inside one game: its own colours and a stack of pages.
 struct PackRootView: View {
     @EnvironmentObject var model: AppModel
     let loaded: LoadedPack
@@ -55,12 +55,11 @@ extension Route {
     }
 }
 
-/// Every page inside a game gets the game's ground colour and a flag button in the top corner.
+/// Every page inside a game gets the game's ground colour.
 struct PackPage: ViewModifier {
     @Environment(\.packStyle) private var style
     let loaded: LoadedPack
     let page: String
-    @State private var flagging = false
 
     func body(content: Content) -> some View {
         content
@@ -83,16 +82,6 @@ struct PackPage: ViewModifier {
                             .foregroundStyle(style.accent).lineLimit(1)
                     }
                 }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { Feedback.tap(); flagging = true } label: {
-                        Image(systemName: "flag").font(.body.weight(.light)).frame(width: 44, height: 44)
-                    }
-                    .accessibilityLabel("Flag something on this page")
-                    .accessibilityIdentifier("flag-button")
-                }
-            }
-            .sheet(isPresented: $flagging) {
-                FlagSheet(packID: loaded.id, page: page).environment(\.packStyle, style)
             }
     }
 }

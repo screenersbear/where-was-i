@@ -32,7 +32,7 @@ jobs:
           XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
           sudo xcode-select -s "${XCODE:-/Applications/Xcode.app}"
           xcodebuild -version
-      - name: Core tests (find my spot, saving, flags)
+      - name: Core tests (find my spot, saving, log)
         run: swift test --package-path Core
       - name: Make the Xcode project and check it matches the repo
         run: |

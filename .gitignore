@@ -1,6 +1,6 @@
 # Real game packs and their pictures are copied in on the Mac only; they never go in this public repo.
 Packs/*
-# The flag key Setup.command copies in for the build. Never commit it.
+# A flag key an older Setup.command copied in for the build. Never commit it.
 Packs/flag-key
 !Packs/demo/
 !Packs/demo-chapters/

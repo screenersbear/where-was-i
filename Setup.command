@@ -3,7 +3,6 @@
 # Plug the iPhone in with its cable, then double-click this file (or run: bash Setup.command).
 # Run it again about once a week: free Apple ID installs stop opening after 7 days.
 # Your progress is kept: this installs over the app, it never deletes it.
-# New GitHub key for flags: bash Setup.command --new-flag-key
 set -euo pipefail
 cd "$(dirname "$0")"
 say() { printf '\n== %s\n' "$1"; }
@@ -67,39 +66,11 @@ if [ -z "$UDID" ]; then
   exit 1
 fi
 
-say "GitHub key for flags"
-# Kept in this Mac's keychain only. It goes into the app at build time and is removed from the folder after.
-KEY_SERVICE="where-was-i-flag-key"
-# Clear any key left by an earlier run, and make sure no copy is left behind however this run ends.
-forget_key_copies() { rm -f Packs/flag-key; find build -name flag-key -delete 2>/dev/null || true; }
-forget_key_copies
-if [ "${1:-}" = "--new-flag-key" ]; then
-  security delete-generic-password -s "$KEY_SERVICE" -a "$USER" >/dev/null 2>&1 || true
-fi
-if ! security find-generic-password -s "$KEY_SERVICE" -a "$USER" >/dev/null 2>&1; then
-  echo "Flags file themselves on GitHub with a key that can only file issues in your packs repo."
-  echo "Paste the key when asked (nothing shows as you paste), press Return, then paste it again."
-  echo "To skip for now, press Return twice: flags will open GitHub for you instead."
-  security add-generic-password -s "$KEY_SERVICE" -a "$USER" -l "Where Was I flags" -w || true
-fi
-FLAG_KEY="$(security find-generic-password -s "$KEY_SERVICE" -a "$USER" -w 2>/dev/null || true)"
-if [ -z "$FLAG_KEY" ]; then
-  security delete-generic-password -s "$KEY_SERVICE" -a "$USER" >/dev/null 2>&1 || true
-  echo "No key, so flags will open GitHub for you. Run this again any time to add one."
-else
-  # printf is built into bash, so the key never shows in the list of running programs.
-  ANSWER="$(printf 'header = "Authorization: Bearer %s"\n' "$FLAG_KEY" | curl -s -o /dev/null -w '%{http_code}' -K - \
-    "https://api.github.com/repos/screenersbear/where-was-i-packs/issues?per_page=1" || true)"
-  case "$ANSWER" in
-    200) echo "The key works: flags will file themselves." ;;
-    401) echo "GitHub says this key doesn't work (it may have run out). Make a new one, then run: bash Setup.command --new-flag-key" ;;
-    403|404) echo "This key can't reach the where-was-i-packs repo. Make one for that repo, then run: bash Setup.command --new-flag-key" ;;
-    *) echo "Couldn't check the key with GitHub just now (no connection?). It goes in anyway." ;;
-  esac
-  trap forget_key_copies EXIT
-  (umask 077; printf '%s' "$FLAG_KEY" > Packs/flag-key)
-fi
-unset FLAG_KEY
+# Flags were taken out of the app. Clear what an older version kept: the key in this Mac's keychain
+# and any copy of it in this folder or the build.
+security delete-generic-password -s "where-was-i-flag-key" -a "$USER" >/dev/null 2>&1 || true
+rm -f Packs/flag-key
+find build -name flag-key -delete 2>/dev/null || true
 
 say "Building (a few minutes the first time)"
 mkdir -p build

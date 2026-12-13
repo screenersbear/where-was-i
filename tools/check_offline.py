@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Airplane-mode check: only App/FlagSender.swift may reach the internet.
+"""Airplane-mode check: nothing in the app may reach the internet.
 
-Everything else (packs, pictures, answers, voice) must work with no connection, so no other Swift file may
+Everything else (packs, pictures, answers, voice) must work with no connection, so no Swift file may
 use a network API or a web address. Prints each problem and exits 1 if any.
 """
 import re
 import sys
 from pathlib import Path
 
-ALLOWED = {"App/FlagSender.swift"}
+ALLOWED: set = set()
 NETWORK = re.compile(r"URLSession|URLRequest|NWConnection|AsyncImage|WKWebView|SFSafariViewController|"
                      r"https?://|requiresOnDeviceRecognition\s*=\s*false")
 
@@ -26,5 +26,5 @@ if "requiresOnDeviceRecognition = true" not in speech:
     problems.append("App/SpeechInput.swift must ask for on-device speech recognition")
 for p in problems:
     print("FAIL", p)
-print("Works offline: %s" % ("only the flag sender uses the internet" if not problems else "%d problems" % len(problems)))
+print("Works offline: %s" % ("nothing uses the internet" if not problems else "%d problems" % len(problems)))
 sys.exit(1 if problems else 0)

@@ -83,7 +83,7 @@ struct AskView: View {
         next = nil
         top = hits.first
         answer = hits.first.map { Search.scriptedAnswer($0, in: pack) }
-            ?? "I couldn't find that in this guide. Try other words, or flag it as missing."
+            ?? "I couldn't find that in this guide. Try other words, or tell Claude it's missing."
     }
 
     /// A quest or story step he typed is where he is now: everything the guide puts before it counts as done.

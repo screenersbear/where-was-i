@@ -55,14 +55,6 @@ struct ShelfView: View {
                 .foregroundStyle(Color.ink)
                 .accessibilityIdentifier("shelf-title")
             Spacer()
-            if model.waitingFlags > 0 {
-                Button { Feedback.tap(); showSettings = true } label: {
-                    Text("\(model.waitingFlags) FLAG\(model.waitingFlags == 1 ? "" : "S") NOT SENT")
-                        .font(.system(size: 11, weight: .bold)).tracking(1).foregroundStyle(Color.ink)
-                        .padding(.horizontal, 10).frame(minHeight: 44)
-                }
-                .accessibilityIdentifier("flags-waiting")
-            }
             RingButton(icon: "gearshape", label: "Backups and settings") { showSettings = true }
         }
         .padding(.horizontal, 16)
