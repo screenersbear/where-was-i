@@ -11,6 +11,11 @@ final class WhereUITests: XCTestCase {
         app.launchArguments = ["-uiTest"]
     }
 
+    /// Text on screen, alone or inside a button's label.
+    func shows(_ text: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
     func snap(_ name: String) {
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = name
@@ -95,8 +100,8 @@ final class WhereUITests: XCTestCase {
         tick.tap()
         snap("13-replay-check")
         app.buttons["show-missed"].tap()
-        XCTAssertTrue(app.staticTexts["Ferry card table"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.staticTexts["Mend the nets"].exists)
+        XCTAssertTrue(shows("Ferry card table").waitForExistence(timeout: 5))
+        XCTAssertFalse(shows("Mend the nets").exists)
         snap("14-missed")
     }
 

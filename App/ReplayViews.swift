@@ -60,7 +60,6 @@ struct ReplayHome: View {
                             .font(.footnote.weight(.semibold)).frame(minHeight: 44)
                     }
                 }
-                .accessibilityIdentifier("open-now")
             }
         }
     }

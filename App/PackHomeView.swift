@@ -182,7 +182,6 @@ struct PackHomeView: View {
                 .accessibilityIdentifier("done-next")
             }
         }
-        .accessibilityIdentifier("next-up")
     }
 
     private func placeLine(_ step: Step) -> String {
