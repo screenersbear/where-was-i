@@ -17,7 +17,7 @@
  ],
  "review": "claude",
  "tries": 1,
- "timeout": 1800,
+ "timeout": 7200,
  "build": {
   "commands": [
    {
@@ -27,6 +27,15 @@
      "tools/check_pack.py",
      "Packs/demo/pack.json",
      "checks/spots-demo.json"
+    ]
+   },
+   {
+    "name": "Chapter demo pack checks",
+    "run": [
+     "python3",
+     "tools/check_pack.py",
+     "Packs/demo-chapters/pack.json",
+     "checks/spots-demo-chapters.json"
     ]
    },
    {
@@ -62,9 +71,10 @@
  "rules": [
   {
    "key": "spot",
-   "says": "Find my spot lands on the right step for every test point",
+   "says": "Find my spot lands on the right step for every test point, and replay lists only what's left",
    "checks": [
-    "Demo pack checks"
+    "Demo pack checks",
+    "Chapter demo pack checks"
    ]
   },
   {
