@@ -12,7 +12,7 @@
   "dim": "#A3ADA8",
   "accent": "#7FB59A",
   "accent2": "#D08A4E",
-  "display": "Georgia-Bold"
+  "display": "Georgia-Bold", "motif": "streams", "spine": "#5A3A2A"
  },
  "cover": null,
  "coverPage": null,

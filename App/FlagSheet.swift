@@ -23,7 +23,7 @@ struct FlagSheet: View {
                             Button { Feedback.tap(); category = c } label: {
                                 Text(c).font(.callout.weight(.medium)).frame(maxWidth: .infinity, minHeight: 48)
                                     .foregroundStyle(category == c ? style.ground : style.ink)
-                                    .background(category == c ? style.accent : style.panel, in: RoundedRectangle(cornerRadius: 12))
+                                    .background(category == c ? style.accent : style.panel, in: GuideShape())
                             }
                             .buttonStyle(PressStyle())
                             .accessibilityIdentifier("flag-\(c)")
@@ -33,12 +33,12 @@ struct FlagSheet: View {
                         TextField("Add a note (optional)", text: $note, axis: .vertical)
                             .lineLimit(3...8)
                             .padding(12)
-                            .background(style.panel, in: RoundedRectangle(cornerRadius: 12))
+                            .background(style.panel, in: GuideShape())
                             .foregroundStyle(style.ink)
                         Button { Feedback.tap(); speech.listening ? speech.stop() : speech.start() } label: {
                             Image(systemName: speech.listening ? "stop.circle.fill" : "mic")
                                 .font(.title3.weight(.light)).frame(width: 48, height: 48)
-                                .background(style.panel, in: RoundedRectangle(cornerRadius: 12))
+                                .background(style.panel, in: GuideShape())
                         }
                         .accessibilityLabel(speech.listening ? "Stop listening" : "Say the note")
                     }
@@ -91,17 +91,13 @@ struct StatsView: View {
                         Eyebrow(text: stat.label)
                         if let help = stat.help { Text(help).font(.footnote).foregroundStyle(style.dim) }
                         if let options = stat.options {
-                            Picker(stat.label, selection: binding(stat.id, fallback: options.first ?? "")) {
-                                ForEach(options, id: \.self) { Text($0).tag($0) }
-                            }
-                            .pickerStyle(.segmented)
-                            .frame(minHeight: 44)
+                            GuideTabs(options: options.map { (value: $0, label: $0) }, selection: binding(stat.id, fallback: options.first ?? ""), id: "stat-\(stat.id)")
                         } else {
                             TextField("Not set", text: binding(stat.id, fallback: ""))
                                 .keyboardType(.numberPad)
                                 .padding(12)
                                 .frame(minHeight: 48)
-                                .background(style.ground.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
+                                .background(style.ground.opacity(0.5), in: GuideShape())
                                 .foregroundStyle(style.ink)
                         }
                     }

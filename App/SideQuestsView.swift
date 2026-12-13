@@ -16,20 +16,9 @@ struct SideQuestsView: View {
         let progress = model.progress(pack.id)
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Picker("View", selection: $tab.withTap) {
-                    Text("Nearby").tag("nearby")
-                    Text("All progress").tag("all")
-                }
-                .pickerStyle(.segmented)
-                .frame(minHeight: 44)
+                GuideTabs(options: [("nearby", "Nearby"), ("all", "All progress")], selection: $tab, id: "view-tabs")
                 if hasCanvas {
-                    Picker("Kind", selection: $kind.withTap) {
-                        Text("Everything").tag("all")
-                        Text("Side quests").tag("side")
-                        Text("Canvas").tag("canvas")
-                    }
-                    .pickerStyle(.segmented)
-                    .frame(minHeight: 44)
+                    GuideTabs(options: [("all", "Everything"), ("side", "Side quests"), ("canvas", "Canvas")], selection: $kind, id: "kind-tabs")
                 }
                 if tab == "nearby" { nearby(progress) } else { all(progress) }
             }
@@ -57,7 +46,7 @@ struct SideQuestsView: View {
                         Button { Feedback.tap(); withAnimation(Motion.calm) { area = a.id } } label: {
                             Text(a.name).font(.callout.weight(.medium)).padding(.horizontal, 14).frame(minHeight: 44)
                                 .foregroundStyle(area == a.id ? style.ground : style.ink)
-                                .background(area == a.id ? style.accent : style.panel, in: Capsule())
+                                .background(area == a.id ? style.accent : style.panel, in: GuideShape())
                         }
                         .buttonStyle(PressStyle())
                     }

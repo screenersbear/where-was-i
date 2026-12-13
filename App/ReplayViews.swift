@@ -7,13 +7,7 @@ struct ModeSwitch: View {
 
     var body: some View {
         let replay = model.progress(loaded.id).isReplay
-        Picker("How you're playing", selection: Binding(get: { replay }, set: { model.setReplay($0, pack: loaded.pack) })) {
-            Text("First playthrough").tag(false)
-            Text("Replaying").tag(true)
-        }
-        .pickerStyle(.segmented)
-        .frame(minHeight: 44)
-        .accessibilityIdentifier("mode-switch")
+        GuideTabs(options: [(false, "First playthrough"), (true, "Replaying")], selection: Binding(get: { replay }, set: { model.setReplay($0, pack: loaded.pack) }), id: "mode-switch")
     }
 }
 
@@ -108,13 +102,7 @@ struct MissedView: View {
         let missed = engine.missed(model.progress(loaded.id))
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Picker("Kind", selection: $kind.withTap) {
-                    Text("Everything").tag("all")
-                    Text("Side quests").tag("side")
-                    Text("World").tag("world")
-                }
-                .pickerStyle(.segmented)
-                .frame(minHeight: 44)
+                GuideTabs(options: [("all", "Everything"), ("side", "Side quests"), ("world", "World")], selection: $kind, id: "kind-tabs")
                 ForEach(missed) { group in
                     let items = group.items.filter(keep)
                     if !items.isEmpty {
@@ -203,7 +191,7 @@ struct ReplayCheckView: View {
             Text(text).font(.callout.weight(.medium)).lineLimit(2).minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .foregroundStyle(selected ? style.ground : style.ink)
-                .background(selected ? style.accent : style.ground.opacity(0.4), in: RoundedRectangle(cornerRadius: 8))
+                .background(selected ? style.accent : style.ground.opacity(0.4), in: GuideShape())
         }
         .buttonStyle(PressStyle())
     }
@@ -215,7 +203,7 @@ struct ReplayCheckView: View {
                     Button { Feedback.tap(); withAnimation(Motion.calm) { area = a.id } } label: {
                         Text(a.name).font(.callout.weight(.medium)).padding(.horizontal, 14).frame(minHeight: 44)
                             .foregroundStyle(area == a.id ? style.ground : style.ink)
-                            .background(area == a.id ? style.accent : style.panel, in: Capsule())
+                            .background(area == a.id ? style.accent : style.panel, in: GuideShape())
                     }
                     .buttonStyle(PressStyle())
                 }

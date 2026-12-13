@@ -49,7 +49,7 @@ struct FindSpotView: View {
                     Button { Feedback.tap(); day = d } label: {
                         Text("\(d)").font(.callout.weight(.medium)).frame(maxWidth: .infinity, minHeight: 44)
                             .foregroundStyle(d == day ? style.ground : style.ink)
-                            .background(d == day ? style.accent : style.ground.opacity(0.4), in: RoundedRectangle(cornerRadius: 8))
+                            .background(d == day ? style.accent : style.ground.opacity(0.4), in: GuideShape())
                     }
                     .buttonStyle(PressStyle())
                     .accessibilityIdentifier("day-\(d)")
@@ -78,7 +78,7 @@ struct FindSpotView: View {
                         Text("\(c.number)").font(.callout.weight(.medium)).frame(maxWidth: .infinity, minHeight: 44)
                             .foregroundStyle(c.number == chapter ? style.ground : style.ink)
                             .background(c.number == chapter ? style.accent : style.ground.opacity(0.4),
-                                        in: RoundedRectangle(cornerRadius: 8))
+                                        in: GuideShape())
                     }
                     .buttonStyle(PressStyle())
                     .accessibilityIdentifier("chapter-\(c.number)")
@@ -95,14 +95,7 @@ struct FindSpotView: View {
         let status = answers[chain.id]?.status ?? "notYet"
         return Card {
             Eyebrow(text: chain.number.isEmpty ? chain.name : "\(chain.number) · \(chain.name)")
-            Picker(chain.name, selection: statusBinding(chain)) {
-                Text("Not yet").tag("notYet")
-                Text("Started").tag("started")
-                Text("Done").tag("done")
-            }
-            .pickerStyle(.segmented)
-            .frame(minHeight: 44)
-            .accessibilityIdentifier("status-\(chain.id)")
+            GuideTabs(options: [("notYet", "Not yet"), ("started", "Started"), ("done", "Done")], selection: statusBinding(chain), id: "status-\(chain.id)")
             if status == "started" {
                 if chain.ask == "pieces" { pieces(chain) } else { scenes(chain) }
             }
@@ -120,7 +113,7 @@ struct FindSpotView: View {
                     HStack(alignment: .top, spacing: 12) {
                         if let image = loaded.picture(for: step) {
                             Image(uiImage: image).resizable().scaledToFill().frame(width: 96, height: 64).clipped()
-                                .clipShape(RoundedRectangle(cornerRadius: 6))
+                                .clipShape(GuideShape())
                         }
                         Text(step.scene ?? step.title).font(.callout).foregroundStyle(style.ink)
                             .multilineTextAlignment(.leading)
@@ -130,7 +123,7 @@ struct FindSpotView: View {
                     }
                     .padding(10)
                     .frame(minHeight: 44)
-                    .background(pick == step.id ? style.accent.opacity(0.15) : .clear, in: RoundedRectangle(cornerRadius: 10))
+                    .background(pick == step.id ? style.accent.opacity(0.15) : .clear, in: GuideShape())
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(PressStyle())

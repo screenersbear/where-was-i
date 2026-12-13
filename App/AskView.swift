@@ -25,13 +25,13 @@ struct AskView: View {
                         .onSubmit(ask)
                         .padding(12)
                         .frame(minHeight: 48)
-                        .background(style.panel, in: RoundedRectangle(cornerRadius: 12))
+                        .background(style.panel, in: GuideShape())
                         .foregroundStyle(style.ink)
                         .accessibilityIdentifier("ask-field")
                     Button { Feedback.tap(); toggleVoice() } label: {
                         Image(systemName: speech.listening ? "stop.circle.fill" : "mic")
                             .font(.title3.weight(.light)).frame(width: 48, height: 48)
-                            .background(speech.listening ? style.accent.opacity(0.25) : style.panel, in: RoundedRectangle(cornerRadius: 12))
+                            .background(speech.listening ? style.accent.opacity(0.25) : style.panel, in: GuideShape())
                     }
                     .accessibilityLabel(speech.listening ? "Stop listening" : "Ask out loud")
                 }

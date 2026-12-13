@@ -19,6 +19,9 @@ extension Color {
 enum Motion {
     static let calm = Animation.timingCurve(0.4, 0, 0.2, 1, duration: 0.28)
     static let slow = Animation.timingCurve(0.4, 0, 0.2, 1, duration: 0.4)
+    static let quick = Animation.timingCurve(0.4, 0, 0.2, 1, duration: 0.12)
+    /// The cover swinging open on its spine.
+    static let open = Animation.timingCurve(0.45, 0.05, 0.3, 1, duration: 0.7)
 }
 
 /// A small tap on every control, so each press is felt (his rule: every click gets feedback).
@@ -36,7 +39,13 @@ struct PackStyle {
     var dim: Color
     var accent: Color
     var accent2: Color
+    /// The book's spine on the shelf.
+    var spine: Color
+    /// The flat block under a raised panel or button: hard-edged depth, no blur (taste.md).
+    var depth: Color
+    var accentDepth: Color
     var display: String
+    var motif: String?
 
     init(_ theme: PackTheme) {
         ground = Color(hex: theme.ground)
@@ -45,15 +54,29 @@ struct PackStyle {
         dim = Color(hex: theme.dim)
         accent = Color(hex: theme.accent)
         accent2 = Color(hex: theme.accent2)
+        spine = Color(hex: theme.spine ?? theme.ground)
+        depth = Color(hex: theme.ground, darker: 0.45)
+        accentDepth = Color(hex: theme.accent, darker: 0.45)
         display = theme.display
+        motif = theme.motif
     }
 
     init() {
         ground = .paper; panel = .white; ink = .ink; dim = .ink.opacity(0.6)
-        accent = .ink; accent2 = .ink; display = "Georgia"
+        accent = .ink; accent2 = .ink; spine = .ink; depth = Color(hex: "#E1E1DC"); accentDepth = .ink
+        display = "Georgia"; motif = nil
     }
 
     func title(_ size: CGFloat) -> Font { .custom(display, size: size, relativeTo: .title) }
+}
+
+extension Color {
+    /// The same colour with its brightness taken down by `darker` (0 to 1), for flat printed depth.
+    init(hex: String, darker: CGFloat) {
+        var h: CGFloat = 0, s: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        UIColor(Color(hex: hex)).getHue(&h, saturation: &s, brightness: &b, alpha: &a)
+        self.init(uiColor: UIColor(hue: h, saturation: s, brightness: b * (1 - darker), alpha: 1))
+    }
 }
 
 extension EnvironmentValues {
@@ -67,52 +90,5 @@ struct PressStyle: ButtonStyle {
             .opacity(configuration.isPressed ? 0.6 : 1)
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .animation(Motion.calm, value: configuration.isPressed)
-    }
-}
-
-/// A full-width button in the game's colours. At least 44 points tall.
-struct PackButton: View {
-    @Environment(\.packStyle) private var style
-    let title: String
-    var icon: String?
-    var filled = false
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: { Feedback.tap(); action() }) {
-            HStack(spacing: 10) {
-                if let icon { Image(systemName: icon).font(.body.weight(.light)) }
-                Text(title).font(.body.weight(.medium))
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 16)
-            .frame(minHeight: 48)
-            .foregroundStyle(filled ? style.ground : style.ink)
-            .background(filled ? style.accent : style.panel, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(style.accent.opacity(filled ? 0 : 0.25)))
-        }
-        .buttonStyle(PressStyle())
-    }
-}
-
-/// A rounded panel used for cards inside a game.
-struct Card<Content: View>: View {
-    @Environment(\.packStyle) private var style
-    @ViewBuilder var content: Content
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) { content }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(style.panel, in: RoundedRectangle(cornerRadius: 16))
-    }
-}
-
-/// Small capitals label, like the shelf title.
-struct Eyebrow: View {
-    @Environment(\.packStyle) private var style
-    let text: String
-    var body: some View {
-        Text(text.uppercased()).font(.system(size: 12, weight: .bold)).tracking(1.1).foregroundStyle(style.dim)
     }
 }

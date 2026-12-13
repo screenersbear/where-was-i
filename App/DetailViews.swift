@@ -17,7 +17,7 @@ struct StepDetailView: View {
                     if let part = step.part { Eyebrow(text: "Main quest \(part)") }
                     Text(step.title).font(style.title(30)).foregroundStyle(style.ink)
                     if let image = loaded.picture(for: step) {
-                        Image(uiImage: image).resizable().scaledToFit().clipShape(RoundedRectangle(cornerRadius: 12))
+                        Image(uiImage: image).resizable().scaledToFit().clipShape(GuideShape())
                     }
                     Card {
                         FactRow(label: "Where", value: [pack.area(step.area)?.name, step.place].compactMap { $0 }.joined(separator: " · "))

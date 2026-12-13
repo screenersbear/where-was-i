@@ -22,6 +22,8 @@ jobs:
   iphone:
     name: iPhone app builds and passes its tests
     runs-on: macos-26
+    permissions:
+      contents: write   # only to put the demo-pack screenshots on the review-shots branch
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -56,6 +58,16 @@ jobs:
         run: |
           mkdir -p build/shots
           xcrun xcresulttool export attachments --path build/ui.xcresult --output-path build/shots || true
+      - name: Put the screenshots on the review-shots branch (made-up demo packs only)
+        if: always() && github.event_name == 'push'
+        run: |
+          [ -n "$(ls build/shots 2>/dev/null)" ] || exit 0
+          cp App/Assets.xcassets/AppIcon.appiconset/Icon-1024.png build/shots/00-app-icon.png
+          cd build/shots
+          git init -q -b review-shots
+          git -c user.name="where-was-i CI" -c user.email="ci@users.noreply.github.com" add -A
+          git -c user.name="where-was-i CI" -c user.email="ci@users.noreply.github.com" commit -qm "Screenshots for ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" review-shots
       - uses: actions/upload-artifact@v4
         if: always()
         with:

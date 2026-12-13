@@ -58,7 +58,7 @@ def build(team, bundle_id):
         "INFOPLIST_KEY_NSSpeechRecognitionUsageDescription": "To turn your spoken questions and notes into text, on the phone.",
         "INFOPLIST_KEY_NSMicrophoneUsageDescription": "To hear questions and flag notes you say out loud.",
         "LD_RUNPATH_SEARCH_PATHS": "$(inherited) @executable_path/Frameworks", "TARGETED_DEVICE_FAMILY": "1",
-        "ENABLE_PREVIEWS": "YES", "SWIFT_EMIT_LOC_STRINGS": "YES",
+        "ENABLE_PREVIEWS": "YES", "SWIFT_EMIT_LOC_STRINGS": "YES", "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
     }
     ui = {
         "CODE_SIGN_STYLE": "Automatic", "DEVELOPMENT_TEAM": team, "PRODUCT_BUNDLE_IDENTIFIER": bundle_id + ".uitests",

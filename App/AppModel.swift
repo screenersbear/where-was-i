@@ -68,7 +68,9 @@ final class AppModel: ObservableObject {
         found.sort { $0.pack.title < $1.pack.title }
         let real = found.filter { !$0.id.hasPrefix("demo") }
         if includeDemo {
-            // Screen tests use one made-up pack at a time: the chapter demo only when asked for.
+            // Screen tests use one made-up pack at a time: the chapter demo only when asked for,
+            // or both together when a test looks at the shelf itself.
+            if ProcessInfo.processInfo.arguments.contains("-shelfDemo") { return found.filter { $0.id.hasPrefix("demo") } }
             let want = ProcessInfo.processInfo.arguments.contains("-chapterDemo") ? "demo-chapters" : "demo"
             return found.filter { $0.id == want }
         }
@@ -77,7 +79,11 @@ final class AppModel: ObservableObject {
 
     var currentPack: LoadedPack? { packs.first { $0.id == currentPackID } }
 
-    func open(_ id: String) {
+    /// A part of the guide to open straight away, from a tab on the shelf's front book.
+    @Published var startRoute: Route?
+
+    func open(_ id: String, route: Route? = nil) {
+        startRoute = route
         currentPackID = id
         saved.lastPackID = id
         save()

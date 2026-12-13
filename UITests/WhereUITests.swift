@@ -36,7 +36,7 @@ final class WhereUITests: XCTestCase {
         app.buttons["find-my-spot"].tap()
         XCTAssertTrue(app.buttons["show-me"].waitForExistence(timeout: 5))
         app.buttons["day-2"].tap()
-        let started = app.segmentedControls["status-river"].buttons["Started"]
+        let started = app.buttons["status-river-Started"]
         XCTAssertTrue(started.waitForExistence(timeout: 5))
         started.tap()
         let scene = app.buttons["scene-river-2"]
@@ -106,6 +106,19 @@ final class WhereUITests: XCTestCase {
     }
 
     /// Opening the app again must show the same place: progress is read back from the phone.
+    /// Both made-up books on the shelf, turned once, so a reviewer sees the 3D shelf with two covers.
+    func testShelfTurns() throws {
+        app.launchArguments = ["-uiTest", "-shelfDemo"]
+        app.launch()
+        if app.buttons["back-to-shelf"].waitForExistence(timeout: 3) { app.buttons["back-to-shelf"].tap() }
+        XCTAssertTrue(app.staticTexts["shelf-title"].waitForExistence(timeout: 10))
+        snap("15-shelf-two-books")
+        app.swipeLeft()
+        sleep(1)
+        snap("16-shelf-turned")
+        XCTAssertTrue(app.buttons["open-guide"].exists)
+    }
+
     func testProgressSurvivesRelaunch() throws {
         app.launchArguments = ["-uiTest", "-seedDemoProgress"]
         app.launch()

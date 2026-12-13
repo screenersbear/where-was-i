@@ -52,6 +52,10 @@ public struct PackTheme: Codable, Hashable {
     public var accent: String
     public var accent2: String
     public var display: String
+    /// The line drawing behind the top of each page: "clock", "streams" or "rings".
+    public var motif: String?
+    /// The book's spine colour on the shelf; the ground colour when left out.
+    public var spine: String?
 }
 
 /// For games with a countdown, like Lightning Returns' doomsday clock.

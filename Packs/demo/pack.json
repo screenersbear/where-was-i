@@ -2,7 +2,7 @@
  "format": 1, "id": "demo", "title": "The Lantern Road", "fullTitle": "The Lantern Road (made-up demo game)",
  "platform": "Demo", "line": "A made-up game for testing the app.",
  "theme": {"ground": "#1E2A26", "panel": "#26342F", "ink": "#EEF0E6", "dim": "#A7B0A6",
-           "accent": "#E3A857", "accent2": "#7FB7A4", "display": "Georgia-Bold"},
+           "accent": "#E3A857", "accent2": "#7FB7A4", "display": "Georgia-Bold", "motif": "rings", "spine": "#3B2F4A"},
  "cover": null, "coverPage": null,
  "clock": {"startDays": 3, "maxDays": 5, "extraDay": null, "dayStarts": "06:00"},
  "features": ["clock", "hours"],

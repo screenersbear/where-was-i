@@ -3,7 +3,7 @@
 
 Checks every file git tracks. Prints each problem and exits 1 if any.
 - Packs/ holds only the made-up demo packs (real packs live in the private where-was-i-packs repo).
-- No pictures, video or sound anywhere.
+- No pictures, video or sound anywhere, except the app icon that tools/make_icon.py draws.
 - No game-world names or guide sites that would only come from copied guide text.
 - Nothing that looks like a key or token.
 """
@@ -18,14 +18,17 @@ GUIDE = re.compile(r"Luxerion|Yusnaan|Wildlands|Dead Dunes|Chocolina|Ruffian|gam
 SECRET = re.compile(r"gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY|"
                      r"AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|sk-[A-Za-z0-9]{20,}")
 TEXT_ALLOWED = {"README.md", "tools/check_public.py"}
+OUR_OWN_ART = {"App/Assets.xcassets/AppIcon.appiconset/Icon-1024.png"}  # drawn by tools/make_icon.py
 
 files = subprocess.run(["git", "ls-files"], capture_output=True, text=True, check=True).stdout.split()
 problems = []
 for f in files:
     if f.startswith("Packs/") and not f.startswith(("Packs/demo/", "Packs/demo-chapters/")):
         problems.append("%s: only the demo pack may be in this public repo" % f)
-    if MEDIA.search(f):
+    if MEDIA.search(f) and f not in OUR_OWN_ART:
         problems.append("%s: no pictures or media in this public repo" % f)
+        continue
+    if MEDIA.search(f):
         continue
     try:
         text = open(f, encoding="utf-8").read()

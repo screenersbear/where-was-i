@@ -63,9 +63,9 @@ struct NoticeBanner: View {
             .accessibilityLabel("Close")
         }
         .padding(.leading, 16)
-        .background(Color.paper, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.ink.opacity(0.15)))
+        .background(Color.paper, in: GuideShape())
+        .overlay(GuideShape().stroke(Color.ink.opacity(0.15)))
         .padding(.horizontal, 16)
-        .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
+        .background(GuideShape().fill(Color.ink.opacity(0.2)).offset(y: 3).padding(.horizontal, 16))
     }
 }
