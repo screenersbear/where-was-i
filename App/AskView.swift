@@ -42,11 +42,9 @@ struct AskView: View {
                     Card {
                         AnswerBlock(text: answer, question: asked, notes: top.map { [$0] } ?? [], pack: loaded.pack)
                         if let top, top.kind != .fact {
-                            HStack(spacing: 10) {
-                                PackButton(title: "Open its page", icon: "book") { openHit(top) }
-                                PackButton(title: "I'm on this", icon: "location") { placeHere(top) }
-                                    .accessibilityIdentifier("ask-place")
-                            }
+                            PackButton(title: "I'm on this", icon: "location") { placeHere(top) }
+                                .accessibilityIdentifier("ask-place")
+                            PackButton(title: "Open its page", icon: "book") { openHit(top) }
                             PackButton(title: "Done, what's next", icon: "checkmark") { doneThenNext(top) }
                         }
                     }

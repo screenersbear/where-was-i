@@ -12,8 +12,10 @@ struct ShelfView: View {
     @State private var openingID: String?
     @State private var showSettings = false
 
-    static let book = BookSize(w: 172, h: 238, t: 34)
-    private let spacing: CGFloat = 138
+    static let book = BookSize(w: 206, h: 286, t: 40)
+    private let spacing: CGFloat = 166
+    /// How far below the eye the books float: the eye looks down a little, so each top edge shows.
+    private let drop: CGFloat = 230
     private var count: Int { model.packs.count }
     private var front: Int { min(max(Int(pos.rounded()), 0), max(count - 1, 0)) }
 
@@ -63,7 +65,7 @@ struct ShelfView: View {
     }
 
     private func stage(_ size: CGSize) -> some View {
-        let camera = BookCamera(center: CGPoint(x: size.width / 2, y: size.height * 0.5 - 192))
+        let camera = BookCamera(center: CGPoint(x: size.width / 2, y: size.height * 0.5 - drop), distance: 1080)
         return TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { timeline in
             let t = reduceMotion ? 0 : timeline.date.timeIntervalSinceReferenceDate
             let books = model.packs.indices.map { i in
@@ -88,8 +90,8 @@ struct ShelfView: View {
         let phase = t * 2 * .pi / 5.2 + Double(i) * 1.7
         var pose = BookPose()
         pose.x = CGFloat(k) * spacing
-        pose.y = 192 + CGFloat(sin(phase)) * 6
-        pose.z = -CGFloat(abs(k)) * 170
+        pose.y = drop + CGFloat(sin(phase)) * 6
+        pose.z = -CGFloat(abs(k)) * 204
         pose.yaw = -0.38 + k * 0.40 + sin(phase) * 0.025
         pose.pitch = -0.10
         pose.open = model.packs[i].id == openingID ? opening : 0
@@ -99,7 +101,7 @@ struct ShelfView: View {
     /// A flat, crisp shadow on the floor under each book; it stays put while the book floats.
     private func floorShadow(_ geo: BookGeometry, fog: Double) -> some View {
         var still = geo.pose
-        still.y = 192
+        still.y = drop
         let floor = BookGeometry(size: geo.size, pose: still, camera: geo.camera).floor(gap: 18)
         return Ellipse().fill(Color.ink.opacity(0.09 * (1 - fog)))
             .frame(width: floor.width * 1.08, height: 14 * floor.width / Self.book.w)

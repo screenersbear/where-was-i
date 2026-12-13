@@ -75,6 +75,7 @@ struct PackPage: ViewModifier {
             }
             .background(style.ground.ignoresSafeArea())
             .toolbarBackground(style.ground, for: .navigationBar)
+            .toolbarBackgroundVisibility(.visible, for: .navigationBar)
             .toolbar {
                 if page != "Home" {
                     ToolbarItem(placement: .principal) {

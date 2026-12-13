@@ -76,7 +76,7 @@ struct PackHomeView: View {
             }
             .fixedSize(horizontal: false, vertical: true)
             if !more.isEmpty {
-                Button(showAllRecap ? "LESS" : "EARLIER") {
+                Button(showAllRecap ? "SHOW LESS" : "SHOW EARLIER") {
                     Feedback.tap(); withAnimation(Motion.calm) { showAllRecap.toggle() }
                 }
                 .font(.system(size: 12, weight: .semibold)).tracking(1.2).foregroundStyle(style.accent)

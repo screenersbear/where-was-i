@@ -152,7 +152,7 @@ final class WhereUITests: XCTestCase {
         if app.buttons["back-to-shelf"].waitForExistence(timeout: 3) { app.buttons["back-to-shelf"].tap() }
         XCTAssertTrue(app.staticTexts["shelf-title"].waitForExistence(timeout: 10))
         snap("15-shelf-two-books")
-        app.swipeLeft()
+        app.swipeRight()
         sleep(1)
         snap("16-shelf-turned")
         XCTAssertTrue(app.buttons["open-guide"].exists)

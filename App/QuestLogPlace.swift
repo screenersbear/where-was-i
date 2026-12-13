@@ -61,12 +61,10 @@ struct QuestLogPlace: View {
             .buttonStyle(PressStyle())
             .accessibilityIdentifier("questlog-\(hit.id)")
             if open {
-                HStack(spacing: 10) {
-                    PackButton(title: "I'm on this", icon: "location", filled: true) { place(hit, finished: false) }
-                        .accessibilityIdentifier("place-on")
-                    PackButton(title: "I finished it", icon: "checkmark") { place(hit, finished: true) }
-                        .accessibilityIdentifier("place-done")
-                }
+                PackButton(title: "I'm on this", icon: "location", filled: true) { place(hit, finished: false) }
+                    .accessibilityIdentifier("place-on")
+                PackButton(title: "I finished it", icon: "checkmark") { place(hit, finished: true) }
+                    .accessibilityIdentifier("place-done")
             }
         }
         .ruled(style.ink)
