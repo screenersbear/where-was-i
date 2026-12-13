@@ -47,7 +47,7 @@ struct FlagSheet: View {
                         .disabled(category == nil)
                         .opacity(category == nil ? 0.5 : 1)
                     if Keychain.loadString(key: "github-token") == nil {
-                        Text("No GitHub key is set, so the flag waits on the phone. Settings on the shelf can send it.")
+                        Text("No GitHub key is set, so Flag it opens GitHub with the flag filled in. Tap Submit new issue there. It also waits in Settings on the shelf until you clear it.")
                             .font(.footnote).foregroundStyle(style.dim)
                     }
                 }
@@ -69,8 +69,15 @@ struct FlagSheet: View {
     private func send() {
         guard let category else { return }
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
-        model.addFlag(Flag(packID: packID, page: page, category: category, note: note, appVersion: version))
-        model.notice = "Flag saved. It goes to GitHub when you're online."
+        let flag = Flag(packID: packID, page: page, category: category, note: note, appVersion: version)
+        model.addFlag(flag)
+        if Keychain.loadString(key: "github-token") == nil, let url = FlagSender.newIssueURL(flag) {
+            // No key: nothing can send it by itself, so hand him the filled-in GitHub page now.
+            model.notice = "Saved on your phone. Tap Submit new issue on GitHub to send it."
+            openURL(url)
+        } else {
+            model.notice = "Flag saved. It sends now, or as soon as you're online."
+        }
         dismiss()
     }
 }

@@ -53,6 +53,7 @@ final class AppModel: ObservableObject {
         if ProcessInfo.processInfo.arguments.contains("-seedDemoProgress") { seedDemo() }
         currentPackID = saved.lastPackID.flatMap { id in packs.contains { $0.id == id } ? id : nil }
         waitingFlags = flags.waiting.count
+        FlagSender.adoptKeyFromSetup()
         network.onOnline = { [weak self] in Task { @MainActor in self?.sendFlags() } }
         network.start()
     }
@@ -265,9 +266,20 @@ final class AppModel: ObservableObject {
         sendingFlags = true
         Task {
             defer { sendingFlags = false }
-            let sent = await flags.sendAll { await FlagSender.send($0, token: token) }
+            var refused = 0
+            let sent = await flags.sendAll { flag in
+                let answer = await FlagSender.send(flag, token: token)
+                if [401, 403, 404].contains(answer) { refused = answer }
+                return answer == 201
+            }
             waitingFlags = flags.waiting.count
-            if sent > 0 { notice = sent == 1 ? "Your flag was sent." : "\(sent) flags were sent." }
+            if sent > 0 {
+                Feedback.success()
+                notice = sent == 1 ? "Your flag was sent to GitHub." : "\(sent) flags were sent to GitHub."
+            } else if refused != 0 {
+                notice = "GitHub didn't take the flag (\(refused)), so it's still waiting. The key may have run out: "
+                    + "on the Mac, run Setup.command with --new-flag-key."
+            }
         }
     }
 

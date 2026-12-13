@@ -76,7 +76,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Flags")
                 } footer: {
-                    Text("With a key, flags file themselves as GitHub issues once you're online. Without one, open each on GitHub.")
+                    Text("The Mac setup puts your GitHub key in, so flags file themselves once you're online. Without a key, open each on GitHub.")
                 }
             }
             .navigationTitle("Backups and settings")
