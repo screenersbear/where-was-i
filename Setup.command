@@ -7,6 +7,12 @@ set -euo pipefail
 cd "$(dirname "$0")"
 say() { printf '\n== %s\n' "$1"; }
 
+# Flags were taken out of the app. Clear what an older version kept: the key in this Mac's keychain
+# and any copy of it in this folder or the build.
+security delete-generic-password -s "where-was-i-flag-key" -a "$USER" >/dev/null 2>&1 || true
+rm -f Packs/flag-key
+find build -name flag-key -delete 2>/dev/null || true
+
 say "Getting the latest app and game packs"
 git pull --ff-only || echo "Couldn't get the latest app (no connection?). Going on with the copy on this Mac."
 PACKS="$HOME/Developer/where-was-i-packs"
@@ -65,12 +71,6 @@ if [ -z "$UDID" ]; then
   echo "No iPhone found. Plug it in, unlock it, tap Trust if it asks, then run this again."
   exit 1
 fi
-
-# Flags were taken out of the app. Clear what an older version kept: the key in this Mac's keychain
-# and any copy of it in this folder or the build.
-security delete-generic-password -s "where-was-i-flag-key" -a "$USER" >/dev/null 2>&1 || true
-rm -f Packs/flag-key
-find build -name flag-key -delete 2>/dev/null || true
 
 say "Building (a few minutes the first time)"
 mkdir -p build

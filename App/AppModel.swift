@@ -236,7 +236,11 @@ final class AppModel: ObservableObject {
     /// Flags were taken out of the app. Anything an earlier version left behind (a flag waiting to send,
     /// the GitHub key) is cleared quietly. His progress is kept elsewhere and isn't touched.
     private static func forgetFlags() {
-        try? FileManager.default.removeItem(at: documents.appendingPathComponent("Flags"))
+        let folder = documents.appendingPathComponent("Flags")
+        try? FileManager.default.removeItem(at: folder.appendingPathComponent("waiting.json"))
+        if (try? FileManager.default.contentsOfDirectory(atPath: folder.path))?.isEmpty == true {
+            try? FileManager.default.removeItem(at: folder)
+        }
         Keychain.delete(key: "github-token")
     }
 
