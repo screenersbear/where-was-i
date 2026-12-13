@@ -42,7 +42,8 @@ if [ -f .team ]; then
 else
   TEAM="$(python3 tools/find_team.py || true)"
   if [ -z "$TEAM" ]; then
-    echo "Open Xcode > Settings > Accounts, add your Apple ID, then run this again."
+    echo "Open Xcode > Settings > Accounts, add your Apple ID, and wait until it shows (Personal Team)."
+    echo "Then quit Xcode and run this again."
     exit 1
   fi
   echo "$TEAM" > .team
@@ -67,13 +68,30 @@ fi
 
 say "Building (a few minutes the first time)"
 mkdir -p build
-if ! xcodebuild -project WhereWasI.xcodeproj -scheme WhereWasI -configuration Release \
+build_app() {
+  xcodebuild -project WhereWasI.xcodeproj -scheme WhereWasI -configuration Release \
     -destination "id=$UDID" -derivedDataPath build/device -allowProvisioningUpdates \
     -allowProvisioningDeviceRegistration DEVELOPMENT_TEAM="$TEAM" PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE" \
-    build > build/device.log 2>&1; then
-  grep -E "error:" build/device.log | head -40
-  echo "The build stopped. The full log is in build/device.log."
-  exit 1
+    build > build/device.log 2>&1
+}
+if ! build_app; then
+  if grep -qiE "bundle identifier|cannot be registered|is not available" build/device.log && [ ! -f .bundle ]; then
+    # Free Apple IDs need an app id nobody else has taken. Pick one of our own once and keep it.
+    BUNDLE="com.screenersbear.wherewasi.$(LC_ALL=C tr -dc 'a-z0-9' < /dev/urandom | head -c 6)"
+    echo "$BUNDLE" > .bundle
+    echo "That app id was taken, trying $BUNDLE"
+    build_app && BUILT=1
+  fi
+  if [ -z "${BUILT:-}" ]; then
+    grep -E "error:" build/device.log | head -40
+    if grep -qiE "maximum number of apps|limit of 3" build/device.log; then
+      echo "A free Apple ID can only have 3 apps of your own on the phone. Delete one you don't use, then run this again."
+    elif grep -qiE "developer mode" build/device.log; then
+      echo "Turn on Developer Mode on the iPhone (Settings > Privacy & Security), let it restart, then run this again."
+    fi
+    echo "The build stopped. The full log is in build/device.log."
+    exit 1
+  fi
 fi
 
 say "Installing on your iPhone"
