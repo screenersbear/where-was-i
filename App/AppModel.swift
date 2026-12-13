@@ -47,6 +47,9 @@ final class AppModel: ObservableObject {
         case .mirror: notice = "Your progress was restored from the copy kept in the Keychain."
         default: break
         }
+        if !store.setAside.isEmpty {
+            notice = "Part of your save couldn't be read, so I kept a copy of it in Files, under Where Was I, Unreadable saves. Nothing was deleted."
+        }
         if ProcessInfo.processInfo.arguments.contains("-seedDemoProgress") { seedDemo() }
         currentPackID = saved.lastPackID.flatMap { id in packs.contains { $0.id == id } ? id : nil }
         waitingFlags = flags.waiting.count
@@ -109,6 +112,11 @@ final class AppModel: ObservableObject {
         update(pack.id) { p in
             p.done.insert(id)
             p.active.remove(id)
+            if let total = pack.quest(id)?.count {   // a counted group ticked as a whole: all of it is done
+                var counts = p.counts ?? [:]
+                counts[id] = total
+                p.counts = counts
+            }
             if pack.step(id) != nil, let next = Engine(pack: pack).nextUp(p).first, p.active.isEmpty {
                 p.active.insert(next.id)
             }
@@ -118,20 +126,20 @@ final class AppModel: ObservableObject {
 
     /// First playthrough or replay. Switching keeps everything he has told the app.
     func setReplay(_ on: Bool, pack: Pack) {
+        let story = Set(pack.steps.map(\.id))
         update(pack.id) { p in
-            p.mode = on ? "replay" : nil
-            if on { p.done.formUnion(pack.steps.map(\.id)); p.active = [] }
+            if on { p.startReplay(storySteps: story) } else { p.endReplay(storySteps: story) }
         }
         Feedback.success()
     }
 
     /// Replay check-in: the chapter he loaded and what he has already done.
     func applyReplay(chapter: Int?, done: Set<String>, counts: [String: Int], pack: Pack) {
+        let story = Set(pack.steps.map(\.id))
         update(pack.id) { p in
-            p.mode = "replay"
+            p.startReplay(storySteps: story)
             p.replayChapter = chapter
-            p.done = Set(pack.steps.map(\.id)).union(done)
-            p.active = []
+            p.done = story.union(done)
             p.counts = counts
         }
     }
@@ -148,7 +156,12 @@ final class AppModel: ObservableObject {
     }
 
     func undoDone(_ id: String, pack: Pack) {
-        update(pack.id) { p in p.done.remove(id) }
+        update(pack.id) { p in
+            p.done.remove(id)
+            if pack.quest(id)?.count != nil, let total = pack.quest(id)?.count, (p.counts?[id] ?? 0) >= total {
+                p.counts?[id] = total - 1   // "not done after all": one is still left
+            }
+        }
     }
 
     func save() {
@@ -194,9 +207,19 @@ final class AppModel: ObservableObject {
         }
     }
 
+    func clearFlag(_ flag: Flag) {
+        try? flags.remove(flag.id)
+        waitingFlags = flags.waiting.count
+        Feedback.success()
+    }
+
+    private var sendingFlags = false
+
     func sendFlags() {
-        guard !flags.waiting.isEmpty, let token = Keychain.loadString(key: "github-token") else { return }
+        guard !sendingFlags, !flags.waiting.isEmpty, let token = Keychain.loadString(key: "github-token") else { return }
+        sendingFlags = true
         Task {
+            defer { sendingFlags = false }
             let sent = await flags.sendAll { await FlagSender.send($0, token: token) }
             waitingFlags = flags.waiting.count
             if sent > 0 { notice = sent == 1 ? "Your flag was sent." : "\(sent) flags were sent." }

@@ -86,7 +86,8 @@ public struct Engine {
     public func previouslyOn(_ progress: GameProgress, limit: Int = 3) -> [Step] {
         let current = Set(progress.active.compactMap { stepsByID[$0]?.chain })
         let touched = current.sorted { (chainIndex[$0] ?? 99) < (chainIndex[$1] ?? 99) }
-        let others = pack.chains.map(\.id).filter { !current.contains($0) }
+        var others = pack.chains.map(\.id).filter { !current.contains($0) }
+        if pack.has("linear") { others.reverse() }   // chapter games: the most recent chapters first
         var lines: [Step] = []
         for chainID in touched + others {
             let finished = chainSteps(chainID).filter { progress.done.contains($0.id) && $0.recap != nil }
@@ -111,6 +112,8 @@ public struct Engine {
         case after(String)
         case fromDay(Int)
         case fromChapter(Int)
+        case notOpenIn(Int)        // first run: its region can't be reached in this chapter
+        case onlyIn(Int)           // tied to one chapter that has passed; Chapter Select brings it back
         case needs(stat: String, level: String)
     }
 
@@ -146,6 +149,9 @@ public struct Engine {
         }
         if let from = quest.days?.from, progress.day < from { return .fromDay(from) }
         if let from = quest.fromChapter, let now = currentChapter(progress), now < from { return .fromChapter(from) }
+        if !progress.isReplay, let now = currentChapter(progress), !openIn(quest, chapter: now) {
+            return quest.chapterOnly == true ? .onlyIn(quest.fromChapter ?? 1) : .notOpenIn(now)
+        }
         if let need = quest.needs.first(where: { !statOK($0, progress) }) {
             return .needs(stat: need.stat, level: need.atLeast)
         }
@@ -157,6 +163,8 @@ public struct Engine {
         case .after(let id): return "After \(pack.title(of: id))"
         case .fromDay(let day): return "From Day \(day)"
         case .fromChapter(let chapter): return "From Chapter \(chapter)"
+        case .notOpenIn(let chapter): return "Not reachable in Chapter \(chapter)"
+        case .onlyIn(let chapter): return "Only in Chapter \(chapter). Replay it with Chapter Select."
         case .needs(let stat, let level):
             let label = pack.stats.first { $0.id == stat }?.label ?? stat
             return "\(label): \(level)"

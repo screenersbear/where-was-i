@@ -33,10 +33,16 @@ struct RootView: View {
             }
         }
         .animation(Motion.calm, value: model.currentPackID)
-        .overlay(alignment: .top) {
+        .overlay(alignment: .bottom) {
+            // At the bottom, clear of the flag and Shelf buttons, and gone by itself after a while.
             if let note = model.notice {
                 NoticeBanner(text: note) { model.notice = nil }
-                    .padding(.top, 8)
+                    .padding(.bottom, 8)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .task(id: note) {
+                        try? await Task.sleep(for: .seconds(5 + Double(note.count) / 20))
+                        if model.notice == note { withAnimation(Motion.calm) { model.notice = nil } }
+                    }
             }
         }
     }

@@ -104,6 +104,24 @@ final class ConformanceTests: XCTestCase {
         XCTAssertNil(p.counts)
     }
 
+    func testReplayAndBackKeepsFirstRunPlace() throws {
+        let pack = try Pack.load(from: Self.repo.appendingPathComponent("Packs/demo-chapters/pack.json"))
+        let story = Set(pack.steps.map(\.id))
+        var p = GameProgress(done: ["c1-1", "c1-2", "q-harbor-nets"], active: ["c2-1"])
+        p.startReplay(storySteps: story)
+        XCTAssertTrue(p.isReplay)
+        XCTAssertTrue(story.isSubset(of: p.done))
+        p.done.insert("q-dunes-race")            // ticked while replaying
+        p.startReplay(storySteps: story)         // a second check-in keeps the first-run place it already has
+        p.endReplay(storySteps: story)
+        XCTAssertFalse(p.isReplay)
+        XCTAssertEqual(p.active, ["c2-1"])
+        XCTAssertEqual(p.done, ["c1-1", "c1-2", "q-harbor-nets", "q-dunes-race"])
+        XCTAssertNil(p.firstRun)
+        let saved = try JSONEncoder().encode(p)
+        XCTAssertEqual(try JSONDecoder().decode(GameProgress.self, from: saved), p)
+    }
+
     func testNoSpoilersInDemo() throws {
         let pack = try Pack.load(from: Self.repo.appendingPathComponent("Packs/demo/pack.json"))
         XCTAssertTrue(Engine(pack: pack).spoilers().isEmpty)

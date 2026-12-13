@@ -61,8 +61,8 @@ class Engine:
                 for sid in ans.get("pieces", []):
                     mark_done(sid)
             elif status == "started" and steps:
-                pick = ans.get("pick") or steps[0]["id"]
-                pick_step = self.steps[pick]
+                pick_step = self.steps.get(ans.get("pick") or "", steps[0])
+                pick = pick_step["id"]
                 for s in steps:
                     if s["order"] < pick_step["order"]:
                         mark_done(s["id"])
@@ -103,6 +103,8 @@ class Engine:
         touched = sorted({self.steps[a]["chain"] for a in active if a in self.steps},
                          key=lambda c: self.chain_index.get(c, 99))
         others = [c["id"] for c in self.pack["chains"] if c["id"] not in touched]
+        if "linear" in self.pack.get("features", []):
+            others.reverse()  # chapter games: the most recent chapters first
         lines = []
         for cid in touched + others:
             finished = [s for s in self.chain_steps(cid) if s["id"] in done and s.get("recap")]
@@ -142,6 +144,10 @@ class Engine:
             elif q.get("fromChapter") and self.current_chapter(progress) is not None \
                     and self.current_chapter(progress) < q["fromChapter"]:
                 reason = "chapter:%d" % q["fromChapter"]
+            elif progress.get("mode") != "replay" and self.current_chapter(progress) is not None \
+                    and not self.open_in(q, self.current_chapter(progress)):
+                now = self.current_chapter(progress)
+                reason = "only:%d" % (q.get("fromChapter") or 1) if q.get("chapterOnly") else "closed:%d" % now
             else:
                 for need in q.get("needs", []):
                     if not self.stat_ok(need, stats, done):
@@ -166,7 +172,7 @@ class Engine:
         if on and on[-1].get("chapter") is not None:
             return on[-1]["chapter"]
         nxt = [s for s in ordered if s["id"] not in set(progress["done"])]
-        return nxt[0].get("chapter") if nxt else self.pack["chapters"][-1]["number"]
+        return (nxt[0].get("chapter") if nxt else None) or self.pack["chapters"][-1]["number"]
 
     def remaining(self, q, progress):
         if q["id"] in set(progress["done"]):

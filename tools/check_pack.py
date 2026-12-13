@@ -31,6 +31,9 @@ def integrity(pack):
         for req in rec.get("requires", []):
             if req["id"] not in known:
                 problems.append("%s requires unknown %s" % (rec["id"], req["id"]))
+            if req.get("state") == "active" and req["id"] not in {s["id"] for s in pack["steps"]}:
+                problems.append("%s waits on %s being under way, but only story steps are ever under way"
+                                % (rec["id"], req["id"]))
             if req.get("state") not in ("done", "active"):
                 problems.append("%s has a requirement with state %r" % (rec["id"], req.get("state")))
         if rec["area"] not in areas:

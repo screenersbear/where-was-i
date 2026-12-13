@@ -37,6 +37,8 @@ public struct GameProgress: Codable, Hashable {
     public var counts: [String: Int]?
     /// In a replay, the chapter he has loaded with Chapter Select. nil means after the credits.
     public var replayChapter: Int?
+    /// His first-run place, kept while he replays so switching back puts him where he was.
+    public var firstRun: FirstRunPlace?
 
     public init(day: Int = 1, time: String? = nil, done: Set<String> = [], active: Set<String> = [],
                 stats: [String: String] = [:], answers: SpotAnswers? = nil, updatedAt: Date = Date()) {
@@ -51,6 +53,40 @@ public struct GameProgress: Codable, Hashable {
 
     public var isEmpty: Bool { done.isEmpty && active.isEmpty && answers == nil && mode == nil }
     public var isReplay: Bool { mode == "replay" }
+
+    /// Switches to replay: the story counts as finished, and his first-run place is kept aside.
+    public mutating func startReplay(storySteps: Set<String>) {
+        if !isReplay && firstRun == nil {
+            firstRun = FirstRunPlace(done: done.intersection(storySteps), active: active, answers: answers)
+        }
+        mode = "replay"
+        done.formUnion(storySteps)
+        active = []
+    }
+
+    /// Back to the first run: his story place comes back; side content he ticked while replaying stays done.
+    public mutating func endReplay(storySteps: Set<String>) {
+        guard isReplay else { return }
+        mode = nil
+        replayChapter = nil
+        if let place = firstRun {
+            done = done.subtracting(storySteps).union(place.done)
+            active = place.active
+            answers = place.answers
+            firstRun = nil
+        }
+    }
+}
+
+public struct FirstRunPlace: Codable, Hashable {
+    public var done: Set<String>
+    public var active: Set<String>
+    public var answers: SpotAnswers?
+    public init(done: Set<String>, active: Set<String>, answers: SpotAnswers?) {
+        self.done = done
+        self.active = active
+        self.answers = answers
+    }
 }
 
 /// Everything the app saves: one progress per game plus the last game he used.

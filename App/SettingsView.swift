@@ -7,6 +7,8 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @State private var picking: Picking?
+    @State private var pickKind: Picking = .file     // kept after the picker closes, so a folder pick stays a folder pick
+    @State private var filedCheck: Flag?
     @State private var token = ""
     @State private var outsideFolder = OutsideBackup.folderName
     @State private var backups: [URL] = []
@@ -28,10 +30,10 @@ struct SettingsView: View {
                     }
                     .frame(minHeight: 44)
                     Button(outsideFolder.map { "Extra copy goes to: \($0)" } ?? "Keep an extra copy in Files (iCloud Drive)") {
-                        Feedback.tap(); picking = .folder
+                        Feedback.tap(); pickKind = .folder; picking = .folder
                     }
                     .frame(minHeight: 44)
-                    Button("Restore from a file...") { Feedback.tap(); picking = .file }.frame(minHeight: 44)
+                    Button("Restore from a file...") { Feedback.tap(); pickKind = .file; picking = .file }.frame(minHeight: 44)
                 } header: {
                     Text("Progress")
                 } footer: {
@@ -66,7 +68,7 @@ struct SettingsView: View {
                             Feedback.tap()
                             if let url = FlagSender.newIssueURL(flag) {
                                 openURL(url)
-                                try? model.flags.remove(flag.id)
+                                filedCheck = flag   // asked when he comes back, so a flag he didn't file isn't lost
                             }
                         }
                         .frame(minHeight: 44)
@@ -84,8 +86,14 @@ struct SettingsView: View {
             }
             .onAppear(perform: refresh)
             .fileImporter(isPresented: Binding(get: { picking != nil }, set: { if !$0 { picking = nil } }),
-                          allowedContentTypes: picking == .folder ? [.folder] : [.json]) { result in
+                          allowedContentTypes: pickKind == .folder ? [.folder] : [.json]) { result in
                 handle(result)
+            }
+            .confirmationDialog("Did that flag go through on GitHub?",
+                                isPresented: Binding(get: { filedCheck != nil }, set: { if !$0 { filedCheck = nil } }),
+                                titleVisibility: .visible) {
+                Button("Yes, clear it") { if let flag = filedCheck { model.clearFlag(flag) } }
+                Button("Not yet, keep it", role: .cancel) {}
             }
             .confirmationDialog("Restore this backup?", isPresented: Binding(get: { confirmRestore != nil },
                                                                               set: { if !$0 { confirmRestore = nil } }),
@@ -99,7 +107,7 @@ struct SettingsView: View {
     }
 
     private func handle(_ result: Result<URL, Error>) {
-        let mode = picking
+        let mode = pickKind
         picking = nil
         guard case .success(let url) = result else { return }
         if mode == .folder {

@@ -39,6 +39,20 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(loaded.games["demo"]?.day, 3)
     }
 
+    func testUnreadableSaveIsKeptAside() throws {
+        let store = ProgressStore(folder: folder)
+        let future = Data(#"{"version": 9, "games": "a newer shape"}"#.utf8)
+        try future.write(to: store.mainFile)
+        let (_, source) = store.load()
+        XCTAssertEqual(source, .fresh)
+        XCTAssertEqual(store.setAside.count, 1)
+        try store.save(SavedData())   // the fresh start writes over progress.json...
+        let kept = try Data(contentsOf: store.setAside[0])
+        XCTAssertEqual(kept, future)  // ...but the unreadable save is still there, word for word
+        for i in 0..<30 { try store.backUp(Data("{}".utf8), now: Date().addingTimeInterval(Double(i) * 600)) }
+        XCTAssertTrue(FileManager.default.fileExists(atPath: store.setAside[0].path))   // rotation never touches it
+    }
+
     func testMirrorIsLastResort() throws {
         var mirrored: Data?
         let store = ProgressStore(folder: folder)

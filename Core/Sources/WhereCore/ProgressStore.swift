@@ -37,19 +37,35 @@ public final class ProgressStore {
     /// Where the data came from, so the app can say "restored from a backup".
     public enum Source: Equatable { case main, backup(String), mirror, fresh }
 
+    /// Saves the app couldn't read, moved here so nothing overwrites or rotates them away.
+    public var keptFolder: URL { folder.appendingPathComponent("Unreadable saves", isDirectory: true) }
+    /// Files set aside during the last load, so the app can say so.
+    public private(set) var setAside: [URL] = []
+
     public func load() -> (SavedData, Source) {
-        if let bytes = try? Data(contentsOf: mainFile), let data = try? Self.decode(bytes) {
-            return (data, .main)
+        setAside = []
+        if let bytes = try? Data(contentsOf: mainFile) {
+            if let data = try? Self.decode(bytes) { return (data, .main) }
+            keepAside(bytes, name: "progress")
         }
         for url in backups() {
             if let bytes = try? Data(contentsOf: url), let data = try? Self.decode(bytes) {
                 return (data, .backup(url.lastPathComponent))
             }
         }
-        if let bytes = mirrorLoad?(), let data = try? Self.decode(bytes) {
-            return (data, .mirror)
+        if let bytes = mirrorLoad?() {
+            if let data = try? Self.decode(bytes) { return (data, .mirror) }
+            keepAside(bytes, name: "mirror")
         }
         return (SavedData(), .fresh)
+    }
+
+    /// Keeps a copy of a save that couldn't be read, outside the rolling backups, so a newer app
+    /// (or a person) can still get it back.
+    private func keepAside(_ bytes: Data, name: String, now: Date = Date()) {
+        try? FileManager.default.createDirectory(at: keptFolder, withIntermediateDirectories: true)
+        let url = keptFolder.appendingPathComponent("\(name)-\(Self.stamp(now)).json")
+        if (try? bytes.write(to: url, options: [.atomic])) != nil { setAside.append(url) }
     }
 
     public func save(_ data: SavedData, now: Date = Date()) throws {

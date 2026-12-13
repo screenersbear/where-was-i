@@ -1,119 +1,151 @@
 {
- "cases": [
-  {
-   "name": "Fresh start is chapter 1",
-   "answers": {
-    "day": 1,
-    "chains": {}
-   },
-   "expect": {
-    "chapter": 1,
-    "nextUpFirst": "c1-1",
-    "area": "dunes",
-    "laterIncludes": [
-     "q-dunes-lost-goat"
-    ]
-   }
-  },
-  {
-   "name": "At the glass well",
-   "answers": {
-    "day": 1,
-    "chains": {
-     "ch2": {
-      "status": "started",
-      "pick": "c2-2"
-     }
-    }
-   },
-   "expect": {
-    "active": [
-     "c2-2"
-    ],
-    "doneIncludes": [
-     "c1-1",
-     "c1-2",
-     "c2-1"
-    ],
-    "notDone": [
-     "c2-3"
-    ],
-    "chapter": 2,
-    "nextUpFirst": "c2-2",
-    "area": "dunes",
-    "readyIncludes": [
-     "q-dunes-lost-goat"
-    ],
-    "laterIncludes": [
-     "q-dunes-race"
-    ]
-   }
-  },
-  {
-   "name": "Replay after the credits",
-   "answers": {
-    "day": 1,
-    "chains": {}
-   },
-   "replay": {
-    "done": [
-     "q-harbor-nets"
-    ],
-    "counts": {
-     "w-dunes-towers": 1
-    }
-   },
-   "expect": {
-    "missedIncludes": [
-     "w-dunes-towers",
-     "w-ferry-cards",
-     "q-isle-keeper"
-    ],
-    "notMissed": [
-     "q-harbor-nets"
-    ],
-    "missedFirstIn": {
-     "dunes": "q-dunes-lost-goat"
-    }
-   }
-  },
-  {
-   "name": "Replaying chapter 3 puts the ferry table first",
-   "answers": {
-    "day": 1,
-    "chains": {}
-   },
-   "replay": {
-    "chapter": 3
-   },
-   "expect": {
-    "chapter": 3,
-    "missedFirstIn": {
-     "other": "w-ferry-cards",
-     "harbor": "q-harbor-nets"
-    }
-   }
-  },
-  {
-   "name": "All towers counted",
-   "answers": {
-    "day": 1,
-    "chains": {}
-   },
-   "replay": {
-    "counts": {
-     "w-dunes-towers": 3
+  "cases": [
+    {
+      "name": "Fresh start is chapter 1",
+      "answers": {
+        "day": 1,
+        "chains": {}
+      },
+      "expect": {
+        "chapter": 1,
+        "nextUpFirst": "c1-1",
+        "area": "dunes",
+        "laterIncludes": [
+          "q-dunes-lost-goat"
+        ]
+      }
     },
-    "chapter": 4
-   },
-   "expect": {
-    "notMissed": [
-     "w-dunes-towers"
-    ],
-    "missedFirstIn": {
-     "isle": "q-isle-keeper"
+    {
+      "name": "At the glass well",
+      "answers": {
+        "day": 1,
+        "chains": {
+          "ch2": {
+            "status": "started",
+            "pick": "c2-2"
+          }
+        }
+      },
+      "expect": {
+        "active": [
+          "c2-2"
+        ],
+        "doneIncludes": [
+          "c1-1",
+          "c1-2",
+          "c2-1"
+        ],
+        "notDone": [
+          "c2-3"
+        ],
+        "chapter": 2,
+        "nextUpFirst": "c2-2",
+        "area": "dunes",
+        "readyIncludes": [
+          "q-dunes-lost-goat"
+        ],
+        "laterIncludes": [
+          "q-dunes-race"
+        ]
+      }
+    },
+    {
+      "name": "Replay after the credits",
+      "answers": {
+        "day": 1,
+        "chains": {}
+      },
+      "replay": {
+        "done": [
+          "q-harbor-nets"
+        ],
+        "counts": {
+          "w-dunes-towers": 1
+        }
+      },
+      "expect": {
+        "missedIncludes": [
+          "w-dunes-towers",
+          "w-ferry-cards",
+          "q-isle-keeper"
+        ],
+        "notMissed": [
+          "q-harbor-nets"
+        ],
+        "missedFirstIn": {
+          "dunes": "q-dunes-lost-goat"
+        }
+      }
+    },
+    {
+      "name": "Replaying chapter 3 puts the ferry table first",
+      "answers": {
+        "day": 1,
+        "chains": {}
+      },
+      "replay": {
+        "chapter": 3
+      },
+      "expect": {
+        "chapter": 3,
+        "missedFirstIn": {
+          "other": "w-ferry-cards",
+          "harbor": "q-harbor-nets"
+        }
+      }
+    },
+    {
+      "name": "All towers counted",
+      "answers": {
+        "day": 1,
+        "chains": {}
+      },
+      "replay": {
+        "counts": {
+          "w-dunes-towers": 3
+        },
+        "chapter": 4
+      },
+      "expect": {
+        "notMissed": [
+          "w-dunes-towers"
+        ],
+        "missedFirstIn": {
+          "isle": "q-isle-keeper"
+        }
+      }
+    },
+    {
+      "name": "Chapter 3 shuts the regions, and the recap starts with the chapter just before",
+      "answers": {
+        "day": 1,
+        "chains": {
+          "ch1": {
+            "status": "done"
+          },
+          "ch2": {
+            "status": "done"
+          },
+          "ch3": {
+            "status": "started",
+            "pick": "c3-1"
+          }
+        }
+      },
+      "expect": {
+        "chapter": 3,
+        "active": [
+          "c3-1"
+        ],
+        "previouslyOn": [
+          "c2-3",
+          "c1-2"
+        ],
+        "area": "harbor",
+        "laterIncludes": [
+          "q-harbor-nets"
+        ]
+      }
     }
-   }
-  }
- ]
+  ]
 }

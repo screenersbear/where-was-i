@@ -126,6 +126,10 @@ struct MissedView: View {
                 }
                 if missed.isEmpty {
                     Text("Nothing left. That's everything this guide knows about.").foregroundStyle(style.ink)
+                } else if !missed.contains(where: { $0.items.contains(where: keep) }) {
+                    Text(kind == "side" ? "No side quests left. Pick Everything to see the rest."
+                                        : "Nothing left out in the world. Pick Everything to see the rest.")
+                        .foregroundStyle(style.ink)
                 }
             }
             .padding(20)
@@ -184,8 +188,8 @@ struct ReplayCheckView: View {
     private var chapterCard: some View {
         Card {
             Eyebrow(text: "Which chapter have you loaded?")
+            chip("After the credits", selected: chapter == nil) { chapter = nil }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 5), spacing: 8) {
-                chip("After the credits", selected: chapter == nil) { chapter = nil }
                 ForEach(pack.chapters ?? []) { c in
                     chip("\(c.number)", selected: chapter == c.number) { chapter = c.number }
                         .accessibilityIdentifier("chapter-\(c.number)")
@@ -277,13 +281,17 @@ struct ReplayCheckView: View {
         chapter = p.replayChapter
         done = p.done.filter { pack.quest($0) != nil }
         counts = p.counts ?? [:]
+        for q in pack.quests where done.contains(q.id) {   // older saves ticked a group without its count
+            if let total = q.count, (counts[q.id] ?? 0) < total { counts[q.id] = total }
+        }
         if area.isEmpty { area = areasWithQuests.first?.id ?? "" }
     }
 
     private func finish() {
         var finished = done
-        for q in pack.quests where q.count != nil {
-            if (counts[q.id] ?? 0) >= q.count! { finished.insert(q.id) } else { finished.remove(q.id) }
+        for q in pack.quests {
+            guard let total = q.count else { continue }
+            if (counts[q.id] ?? 0) >= total { finished.insert(q.id) } else { finished.remove(q.id) }
         }
         model.applyReplay(chapter: chapter, done: finished, counts: counts, pack: pack)
         Feedback.success()
