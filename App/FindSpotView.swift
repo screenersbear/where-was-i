@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// "Find my spot": a few taps (day, which areas are started or done, the last scene he remembers),
-/// then the app says where he is.
+/// "Find my spot": first a quest name read off his game screen, which places him at once;
+/// or a few taps (day, which areas are started or done, the last scene he remembers).
 struct FindSpotView: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.packStyle) private var style
@@ -19,6 +19,8 @@ struct FindSpotView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 Text("Find my spot").font(style.title(30)).foregroundStyle(style.ink)
+                QuestLogPlace(loaded: loaded) { path.removeAll() }
+                Eyebrow(text: "Or go area by area")
                 if pack.has("clock") { dayCard }
                 if pack.has("linear") {
                     chapterCard
@@ -43,7 +45,7 @@ struct FindSpotView: View {
 
     private var dayCard: some View {
         Card {
-            Eyebrow(text: "What day is it in the game?")
+            Eyebrow(text: "The day on your game's clock")
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 7), spacing: 8) {
                 ForEach(1...maxDay, id: \.self) { d in
                     Button { Feedback.tap(); day = d } label: {

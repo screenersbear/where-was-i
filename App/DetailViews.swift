@@ -27,6 +27,7 @@ struct StepDetailView: View {
                         if let boss = step.boss { FactRow(label: "Fight", value: boss) }
                     }
                     Directions(lines: step.directions)
+                    PageAsk(loaded: loaded, id: step.id)
                     if step.differ { SourcesDiffer() }
                     if progress.done.contains(step.id) {
                         PackButton(title: "Not done after all", icon: "arrow.uturn.backward") { model.undoDone(step.id, pack: pack) }
@@ -99,6 +100,7 @@ struct QuestDetailView: View {
                         }
                     }
                     Directions(lines: q.directions)
+                    PageAsk(loaded: loaded, id: q.id)
                     if q.differ { SourcesDiffer() }
                     if q.count != nil {
                         EmptyView()

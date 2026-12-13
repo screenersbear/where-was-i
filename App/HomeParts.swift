@@ -53,6 +53,7 @@ struct QuestRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())
+        .accessibilityIdentifier("quest-\(quest.id)")
     }
 }
 

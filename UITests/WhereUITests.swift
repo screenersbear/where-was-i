@@ -68,7 +68,46 @@ final class WhereUITests: XCTestCase {
         field.tap()
         field.typeText("Where is the reed flute?\n")
         XCTAssertTrue(app.staticTexts["answer"].waitForExistence(timeout: 10))
+        let first = app.staticTexts["answer"].label
+        sleep(3)
+        XCTAssertEqual(app.staticTexts["answer"].label, first, "an answer must stay until he taps")
         snap("08-ask")
+    }
+
+    /// He types a quest name from his game's quest log and lands on his spot; a quest page answers questions.
+    func testQuestLogPlacesHimAndQuestPageAnswers() throws {
+        app.launch()
+        if app.buttons["back-to-shelf"].waitForExistence(timeout: 3) { app.buttons["back-to-shelf"].tap() }
+        XCTAssertTrue(app.buttons["open-guide"].waitForExistence(timeout: 10))
+        app.buttons["open-guide"].tap()
+        XCTAssertTrue(app.staticTexts["pack-title"].waitForExistence(timeout: 5))
+        let findSpot = app.buttons["find-my-spot-start"].exists ? app.buttons["find-my-spot-start"] : app.buttons["find-my-spot"]
+        XCTAssertTrue(findSpot.waitForExistence(timeout: 5))
+        findSpot.tap()
+        let field = app.textFields["questlog-field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("Island Bell")
+        let row = app.buttons["questlog-q-island-bell"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+        snap("17-questlog")
+        app.buttons["place-on"].tap()
+        XCTAssertTrue(app.staticTexts["Mending the Rowboat"].waitForExistence(timeout: 5),
+                      "a quest that needs the Ferryman's Bell puts him on the next story step")
+        snap("18-after-questlog")
+
+        app.buttons["Side quests and progress"].tap()
+        let quest = app.buttons["quest-q-lost-cat"].firstMatch
+        if quest.waitForExistence(timeout: 5) {
+            quest.tap()
+            let ask = app.textFields["page-ask-field"]
+            XCTAssertTrue(ask.waitForExistence(timeout: 5))
+            ask.tap()
+            ask.typeText("where is it\n")
+            XCTAssertTrue(app.staticTexts["page-answer"].waitForExistence(timeout: 5))
+            snap("19-quest-ask")
+        }
     }
 
     /// A story told in chapters: pick a chapter and scene, then switch to replay and list what was missed.

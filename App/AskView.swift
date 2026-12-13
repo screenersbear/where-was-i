@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Ask by typing or speaking. The answer comes from the pack, worded by Apple's on-device model when the
-/// phone has it, and always checked for spoilers. Follow-up buttons take the next step.
+/// Ask by typing or speaking. The answer comes from the pack and stays on screen until he asks again;
+/// Apple's on-device wording only shows under it when he taps. A quest name he typed can place him.
 struct AskView: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.packStyle) private var style
@@ -11,7 +11,8 @@ struct AskView: View {
     @State private var question = ""
     @State private var answer: String?
     @State private var top: Search.Hit?
-    @State private var thinking = false
+    @State private var asked = ""
+    @State private var next: String?
     @FocusState private var typing: Bool
 
     var body: some View {
@@ -36,15 +37,23 @@ struct AskView: View {
                     .accessibilityLabel(speech.listening ? "Stop listening" : "Ask out loud")
                 }
                 if let problem = speech.problem { Text(problem).font(.footnote).foregroundStyle(style.accent2) }
-                PackButton(title: thinking ? "Looking..." : "Ask", icon: "magnifyingglass", filled: true, action: ask)
+                PackButton(title: "Ask", icon: "magnifyingglass", filled: true, action: ask)
                 if let answer {
                     Card {
-                        Text(answer).foregroundStyle(style.ink).accessibilityIdentifier("answer")
+                        AnswerBlock(text: answer, question: asked, notes: top.map { [$0] } ?? [], pack: loaded.pack)
                         if let top, top.kind != .fact {
                             HStack(spacing: 10) {
-                                PackButton(title: "Where is that?", icon: "map") { openHit(top) }
-                                PackButton(title: "Done, what's next", icon: "checkmark") { doneThenNext(top) }
+                                PackButton(title: "Open its page", icon: "book") { openHit(top) }
+                                PackButton(title: "I'm on this", icon: "location") { placeHere(top) }
+                                    .accessibilityIdentifier("ask-place")
                             }
+                            PackButton(title: "Done, what's next", icon: "checkmark") { doneThenNext(top) }
+                        }
+                    }
+                    if let next {
+                        Card {
+                            Eyebrow(text: "Next")
+                            Text(next).foregroundStyle(style.ink).accessibilityIdentifier("ask-next")
                         }
                     }
                 }
@@ -67,28 +76,23 @@ struct AskView: View {
 
     private func ask() {
         let q = question.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !q.isEmpty, !thinking else { return }
+        guard !q.isEmpty else { return }
+        Feedback.tap()
         typing = false
         let pack = loaded.pack
         let hits = Search.run(q, in: pack)
+        asked = q
+        next = nil
         top = hits.first
-        guard let first = hits.first else {
-            answer = "I couldn't find that in this guide. Try other words, or flag it as missing."
-            return
-        }
-        let scripted = Search.scriptedAnswer(first, in: pack)
-        answer = scripted
-        thinking = true
-        Task {
-            let worded = await OnDeviceAI.answer(question: q, notes: hits, pack: pack)
-            // The model's wording is used only when it trips none of the pack's spoiler words,
-            // unless he's replaying a game he has finished.
-            let replaying = model.progress(pack.id).isReplay
-            if let worded, replaying || !pack.spoilerWords.contains(where: { Engine.containsWord(worded, $0) }) {
-                answer = worded
-            }
-            thinking = false
-        }
+        answer = hits.first.map { Search.scriptedAnswer($0, in: pack) }
+            ?? "I couldn't find that in this guide. Try other words, or flag it as missing."
+    }
+
+    /// A quest or story step he typed is where he is now: everything the guide puts before it counts as done.
+    private func placeHere(_ hit: Search.Hit) {
+        model.place(hit.id, finished: false, pack: loaded.pack)
+        let up = Engine(pack: loaded.pack).nextUp(model.progress(loaded.id)).first
+        next = "Got it, you're on \(hit.title)." + (up.map { " The story's next step is \($0.title)." } ?? "")
     }
 
     private func openHit(_ hit: Search.Hit) {
@@ -101,9 +105,8 @@ struct AskView: View {
 
     private func doneThenNext(_ hit: Search.Hit) {
         model.markDone(hit.id, pack: loaded.pack)
-        let next = Engine(pack: loaded.pack).nextUp(model.progress(loaded.id)).first
-        answer = next.map { "Marked done. Next up: \($0.title), in \(loaded.pack.area($0.area)?.name ?? $0.area)." }
-            ?? "Marked done."
-        top = next.map { Search.Hit(kind: .step, id: $0.id, title: $0.title, text: "", score: 1) }
+        let up = Engine(pack: loaded.pack).nextUp(model.progress(loaded.id)).first
+        next = up.map { "Marked \(hit.title) done. Next up: \($0.title), in \(loaded.pack.area($0.area)?.name ?? $0.area)." }
+            ?? "Marked \(hit.title) done."
     }
 }

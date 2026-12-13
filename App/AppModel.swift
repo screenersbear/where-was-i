@@ -113,6 +113,20 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// Places him from a name on his game screen: `id` is where he is now, or just behind him when finished.
+    func place(_ id: String, finished: Bool, pack: Pack) {
+        let p = progress(pack.id)
+        let answers = Engine(pack: pack).place(id, finished: finished, into: p.answers ?? SpotAnswers(day: p.day))
+        applySpot(answers, time: p.time, pack: pack)
+        let before = Engine(pack: pack).questsBefore(id)
+        if !before.isEmpty { update(pack.id) { $0.done.formUnion(before) } }
+        if pack.quest(id) != nil {
+            if finished { markDone(id, pack: pack); return }
+            update(pack.id) { $0.active.insert(id) }
+        }
+        Feedback.success()
+    }
+
     /// "Done, what's next": marks it done and makes the next main step the current one.
     func markDone(_ id: String, pack: Pack) {
         update(pack.id) { p in
