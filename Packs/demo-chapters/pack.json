@@ -556,5 +556,32 @@
     "isle"
    ]
   }
- ]
+ ],
+ "log": {
+  "regions": true,
+  "tabs": [
+   {
+    "id": "story",
+    "title": "Main story",
+    "show": [
+     "story"
+    ]
+   },
+   {
+    "id": "quests",
+    "title": "Quests",
+    "show": [
+     "side"
+    ]
+   },
+   {
+    "id": "world",
+    "title": "World intel",
+    "show": [
+     "intel",
+     "minigame"
+    ]
+   }
+  ]
+ }
 }

@@ -1,0 +1,66 @@
+import XCTest
+@testable import WhereCore
+
+/// The game's own log, rebuilt: only what he has found, with the answers the game leaves out.
+final class LogTests: XCTestCase {
+    let pack = try! Pack.load(from: ConformanceTests.repo.appendingPathComponent("Packs/demo/pack.json"))
+    let chapters = try! Pack.load(from: ConformanceTests.repo.appendingPathComponent("Packs/demo-chapters/pack.json"))
+    var engine: Engine { Engine(pack: pack) }
+    var storyTab: LogTab { pack.logLayout.tabs.first { $0.show.contains("story") }! }
+
+    func testStoryShowsOnlyWhatHeHasReached() {
+        let p = GameProgress(day: 2, done: ["town-0", "river-1"], active: ["river-2"])
+        let groups = engine.log(storyTab, p)
+        let ids = groups.flatMap(\.entries).map(\.id)
+        XCTAssertTrue(ids.contains("river-1"))
+        XCTAssertTrue(ids.contains("river-2"))
+        XCTAssertFalse(ids.contains("river-3"), "a step further on must not be named")
+        let river = groups.first { $0.entries.contains { $0.id == "river-2" } }!
+        XCTAssertEqual(river.hidden, 1)
+        XCTAssertEqual(river.entries.first { $0.id == "river-2" }?.state, .started)
+        XCTAssertNotNil(river.entries.first { $0.id == "river-2" }?.next)
+    }
+
+    func testStepWithNoChainStillShows() {
+        let p = GameProgress(day: 1, done: ["town-0"], active: [])
+        XCTAssertTrue(engine.log(storyTab, p).flatMap(\.entries).contains { $0.id == "town-0" })
+    }
+
+    func testReplayShowsEverything() {
+        var p = GameProgress(day: 1, done: [], active: [])
+        p.mode = "replay"
+        XCTAssertEqual(engine.log(storyTab, p).flatMap(\.entries).count, pack.steps.count)
+    }
+
+    func testQuestStatesAndMissable() {
+        let side = pack.logLayout.tabs.first { $0.show.contains("side") }!
+        var p = GameProgress(day: 2, done: ["town-0", "river-1"], active: ["q-reed-flute"])
+        p.done.insert("q-lost-cat")
+        let entries = engine.log(side, p).flatMap(\.entries)
+        XCTAssertEqual(entries.first { $0.id == "q-reed-flute" }?.state, .started)
+        XCTAssertEqual(entries.first { $0.id == "q-lost-cat" }?.state, .done)
+        XCTAssertEqual(entries.first { $0.id == "q-island-bell" }?.state, .later)
+        XCTAssertNotNil(entries.first { $0.id == "q-island-bell" }?.needs)
+        XCTAssertEqual(entries.first { $0.id == "q-kite" }?.missable, "Gone after Day 3")
+    }
+
+    func testQuestPastItsLastDayLeavesTheLog() {
+        let side = pack.logLayout.tabs.first { $0.show.contains("side") }!
+        let p = GameProgress(day: 5, done: ["town-0"], active: [])
+        XCTAssertFalse(engine.log(side, p).flatMap(\.entries).contains { $0.id == "q-kite" })
+    }
+
+    func testStartedGathersEveryTab() {
+        let p = GameProgress(day: 2, done: ["town-0", "river-1"], active: ["river-2", "q-reed-flute"])
+        XCTAssertEqual(Set(engine.logStarted(p).map(\.id)), ["river-2", "q-reed-flute"])
+    }
+
+    func testRegionKeepsOneRegion() {
+        let e = Engine(pack: chapters)
+        let tab = chapters.logLayout.tabs.first { !$0.show.contains("story") }!
+        let area = chapters.areas[0].id
+        let groups = e.log(tab, GameProgress(day: 1, done: [], active: []), region: area)
+        XCTAssertTrue(groups.allSatisfy { $0.id.hasSuffix(area) })
+        XCTAssertEqual(chapters.logLayout.regions, true)
+    }
+}

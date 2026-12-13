@@ -23,6 +23,9 @@ public struct Pack: Codable, Identifiable, Hashable {
     public var spoilerWords: [String]
     /// For story games told in chapters (no clock): which regions each chapter lets you roam.
     public var chapters: [Chapter]?
+    /// How the game's own log is laid out (tabs, and whether it goes region by region).
+    /// Packs without one get a log built from what they hold.
+    public var log: LogLayout?
 
     public static func load(from url: URL) throws -> Pack {
         try JSONDecoder().decode(Pack.self, from: Data(contentsOf: url))
@@ -34,6 +37,19 @@ public struct Pack: Codable, Identifiable, Hashable {
     public func quest(_ id: String) -> Quest? { quests.first { $0.id == id } }
     public func title(of id: String) -> String { step(id)?.title ?? quest(id)?.title ?? id }
     public func chapter(_ number: Int) -> Chapter? { chapters?.first { $0.number == number } }
+}
+
+public struct LogLayout: Codable, Hashable {
+    /// Region by region, like Rebirth's quest log: a strip of regions over the quests.
+    public var regions: Bool?
+    public var tabs: [LogTab]
+}
+
+public struct LogTab: Codable, Hashable, Identifiable {
+    public var id: String
+    public var title: String
+    /// "story" for the main story's steps, otherwise quest kinds like "side" or "canvas".
+    public var show: [String]
 }
 
 public struct Chapter: Codable, Hashable, Identifiable {

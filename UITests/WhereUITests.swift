@@ -113,6 +113,37 @@ final class WhereUITests: XCTestCase {
         snap("20-started-quests")
     }
 
+    /// The game's own log, rebuilt: tabs like the game's, entries with what to do first, an Ask on each,
+    /// and story steps further on kept hidden.
+    func testGameLog() throws {
+        app.launchArguments = ["-uiTest", "-seedDemoProgress"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["pack-title"].waitForExistence(timeout: 10))
+        let story = app.buttons["log-tab-story"]
+        XCTAssertTrue(story.waitForExistence(timeout: 5))
+        story.tap()
+        XCTAssertTrue(app.buttons["log-river-2"].waitForExistence(timeout: 5), "the step he's on is in the log")
+        XCTAssertFalse(app.buttons["log-river-3"].exists, "a story step further on stays hidden")
+        snap("21-log-main-quests")
+
+        app.buttons["log-tab-side"].tap()
+        let flute = app.buttons["log-q-reed-flute"]
+        XCTAssertTrue(flute.waitForExistence(timeout: 5))
+        let later = app.buttons["later-side-river"]
+        if later.exists { later.tap() }
+        snap("22-log-side-quests")
+
+        app.buttons["ask-log-q-reed-flute"].tap()
+        let ask = app.textFields["page-ask-field"]
+        XCTAssertTrue(ask.waitForExistence(timeout: 5))
+        ask.tap()
+        ask.typeText("where is it\n")
+        XCTAssertTrue(app.staticTexts["page-answer"].waitForExistence(timeout: 5))
+        snap("23-log-ask")
+        app.buttons["Done"].tap()
+        XCTAssertTrue(flute.waitForExistence(timeout: 5))
+    }
+
     /// A story told in chapters: pick a chapter and scene, then switch to replay and list what was missed.
     func testChapterGameAndReplay() throws {
         app.launchArguments = ["-uiTest", "-chapterDemo"]
@@ -131,6 +162,11 @@ final class WhereUITests: XCTestCase {
         app.buttons["show-me"].tap()
         XCTAssertTrue(app.staticTexts["Find the glass well"].waitForExistence(timeout: 5))
         snap("11-chapter-home")
+        let quests = app.buttons["log-tab-quests"]
+        XCTAssertTrue(quests.waitForExistence(timeout: 5))
+        quests.tap()
+        XCTAssertTrue(app.buttons["log-region-dunes"].exists, "the chapter game's log goes region by region")
+        snap("24-chapter-log-regions")
 
         app.buttons["Replaying"].tap()
         XCTAssertTrue(app.buttons["replay-check"].waitForExistence(timeout: 5))

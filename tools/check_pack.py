@@ -52,6 +52,18 @@ def integrity(pack):
     for sid in pack.get("startDone", []):
         if sid not in known:
             problems.append("startDone names unknown %s" % sid)
+    log = pack.get("log")
+    if log:
+        kinds = {q["kind"] for q in pack["quests"]} | {"story"}
+        shown = set()
+        for tab in log.get("tabs", []):
+            for kind in tab.get("show", []):
+                if kind not in kinds:
+                    problems.append("log tab %s shows unknown kind %s" % (tab.get("id"), kind))
+                shown.add(kind)
+        for kind in sorted(kinds - shown):
+            if kind != "story" or pack["steps"]:
+                problems.append("log has no tab for %s, so those would be missing from the log" % kind)
     return problems
 
 

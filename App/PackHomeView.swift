@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The game's home, laid out like a page of a strategy guide: the book and title at the top, the
 /// game's one big idea (Lightning Returns' doomsday clock, or the chapter for a story told in
-/// chapters), what's next as a numbered step, side quests nearby, and the guide's contents.
+/// chapters), what's next as a numbered step, the game's own log rebuilt, and the guide's contents.
 struct PackHomeView: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.packStyle) private var style
@@ -32,10 +32,10 @@ struct PackHomeView: View {
                     if let first = recap.first { recapBlock(first, more: Array(recap.dropFirst())) }
                     if let step = next.first { nextCard(step, progress: progress) }
                     if pack.stats.contains(where: { $0.kind == "number" }) { StatsCheck(loaded: loaded) }
-                    StartedQuests(loaded: loaded, limit: 5) { q in path.append(.quest(q.id)) }
-                    nearby(engine: engine, progress: progress, area: next.first?.area)
                 }
                 contents(progress)
+                // The game's own log, rebuilt, in every mode: replay shows all of it, a first run only what he's found.
+                GameLog(loaded: loaded)
             }
             .padding(20)
         }
@@ -116,27 +116,6 @@ struct PackHomeView: View {
         return [area, step.place].compactMap { $0 }.joined(separator: " · ")
     }
 
-    @ViewBuilder
-    private func nearby(engine: Engine, progress: GameProgress, area: String?) -> some View {
-        if let area {
-            let list = engine.sideQuests(progress, area: area)
-            if !list.ready.isEmpty {
-                VStack(alignment: .leading, spacing: 4) {
-                    Eyebrow(text: "Nearby in \(loaded.pack.area(area)?.name ?? area)")
-                    ForEach(list.ready.prefix(4)) { q in
-                        QuestRow(quest: q, time: progress.time, started: progress.active.contains(q.id)) { path.append(.quest(q.id)) }
-                    }
-                    if list.ready.count > 4 {
-                        Button("SEE ALL \(list.ready.count)") { Feedback.tap(); path.append(.sideQuests) }
-                            .font(.system(size: 12, weight: .semibold)).tracking(1.2).foregroundStyle(style.accent)
-                            .frame(minHeight: 44)
-                            .accessibilityLabel("See all \(list.ready.count)")
-                    }
-                }
-            }
-        }
-    }
-
     /// The guide's contents, numbered like a strategy guide's chapters.
     private func contents(_ progress: GameProgress) -> some View {
         var rows: [(title: String, note: String, id: String, route: Route)] = []
@@ -146,7 +125,7 @@ struct PackHomeView: View {
         } else {
             rows.append(("Find my spot", "A few taps to place you", "find-my-spot", .findSpot))
         }
-        rows.append(("Side quests and progress", "What's open, what's locked, how far you are", "Side quests and progress", .sideQuests))
+        rows.append(("All progress", "Tick off what you've done, area by area", "Side quests and progress", .sideQuests))
         rows.append(("Ask a question", "By voice or typing", "Ask a question", .ask))
         rows.append(("My stats", "Kept for the next time", "My stats", .stats))
         return VStack(alignment: .leading, spacing: 0) {

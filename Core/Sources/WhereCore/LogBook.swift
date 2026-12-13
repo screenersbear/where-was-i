@@ -1,0 +1,148 @@
+import Foundation
+
+/// The game's own log, rebuilt with the answers the game leaves out.
+/// Like the game's log, it lists what he has found: the story so far and what's open now.
+/// Story steps further on stay hidden (only counted); side quests that open later are listed apart.
+/// In replay mode he knows the story, so everything shows.
+public enum LogState: String, Hashable {
+    case started, open, later, done
+}
+
+public struct LogEntry: Identifiable, Hashable {
+    public var id: String
+    public var title: String
+    public var isStory: Bool
+    public var kind: String
+    public var area: String
+    public var state: LogState
+    /// Where it happens: the area and the spot in it.
+    public var whereText: String
+    /// The first thing to do, which the game's log doesn't say.
+    public var next: String?
+    /// What it needs before it opens, or before it can be done.
+    public var needs: String?
+    /// When it can be missed, in a few words ("Gone after Day 7", "Only in Chapter 3").
+    public var missable: String?
+    public var hours: Hours?
+}
+
+public struct LogGroup: Identifiable, Hashable {
+    public var id: String
+    public var title: String
+    public var entries: [LogEntry]
+    /// Story steps further on, counted but not named.
+    public var hidden: Int
+}
+
+public extension Pack {
+    /// The pack's log layout, or one built from what it holds: the story, then each kind of quest.
+    var logLayout: LogLayout {
+        if let log { return log }
+        var tabs: [LogTab] = steps.isEmpty ? [] : [LogTab(id: "story", title: "Main story", show: ["story"])]
+        var seen: [String] = []
+        for q in quests where !seen.contains(q.kind) { seen.append(q.kind) }
+        tabs += seen.map { LogTab(id: $0, title: $0.prefix(1).uppercased() + $0.dropFirst(), show: [$0]) }
+        return LogLayout(regions: has("linear"), tabs: tabs)
+    }
+}
+
+public extension Engine {
+    /// The log's entries he's on right now: story steps he's on and quests he started, from every tab.
+    func logStarted(_ progress: GameProgress) -> [LogEntry] {
+        let story = pack.steps.filter { progress.active.contains($0.id) && !progress.done.contains($0.id) }
+        let quests = pack.quests.filter { progress.active.contains($0.id) && !progress.done.contains($0.id) }
+        return story.map { entry($0, progress, state: .started) } + quests.map { entry($0, progress) }
+    }
+
+    /// One tab of the log, in groups: by chain or chapter for the story, by area for quests.
+    /// With a region given, only that region's quests (the story always shows whole).
+    func log(_ tab: LogTab, _ progress: GameProgress, region: String? = nil) -> [LogGroup] {
+        var groups: [LogGroup] = []
+        if tab.show.contains("story") { groups += storyGroups(progress) }
+        let kinds = Set(tab.show.filter { $0 != "story" })
+        if !kinds.isEmpty {
+            for area in pack.areas where region == nil || area.id == region {
+                let quests = pack.quests.filter { kinds.contains($0.kind) && $0.area == area.id }
+                    .sorted { $0.title.lowercased() < $1.title.lowercased() }
+                guard !quests.isEmpty else { continue }
+                let order: [LogState: Int] = [.started: 0, .open: 1, .later: 2, .done: 3]
+                let entries = quests.map { entry($0, progress) }
+                    .filter { !(progress.isReplay == false && $0.state == .later && gone($0, progress)) }
+                    .sorted { (order[$0.state] ?? 9) < (order[$1.state] ?? 9) }
+                groups.append(LogGroup(id: "\(tab.id)-\(area.id)", title: area.name, entries: entries, hidden: 0))
+            }
+        }
+        return groups
+    }
+
+    /// Main story: finished steps, the ones he's on and the ones open now. The rest is only counted.
+    private func storyGroups(_ progress: GameProgress) -> [LogGroup] {
+        let open = Set(nextUp(progress).map(\.id))
+        let showAll = progress.isReplay
+        // Groups in story order: by chapter in chapter games, else by chain (a step with no chain goes by its area).
+        let byChapter = pack.chapters != nil && pack.has("linear")
+        var keys: [(id: String, title: String)] = []
+        var stepsFor: [String: [Step]] = [:]
+        for step in pack.steps.sorted(by: { $0.order < $1.order }) {
+            let key: (id: String, title: String)
+            if byChapter, let n = step.chapter {
+                key = ("ch\(n)", "Chapter \(n)" + (pack.chapter(n).map { ": \($0.title)" } ?? ""))
+            } else if let id = step.chain, let chain = pack.chains.first(where: { $0.id == id }) {
+                key = (id, "\(chain.number) \(chain.name)".trimmingCharacters(in: .whitespaces))
+            } else {
+                key = ("area-\(step.area)", pack.area(step.area)?.name ?? step.area)
+            }
+            if stepsFor[key.id] == nil { keys.append(key) }
+            stepsFor[key.id, default: []].append(step)
+        }
+        var groups: [LogGroup] = []
+        for key in keys {
+            let steps = stepsFor[key.id] ?? []
+            var entries: [LogEntry] = []
+            var hidden = 0
+            for step in steps {
+                let state: LogState = progress.done.contains(step.id) ? .done
+                    : progress.active.contains(step.id) ? .started : open.contains(step.id) ? .open : .later
+                if state == .later && !showAll { hidden += 1; continue }
+                entries.append(entry(step, progress, state: state))
+            }
+            // A chapter or chain he hasn't reached stays out entirely, title and all.
+            if entries.isEmpty { continue }
+            groups.append(LogGroup(id: "story-\(key.id)", title: key.title, entries: entries, hidden: hidden))
+        }
+        return groups
+    }
+
+    private func gone(_ e: LogEntry, _ progress: GameProgress) -> Bool {
+        guard let q = pack.quest(e.id), let to = q.days?.to else { return false }
+        return progress.day > to
+    }
+
+    private func entry(_ step: Step, _ progress: GameProgress, state: LogState) -> LogEntry {
+        let area = pack.area(step.area)?.name ?? step.area
+        return LogEntry(id: step.id, title: step.title, isStory: true, kind: "story", area: step.area, state: state,
+                        whereText: [area, step.place].compactMap { $0 }.joined(separator: " · "),
+                        next: state == .done ? nil : step.directions.first,
+                        needs: nil, missable: nil, hours: state == .done ? nil : step.hours)
+    }
+
+    private func entry(_ quest: Quest, _ progress: GameProgress) -> LogEntry {
+        let area = pack.area(quest.area)?.name ?? quest.area
+        var reason = lockReason(quest, progress).map(describe)
+        if let to = quest.days?.to, progress.day > to, reason == nil { reason = "Ended after Day \(to)" }
+        let state: LogState = progress.done.contains(quest.id) ? .done
+            : progress.active.contains(quest.id) ? .started : reason == nil ? .open : .later
+        var missable: String?
+        if quest.missable || quest.chapterOnly == true {
+            if let to = quest.days?.to { missable = "Gone after Day \(to)" }
+            else if quest.chapterOnly == true { missable = "Only in Chapter \(quest.fromChapter ?? 1)" }
+            else { missable = "Can be missed" }
+        }
+        let needs = state == .later ? reason : quest.requiresText
+        return LogEntry(id: quest.id, title: quest.title, isStory: false, kind: quest.kind, area: quest.area, state: state,
+                        whereText: [area, quest.place ?? quest.giver].compactMap { $0 }.joined(separator: " · "),
+                        next: state == .done || state == .later ? nil : quest.directions.first,
+                        needs: state == .done ? nil : needs,
+                        missable: state == .done ? nil : missable, hours: state == .done ? nil : quest.hours)
+    }
+}

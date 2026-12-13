@@ -94,5 +94,6 @@
   {"id": "f-day", "topic": "days", "text": "A new day starts at 06:00 at the inn."},
   {"id": "f-boat", "topic": "travel", "text": "Once the rowboat is mended you can row anywhere on the river."}
  ],
- "spoilerWords": ["the mayor was", "in the end", "betrays"]
+ "spoilerWords": ["the mayor was", "in the end", "betrays"],
+ "log": {"tabs": [{"id": "story", "title": "Main quests", "show": ["story"]}, {"id": "side", "title": "Side quests", "show": ["side"]}]}
 }
