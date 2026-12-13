@@ -72,14 +72,7 @@ struct ShelfView: View {
     private func stage(_ size: CGSize) -> some View {
         let camera = BookCamera(center: CGPoint(x: size.width / 2, y: size.height * 0.5 - drop), distance: 1080)
         return TimelineView(.animation(minimumInterval: 1 / 30, paused: still)) { timeline in
-            let t = still ? 0 : timeline.date.timeIntervalSinceReferenceDate
-            let now = Date()
-            let pos = turn.value(at: now), opening = cover.value(at: now)
-            let books = model.packs.indices.map { i in
-                Placed(id: i, geo: geometry(i, camera: camera, t: t, pos: pos, opening: opening),
-                       fog: min(0.55, abs(Double(i) - pos) * 0.38), distance: abs(Double(i) - pos))
-            }
-            .sorted { $0.distance == $1.distance ? $0.id < $1.id : $0.distance > $1.distance }
+            let books = placed(camera: camera, t: still ? 0 : timeline.date.timeIntervalSinceReferenceDate)
             ZStack(alignment: .topLeading) {
                 ForEach(books) { book in
                     floorShadow(book.geo, fog: book.fog)
@@ -91,6 +84,20 @@ struct ShelfView: View {
         }
         .contentShape(Rectangle())
         .gesture(turning)
+    }
+
+    /// Every book where it stands this frame, furthest first so nearer books draw over it.
+    private func placed(camera: BookCamera, t: Double) -> [Placed] {
+        let now = Date()
+        let pos: Double = turn.value(at: now)
+        let opening: Double = cover.value(at: now)
+        var books: [Placed] = []
+        for i in model.packs.indices {
+            let distance: Double = abs(Double(i) - pos)
+            let geo = geometry(i, camera: camera, t: t, pos: pos, opening: opening)
+            books.append(Placed(id: i, geo: geo, fog: min(0.55, distance * 0.38), distance: distance))
+        }
+        return books.sorted { a, b in a.distance == b.distance ? a.id < b.id : a.distance > b.distance }
     }
 
     private func geometry(_ i: Int, camera: BookCamera, t: Double, pos: Double, opening: Double) -> BookGeometry {
