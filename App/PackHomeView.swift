@@ -30,7 +30,10 @@ struct PackHomeView: View {
                         ChapterHero(pack: pack, chapter: chapter)
                     }
                     if let first = recap.first { recapBlock(first, more: Array(recap.dropFirst())) }
-                    if let step = next.first { nextCard(step, progress: progress) }
+                    let choices = engine.otherStarts(progress)
+                    if let step = next.first, !choices.isEmpty {
+                        AreaChoiceCard(loaded: loaded, starts: [step] + choices, progress: progress, path: $path)
+                    } else if let step = next.first { nextCard(step, progress: progress) }
                     if pack.stats.contains(where: { $0.kind == "number" }) { StatsCheck(loaded: loaded) }
                 }
                 contents(progress)

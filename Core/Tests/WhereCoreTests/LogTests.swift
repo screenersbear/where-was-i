@@ -74,6 +74,24 @@ final class LogTests: XCTestCase {
         XCTAssertTrue(e.log(tab, replay).flatMap(\.entries).map(\.id).contains("q-isle-keeper"))
     }
 
+    func testNextFollowsTheChainHeIsIn() {
+        // River 3 only opens at night; at noon the Hills are open. He's mid-river, so the river comes first.
+        var p = GameProgress(day: 2, done: ["town-0", "river-1", "river-2"], active: [])
+        p.time = "12:00"
+        XCTAssertEqual(engine.nextUp(p).first?.id, "river-3")
+        XCTAssertTrue(engine.otherStarts(p).isEmpty, "no choice of areas while one is under way")
+    }
+
+    func testFinishedAreaOffersTheOthers() {
+        var p = GameProgress(day: 3, done: ["town-0", "river-1", "river-2", "river-3"], active: [])
+        p.time = "12:00"
+        let first = engine.nextUp(p).first
+        let others = engine.otherStarts(p)
+        XCTAssertNotNil(first)
+        XCTAssertFalse(others.contains { $0.chain == first?.chain })
+        XCTAssertEqual(Set(([first!] + others).compactMap(\.chain)), ["hills", "lanterns"])
+    }
+
     func testRegionKeepsOneRegion() {
         let e = Engine(pack: chapters)
         let tab = chapters.logLayout.tabs.first { !$0.show.contains("story") }!

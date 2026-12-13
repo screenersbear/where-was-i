@@ -132,7 +132,7 @@ final class AppModel: ObservableObject {
             q.active.formUnion(kept)
             if finished { q.done.insert(id); q.active.remove(id) } else if !q.done.contains(id) { q.active.insert(id) }
             q.active.subtract(q.done)
-            if pack.step(id) != nil, q.active.allSatisfy({ pack.step($0) == nil }), let next = engine.nextUp(q).first {
+            if pack.step(id) != nil, q.active.allSatisfy({ pack.step($0) == nil }), let next = engine.nextToMakeCurrent(q) {
                 q.active.insert(next.id)
             }
         }
@@ -149,7 +149,7 @@ final class AppModel: ObservableObject {
                 counts[id] = total
                 p.counts = counts
             }
-            if pack.step(id) != nil, p.active.allSatisfy({ pack.step($0) == nil }), let next = Engine(pack: pack).nextUp(p).first {
+            if pack.step(id) != nil, p.active.allSatisfy({ pack.step($0) == nil }), let next = Engine(pack: pack).nextToMakeCurrent(p) {
                 p.active.insert(next.id)
             }
         }
@@ -285,6 +285,9 @@ final class AppModel: ObservableObject {
 
     private func seedDemo() {
         var p = GameProgress(day: 2, done: ["town-0", "river-1"], active: ["river-2"])
+        if ProcessInfo.processInfo.arguments.contains("-seedAreaDone") {   // the river finished: pick the next area
+            p = GameProgress(day: 3, time: "12:00", done: ["town-0", "river-1", "river-2", "river-3"], active: [])
+        }
         p.stats = ["level": "7"]
         saved.games["demo"] = p
         saved.lastPackID = "demo"

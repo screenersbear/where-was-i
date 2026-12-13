@@ -144,6 +144,21 @@ final class WhereUITests: XCTestCase {
         XCTAssertTrue(flute.waitForExistence(timeout: 5))
     }
 
+    /// An area finished: the other areas come as choices in no fixed order, and picking one makes it current.
+    func testFinishedAreaOffersChoices() throws {
+        app.launchArguments = ["-uiTest", "-seedDemoProgress", "-seedAreaDone"]
+        app.launch()
+        let hills = app.buttons["area-start-hills-1"]
+        XCTAssertTrue(hills.waitForExistence(timeout: 10), "the next area is offered")
+        XCTAssertTrue(app.buttons["area-start-lantern-a"].exists, "and so is the other one")
+        XCTAssertFalse(app.buttons["done-next"].exists, "no single next step is pushed on him")
+        snap("25-area-choices")
+        app.buttons["area-start-lantern-a"].tap()
+        XCTAssertTrue(app.buttons["done-next"].waitForExistence(timeout: 5), "his pick becomes the step he's on")
+        XCTAssertFalse(app.buttons["area-start-hills-1"].exists)
+        snap("26-area-picked")
+    }
+
     /// A story told in chapters: pick a chapter and scene, then switch to replay and list what was missed.
     func testChapterGameAndReplay() throws {
         app.launchArguments = ["-uiTest", "-chapterDemo"]

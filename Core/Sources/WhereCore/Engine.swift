@@ -4,7 +4,7 @@ import Foundation
 /// both run checks/spots-*.json so they can't drift apart.
 public struct Engine {
     public let pack: Pack
-    private let stepsByID: [String: Step]
+    let stepsByID: [String: Step]
     private let questsByID: [String: Quest]
     private let chainIndex: [String: Int]
 
@@ -64,8 +64,9 @@ public struct Engine {
         done.contains(req.id) || (req.state == "active" && active.contains(req.id))
     }
 
-    /// Main-story steps he can do now, best first: the step he's on, then what's open at this hour,
-    /// then chains he has already started, then the game's own order.
+    /// Main-story steps he can do now, best first: the step he's on, then the rest of the chains he has started
+    /// (after 1-3 comes 1-4, even when 1-4 only opens at night), then what's open at this hour, then the game's order.
+    /// Chains he hasn't started come only once his started ones are done, and the home page offers them as choices.
     public func nextUp(_ progress: GameProgress) -> [Step] {
         let done = progress.done, active = progress.active
         let touched = Set((done.union(active)).compactMap { stepsByID[$0]?.chain })
@@ -76,7 +77,7 @@ public struct Engine {
             let openNow = Engine.inWindow(progress.time, step.hours)
             let chain = step.chain.flatMap { chainIndex[$0] } ?? chainIndex.count
             let started = step.chain.map { touched.contains($0) } ?? true
-            let key = (active.contains(step.id) ? 0 : 1, openNow ? 0 : 1, started ? 0 : 1, chain, step.order)
+            let key = (active.contains(step.id) ? 0 : 1, started ? 0 : 1, openNow ? 0 : 1, chain, step.order)
             ranked.append((key, step))
         }
         return ranked.sorted { $0.0 < $1.0 }.map { $0.1 }
