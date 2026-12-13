@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""Checks a game pack before it ships. Mechanical checks only; prints each problem and exits 1 if any.
+
+    python3 tools/check_pack.py PACK.json [CASES.json]
+
+1. Every id is unique and every "requires" points at something real.
+2. Every chain, area and stat a record names exists.
+3. No text on any screen trips the pack's spoiler words.
+4. Side quest gates match the guide text ("After main quest 3-2" must be a real gate).
+5. Find my spot lands where the test points say (CASES.json).
+"""
+import json
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from spot_ref import Engine, run_cases  # noqa: E402
+
+HHMM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+
+
+def integrity(pack):
+    problems = []
+    ids = [r["id"] for r in pack["steps"] + pack["quests"]]
+    dupes = {i for i in ids if ids.count(i) > 1}
+    problems += ["duplicate id %s" % i for i in sorted(dupes)]
+    known, areas = set(ids), {a["id"] for a in pack["areas"]}
+    chains, stats = {c["id"] for c in pack["chains"]}, {s["id"]: s for s in pack["stats"]}
+    for rec in pack["steps"] + pack["quests"]:
+        for req in rec.get("requires", []):
+            if req["id"] not in known:
+                problems.append("%s requires unknown %s" % (rec["id"], req["id"]))
+            if req.get("state") not in ("done", "active"):
+                problems.append("%s has a requirement with state %r" % (rec["id"], req.get("state")))
+        if rec["area"] not in areas:
+            problems.append("%s is in unknown area %s" % (rec["id"], rec["area"]))
+        if rec in pack["steps"] and rec.get("chain") and rec["chain"] not in chains:
+            problems.append("%s is in unknown chain %s" % (rec["id"], rec["chain"]))
+        for need in rec.get("needs", []):
+            stat = stats.get(need["stat"])
+            if not stat or need["atLeast"] not in stat.get("options", []):
+                problems.append("%s needs unknown %s" % (rec["id"], need))
+        hours = rec.get("hours")
+        if hours and not (HHMM.match(hours["from"]) and HHMM.match(hours["to"])):
+            problems.append("%s has hours %s" % (rec["id"], hours))
+        if not rec.get("title"):
+            problems.append("%s has no title" % rec["id"])
+    for sid in pack.get("startDone", []):
+        if sid not in known:
+            problems.append("startDone names unknown %s" % sid)
+    return problems
+
+
+def gates_match_text(pack):
+    """The guide wrote "After main quest 3-2" or "After ... 'Some Quest'": the pack must gate on it."""
+    parts = {s["part"]: s["id"] for s in pack["steps"] if s.get("part")}
+    titles = {q["title"].lower(): q["id"] for q in pack["quests"]}
+    problems = []
+    for q in pack["quests"]:
+        text = q.get("requiresText") or ""
+        have = {r["id"] for r in q.get("requires", [])}
+        if text.lower().startswith("after"):
+            want = [parts[m] for m in re.findall(r"main quest (\d-\d)", text, re.I) if m in parts]
+            want += [titles[t.lower()] for t in re.findall(r"'([^']+)'", text) if t.lower() in titles]
+            for w in want:
+                if w not in have and w != q["id"]:
+                    problems.append("%s: guide says %r but the pack has no gate on %s" % (q["id"], text, w))
+        if re.search(r"\bglid", text, re.I) and not q.get("needs"):
+            problems.append("%s: guide mentions gliding but the pack has no chocobo need" % q["id"])
+    return problems
+
+
+def main():
+    pack = json.load(open(sys.argv[1]))
+    problems = integrity(pack) + gates_match_text(pack)
+    problems += ["spoiler word %r in %s.%s" % (w, i, f) for i, f, w in Engine(pack).spoilers()]
+    if len(sys.argv) > 2:
+        problems += run_cases(pack, json.load(open(sys.argv[2]))["cases"])
+    for p in problems:
+        print("FAIL", p)
+    counts = (len(pack["steps"]), len(pack["quests"]), len(pack.get("facts", [])))
+    print("%s: %d steps, %d quests, %d facts, %d problems" % ((pack["title"],) + counts + (len(problems),)))
+    sys.exit(1 if problems else 0)
+
+
+if __name__ == "__main__":
+    main()

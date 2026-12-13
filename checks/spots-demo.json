@@ -1,0 +1,18 @@
+{"cases": [
+ {"name": "Fresh start", "answers": {"day": 1, "chains": {}}, "time": "09:00",
+  "expect": {"active": [], "doneIncludes": ["town-0"], "nextUpFirst": "river-1", "area": "town", "readyIncludes": ["q-lost-cat"], "laterIncludes": ["q-night-market"]}},
+ {"name": "Remembers the reeds", "answers": {"day": 2, "chains": {"river": {"status": "started", "pick": "river-2"}}}, "time": "21:00",
+  "expect": {"active": ["river-2"], "doneIncludes": ["river-1"], "notDone": ["river-3"], "nextUpFirst": "river-2",
+             "previouslyOn": ["river-1"], "area": "river", "readyIncludes": ["q-reed-flute"]}},
+ {"name": "River done at night", "answers": {"day": 2, "chains": {"river": {"status": "done"}}}, "time": "21:00",
+  "expect": {"active": [], "doneIncludes": ["river-3"], "nextUpFirst": "hills-1"}},
+ {"name": "Boat mended opens the island", "answers": {"day": 2, "chains": {"river": {"status": "started", "pick": "river-3"}}},
+  "time": "10:00",
+  "expect": {"active": ["river-3"], "nextUpFirst": "river-3", "area": "river", "laterIncludes": ["q-island-bell"]}},
+ {"name": "One lantern found", "answers": {"day": 3, "chains": {"lanterns": {"status": "started", "pieces": ["lantern-a"]}}},
+  "time": "19:00",
+  "expect": {"active": [], "doneIncludes": ["lantern-a"], "notDone": ["lantern-b", "lantern-final"], "nextUpFirst": "lantern-b",
+             "area": "hills", "readyIncludes": ["q-kite"]}},
+ {"name": "Day 4: kite day is gone", "answers": {"day": 4, "chains": {"hills": {"status": "done"}}},
+  "expect": {"active": [], "doneIncludes": ["hills-2"], "area": "hills"}}
+]}

@@ -1,0 +1,177 @@
+import Foundation
+import SwiftUI
+
+/// A pack as found inside the app, with the folder its pictures live in.
+struct LoadedPack: Identifiable, Hashable {
+    var pack: Pack
+    var folder: URL
+    var id: String { pack.id }
+
+    func image(_ relative: String?) -> UIImage? {
+        guard let relative else { return nil }
+        return UIImage(contentsOfFile: folder.appendingPathComponent(relative).path)
+    }
+
+    /// A step's picture, fetched onto the Mac at install time (art/steps/<id>.jpg).
+    func picture(for step: Step) -> UIImage? { image("art/steps/\(step.id).jpg") }
+}
+
+/// Holds the packs, his progress and the flag queue, and saves after every change.
+@MainActor
+final class AppModel: ObservableObject {
+    @Published private(set) var packs: [LoadedPack] = []
+    @Published private(set) var saved = SavedData()
+    @Published var currentPackID: String?
+    @Published var notice: String?
+    @Published private(set) var waitingFlags = 0
+
+    let store: ProgressStore
+    let flags: FlagQueue
+    private let isUITest = ProcessInfo.processInfo.arguments.contains("-uiTest")
+    private let network = NetworkWatcher()
+
+    static var documents: URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+    }
+
+    init() {
+        store = ProgressStore(folder: Self.documents)
+        flags = FlagQueue(file: Self.documents.appendingPathComponent("Flags/waiting.json"))
+        store.mirror = { Keychain.save($0, key: "progress") }
+        store.mirrorLoad = { Keychain.load(key: "progress") }
+        packs = Self.loadPacks(includeDemo: isUITest)
+        let (data, source) = store.load()
+        saved = data
+        switch source {
+        case .backup(let name): notice = "Your progress was restored from the backup \(name)."
+        case .mirror: notice = "Your progress was restored from the copy kept in the Keychain."
+        default: break
+        }
+        if ProcessInfo.processInfo.arguments.contains("-seedDemoProgress") { seedDemo() }
+        currentPackID = saved.lastPackID.flatMap { id in packs.contains { $0.id == id } ? id : nil }
+        waitingFlags = flags.waiting.count
+        network.onOnline = { [weak self] in Task { @MainActor in self?.sendFlags() } }
+        network.start()
+    }
+
+    /// Every pack folder inside the app's Packs folder. The made-up demo shows only when it's alone.
+    static func loadPacks(includeDemo: Bool) -> [LoadedPack] {
+        guard let root = Bundle.main.url(forResource: "Packs", withExtension: nil) else { return [] }
+        let folders = (try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? []
+        var found = folders.compactMap { folder -> LoadedPack? in
+            guard let pack = try? Pack.load(from: folder.appendingPathComponent("pack.json")) else { return nil }
+            return LoadedPack(pack: pack, folder: folder)
+        }
+        found.sort { $0.pack.title < $1.pack.title }
+        let real = found.filter { $0.id != "demo" }
+        return includeDemo || real.isEmpty ? found : real
+    }
+
+    var currentPack: LoadedPack? { packs.first { $0.id == currentPackID } }
+
+    func open(_ id: String) {
+        currentPackID = id
+        saved.lastPackID = id
+        save()
+    }
+
+    func backToShelf() { currentPackID = nil }
+
+    func progress(_ packID: String) -> GameProgress { saved.games[packID] ?? GameProgress() }
+
+    func update(_ packID: String, _ change: (inout GameProgress) -> Void) {
+        var p = progress(packID)
+        change(&p)
+        p.updatedAt = Date()
+        saved.games[packID] = p
+        save()
+    }
+
+    /// Find my spot's answers become his progress.
+    func applySpot(_ answers: SpotAnswers, time: String?, pack: Pack) {
+        let spot = Engine(pack: pack).findSpot(answers)
+        update(pack.id) { p in
+            p.day = answers.day
+            p.time = time
+            p.answers = answers
+            p.done = p.done.filter { pack.quest($0) != nil }.union(spot.done)
+            p.active = spot.active
+        }
+    }
+
+    /// "Done, what's next": marks it done and makes the next main step the current one.
+    func markDone(_ id: String, pack: Pack) {
+        update(pack.id) { p in
+            p.done.insert(id)
+            p.active.remove(id)
+            if pack.step(id) != nil, let next = Engine(pack: pack).nextUp(p).first, p.active.isEmpty {
+                p.active.insert(next.id)
+            }
+        }
+        Feedback.success()
+    }
+
+    func undoDone(_ id: String, pack: Pack) {
+        update(pack.id) { p in p.done.remove(id) }
+    }
+
+    func save() {
+        saved.savedAt = Date()
+        do {
+            try store.save(saved)
+        } catch {
+            notice = "I couldn't save just now: \(error.localizedDescription). Your last save is still safe."
+        }
+    }
+
+    /// Copies the save to the folder he picked in Files (for example iCloud Drive), if he picked one.
+    func backUpOutside() {
+        guard let bytes = try? ProgressStore.encode(saved) else { return }
+        OutsideBackup.write(bytes)
+    }
+
+    func restore(from url: URL) {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        do {
+            saved = try store.restore(from: url)
+            if saved.lastPackID == nil { saved.lastPackID = currentPackID }
+            save()
+            notice = "Restored. Your progress before this was kept as a backup too."
+            Feedback.success()
+        } catch {
+            notice = "That file couldn't be restored: \(error.localizedDescription)"
+            Feedback.warning()
+        }
+    }
+
+    // MARK: Flags
+
+    func addFlag(_ flag: Flag) {
+        do {
+            try flags.add(flag)
+            waitingFlags = flags.waiting.count
+            Feedback.success()
+            sendFlags()
+        } catch {
+            notice = "The flag couldn't be saved: \(error.localizedDescription)"
+        }
+    }
+
+    func sendFlags() {
+        guard !flags.waiting.isEmpty, let token = Keychain.loadString(key: "github-token") else { return }
+        Task {
+            let sent = await flags.sendAll { await FlagSender.send($0, token: token) }
+            waitingFlags = flags.waiting.count
+            if sent > 0 { notice = sent == 1 ? "Your flag was sent." : "\(sent) flags were sent." }
+        }
+    }
+
+    private func seedDemo() {
+        var p = GameProgress(day: 2, done: ["town-0", "river-1"], active: ["river-2"])
+        p.stats = ["level": "7"]
+        saved.games["demo"] = p
+        saved.lastPackID = "demo"
+        try? store.save(saved)
+    }
+}

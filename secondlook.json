@@ -1,0 +1,111 @@
+{
+ "name": "Where Was I",
+ "what": "a build of Where Was I, an offline iPhone game companion (Swift core, SwiftUI app, Python checks)",
+ "make": [
+  "python3",
+  "-m",
+  "secondlook",
+  "build-make",
+  "secondlook.json"
+ ],
+ "measure": [
+  "python3",
+  "-m",
+  "secondlook",
+  "build-measure",
+  "secondlook.json"
+ ],
+ "review": "claude",
+ "tries": 1,
+ "timeout": 1800,
+ "build": {
+  "commands": [
+   {
+    "name": "Demo pack checks",
+    "run": [
+     "python3",
+     "tools/check_pack.py",
+     "Packs/demo/pack.json",
+     "checks/spots-demo.json"
+    ]
+   },
+   {
+    "name": "Works offline",
+    "run": [
+     "python3",
+     "tools/check_offline.py"
+    ]
+   },
+   {
+    "name": "Public repo holds code only",
+    "run": [
+     "python3",
+     "tools/check_public.py"
+    ]
+   }
+  ],
+  "watch": [
+   {
+    "name": "No AI service outside the phone",
+    "pattern": "api\\.anthropic\\.com|api\\.openai\\.com|generativelanguage"
+   },
+   {
+    "name": "No game pictures",
+    "pattern": "\\.(jpe?g|png|webp)\"",
+    "files": "^App/"
+   }
+  ],
+  "skip": [
+   "^WhereWasI\\.xcodeproj/"
+  ]
+ },
+ "rules": [
+  {
+   "key": "spot",
+   "says": "Find my spot lands on the right step for every test point",
+   "checks": [
+    "Demo pack checks"
+   ]
+  },
+  {
+   "key": "offline",
+   "says": "Everything but the flag button works in airplane mode",
+   "checks": [
+    "Works offline"
+   ]
+  },
+  {
+   "key": "public",
+   "says": "No game art, guide text or keys in the public repo",
+   "checks": [
+    "Public repo holds code only"
+   ]
+  },
+  {
+   "key": "private",
+   "says": "Nothing private is added",
+   "checks": [
+    "Secret check"
+   ]
+  },
+  {
+   "key": "noai",
+   "says": "No AI service is called from outside the phone",
+   "checks": [
+    "No AI service outside the phone"
+   ]
+  },
+  {
+   "key": "art",
+   "says": "The app code points at no game pictures",
+   "checks": [
+    "No game pictures"
+   ]
+  },
+  {
+   "key": "asked",
+   "says": "The change does what the build asked for, with no story spoilers on any screen",
+   "by": "eyes"
+  }
+ ]
+}

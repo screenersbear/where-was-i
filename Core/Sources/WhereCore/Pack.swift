@@ -1,0 +1,154 @@
+import Foundation
+
+/// A game pack: everything the app knows about one game, read from its pack.json.
+public struct Pack: Codable, Identifiable, Hashable {
+    public var format: Int
+    public var id: String
+    public var title: String
+    public var fullTitle: String
+    public var platform: String
+    public var line: String?
+    public var theme: PackTheme
+    public var cover: String?
+    public var coverPage: String?
+    public var clock: Clock?
+    public var features: [String]
+    public var startDone: [String]?
+    public var stats: [Stat]
+    public var areas: [Area]
+    public var chains: [Chain]
+    public var steps: [Step]
+    public var quests: [Quest]
+    public var facts: [Fact]
+    public var spoilerWords: [String]
+
+    public static func load(from url: URL) throws -> Pack {
+        try JSONDecoder().decode(Pack.self, from: Data(contentsOf: url))
+    }
+
+    public func has(_ feature: String) -> Bool { features.contains(feature) }
+    public func area(_ id: String) -> Area? { areas.first { $0.id == id } }
+    public func step(_ id: String) -> Step? { steps.first { $0.id == id } }
+    public func quest(_ id: String) -> Quest? { quests.first { $0.id == id } }
+    public func title(of id: String) -> String { step(id)?.title ?? quest(id)?.title ?? id }
+}
+
+public struct PackTheme: Codable, Hashable {
+    public var ground: String
+    public var panel: String
+    public var ink: String
+    public var dim: String
+    public var accent: String
+    public var accent2: String
+    public var display: String
+}
+
+/// For games with a countdown, like Lightning Returns' doomsday clock.
+public struct Clock: Codable, Hashable {
+    public var startDays: Int
+    public var maxDays: Int
+    public var extraDay: Int?
+    public var dayStarts: String
+}
+
+public struct Stat: Codable, Hashable, Identifiable {
+    public var id: String
+    public var label: String
+    public var kind: String          // "number" or "choice"
+    public var help: String?
+    public var options: [String]?
+    public var impliedBy: [String: String]?   // level -> step id that grants it
+}
+
+public struct Area: Codable, Hashable, Identifiable {
+    public var id: String
+    public var name: String
+    public var blurb: String?
+}
+
+public struct Chain: Codable, Hashable, Identifiable {
+    public var id: String
+    public var number: String
+    public var name: String
+    public var area: String
+    public var ask: String           // "scene": in order, pick the last scene; "pieces": any order, tick them
+    public var fromDay: Int?
+}
+
+public struct Requirement: Codable, Hashable {
+    public var id: String
+    public var state: String         // "done" or "active"
+}
+
+public struct Hours: Codable, Hashable {
+    public var from: String
+    public var to: String
+    public var text: String { "\(from)–\(to)" }
+}
+
+public struct DayRange: Codable, Hashable {
+    public var from: Int?
+    public var to: Int?
+}
+
+public struct Need: Codable, Hashable {
+    public var stat: String
+    public var atLeast: String
+}
+
+public struct Fight: Codable, Hashable {
+    public var enemy: String?
+    public var note: String?
+}
+
+/// One step of the main story.
+public struct Step: Codable, Hashable, Identifiable {
+    public var id: String
+    public var chain: String?
+    public var order: Int
+    public var area: String
+    public var part: String?
+    public var title: String
+    public var place: String?
+    public var hours: Hours?
+    public var fromDay: Int?
+    public var requires: [Requirement]
+    public var directions: [String]
+    public var meet: [String]
+    public var boss: String?
+    public var scene: String?
+    public var pictureURL: String?
+    public var picturePage: String?
+    public var recap: String?
+    public var final: Bool
+    public var differ: Bool
+}
+
+/// A side quest or a Canvas of Prayers request.
+public struct Quest: Codable, Hashable, Identifiable {
+    public var id: String
+    public var kind: String          // "side" or "canvas"
+    public var area: String
+    public var title: String
+    public var giver: String?
+    public var place: String?
+    public var hours: Hours?
+    public var days: DayRange?
+    public var requires: [Requirement]
+    public var needs: [Need]
+    public var requiresText: String?
+    public var chain: String?
+    public var chainNote: String?
+    public var stars: Int
+    public var fight: Fight?
+    public var directions: [String]
+    public var reward: String?
+    public var missable: Bool
+    public var differ: Bool
+}
+
+public struct Fact: Codable, Hashable, Identifiable {
+    public var id: String
+    public var topic: String
+    public var text: String
+}

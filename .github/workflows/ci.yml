@@ -1,0 +1,63 @@
+name: Checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Pack, offline and public-repo checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/check_pack.py Packs/demo/pack.json checks/spots-demo.json
+      - run: python3 tools/check_offline.py
+      - run: python3 tools/check_public.py
+
+  iphone:
+    name: iPhone app builds and passes its tests
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use the newest Xcode
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          sudo xcode-select -s "${XCODE:-/Applications/Xcode.app}"
+          xcodebuild -version
+      - name: Core tests (find my spot, saving, flags)
+        run: swift test --package-path Core
+      - name: Make the Xcode project and check it matches the repo
+        run: |
+          python3 tools/make_xcodeproj.py
+          git diff --exit-code WhereWasI.xcodeproj
+      - name: Build and run the screen tests on a simulator
+        run: |
+          SIM=$(python3 tools/pick_simulator.py)
+          echo "SIM=$SIM" >> "$GITHUB_ENV"
+          mkdir -p build
+          if ! xcodebuild test -project WhereWasI.xcodeproj -scheme WhereWasI \
+              -destination "id=$SIM" -derivedDataPath build/dd -resultBundlePath build/ui.xcresult \
+              > build/xcodebuild.log 2>&1; then
+            grep -E "error:|Failing tests|failed|XCTAssert" build/xcodebuild.log | head -120
+            tail -40 build/xcodebuild.log
+            exit 1
+          fi
+          grep -E "Test Case|\*\* TEST" build/xcodebuild.log | tail -20
+      - name: Progress survives a reinstall
+        run: tools/sim_persistence.sh build/dd/Build/Products/Debug-iphonesimulator/WhereWasI.app "$SIM"
+      - name: Keep the screenshots for review
+        if: always()
+        run: |
+          mkdir -p build/shots
+          xcrun xcresulttool export attachments --path build/ui.xcresult --output-path build/shots || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: build/shots
+          retention-days: 14

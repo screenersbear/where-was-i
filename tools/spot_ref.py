@@ -1,0 +1,198 @@
+#!/usr/bin/env python3
+"""Reference version of the app's engine, in plain Python.
+
+The Swift engine (Core/Sources/WhereCore/Engine.swift) must give the same answers. Both run the same
+cases in checks/*.json, so a bug in one shows up as a disagreement. Run:
+    python3 tools/spot_ref.py PACK.json CASES.json
+"""
+import json
+import re
+import sys
+
+STATES = ("notYet", "started", "done")
+
+
+def minutes(hhmm):
+    h, m = hhmm.split(":")
+    return int(h) * 60 + int(m)
+
+
+def in_window(time, hours):
+    """True when time ("HH:MM") is inside hours {"from","to"}; windows can cross midnight."""
+    if not hours or time is None:
+        return True
+    t, a, b = minutes(time), minutes(hours["from"]), minutes(hours["to"])
+    return a <= t < b if a <= b else (t >= a or t < b)
+
+
+class Engine:
+    def __init__(self, pack):
+        self.pack = pack
+        self.steps = {s["id"]: s for s in pack["steps"]}
+        self.quests = {q["id"]: q for q in pack["quests"]}
+        self.records = {**self.steps, **self.quests}
+        self.chain_index = {c["id"]: i for i, c in enumerate(pack["chains"])}
+
+    def chain_steps(self, chain_id):
+        return sorted((s for s in self.pack["steps"] if s["chain"] == chain_id), key=lambda s: s["order"])
+
+    # ---- Find my spot -------------------------------------------------------------------------
+    def find_spot(self, answers):
+        """answers: {"day", "chains": {id: {"status", "pick", "pieces"}}} -> {"done": [...], "active": [...]}"""
+        done, active = set(), set()
+
+        def mark_done(rid):
+            if rid in done or rid not in self.records:
+                return
+            done.add(rid)
+            for req in self.records[rid].get("requires", []):
+                mark_done(req["id"])
+
+        for chain in self.pack["chains"]:
+            ans = answers.get("chains", {}).get(chain["id"], {})
+            status = ans.get("status", "notYet")
+            steps = self.chain_steps(chain["id"])
+            if status == "done":
+                for s in steps:
+                    mark_done(s["id"])
+            elif status == "started" and chain["ask"] == "pieces":
+                for sid in ans.get("pieces", []):
+                    mark_done(sid)
+            elif status == "started" and steps:
+                pick = ans.get("pick") or steps[0]["id"]
+                pick_step = self.steps[pick]
+                for s in steps:
+                    if s["order"] < pick_step["order"]:
+                        mark_done(s["id"])
+                for req in pick_step.get("requires", []):
+                    mark_done(req["id"])
+                active.add(pick)
+        for sid in self.pack.get("startDone", []):
+            mark_done(sid)
+        active -= done
+        return {"done": sorted(done), "active": sorted(active)}
+
+    # ---- What's open ---------------------------------------------------------------------------
+    def met(self, req, done, active):
+        return req["id"] in done or (req["state"] == "active" and req["id"] in active)
+
+    def next_up(self, progress, day, time=None):
+        """Main-story steps he can do now, best first: the step he's on, then what's open at this hour,
+        then chains he has already started, then the game's own order."""
+        done, active = set(progress["done"]), set(progress["active"])
+        touched = {self.records[i].get("chain") for i in done | active if i in self.steps}
+        out = []
+        for s in self.pack["steps"]:
+            if s["id"] in done:
+                continue
+            if not all(self.met(r, done, active) for r in s.get("requires", [])):
+                continue
+            if s.get("fromDay") and day < s["fromDay"]:
+                continue
+            open_now = in_window(time, s.get("hours"))
+            chain = self.chain_index.get(s["chain"], len(self.chain_index))
+            started = s["chain"] is None or s["chain"] in touched
+            out.append(((s["id"] not in active, not open_now, not started, chain, s["order"]), s["id"]))
+        return [sid for _, sid in sorted(out)]
+
+    def previously_on(self, progress, limit=3):
+        """Recaps of the last finished step in each chain he has touched, current chains first."""
+        done, active = set(progress["done"]), set(progress["active"])
+        touched = sorted({self.steps[a]["chain"] for a in active if a in self.steps},
+                         key=lambda c: self.chain_index.get(c, 99))
+        others = [c["id"] for c in self.pack["chains"] if c["id"] not in touched]
+        lines = []
+        for cid in touched + others:
+            finished = [s for s in self.chain_steps(cid) if s["id"] in done and s.get("recap")]
+            if finished:
+                lines.append(finished[-1]["id"])
+        return lines[:limit]
+
+    def stat_ok(self, need, stats, done):
+        stat = next((s for s in self.pack["stats"] if s["id"] == need["stat"]), None)
+        if stat is None:
+            return True
+        options = stat.get("options", [])
+        want = options.index(need["atLeast"]) if need["atLeast"] in options else 0
+        have = options.index(stats[need["stat"]]) if stats.get(need["stat"]) in options else 0
+        for level, sid in stat.get("impliedBy", {}).items():
+            if sid in done and level in options:
+                have = max(have, options.index(level))
+        return have >= want
+
+    def side_quests(self, progress, area, day, stats=None, time=None):
+        """{"ready": [ids], "later": [[id, reason]]} for one area, quests he hasn't finished."""
+        done, active = set(progress["done"]), set(progress["active"])
+        stats = stats or {}
+        ready, later = [], []
+        for q in sorted(self.pack["quests"], key=lambda q: q["title"].lower()):
+            if q["area"] != area or q["id"] in done:
+                continue
+            days = q.get("days") or {}
+            if days.get("to") and day > days["to"]:
+                continue
+            reason = None
+            missing = [r for r in q.get("requires", []) if not self.met(r, done, active)]
+            if missing:
+                reason = "after:" + missing[0]["id"]
+            elif days.get("from") and day < days["from"]:
+                reason = "day:%d" % days["from"]
+            else:
+                for need in q.get("needs", []):
+                    if not self.stat_ok(need, stats, done):
+                        reason = "needs:%s:%s" % (need["stat"], need["atLeast"])
+                        break
+            if reason:
+                later.append([q["id"], reason])
+            else:
+                ready.append(q["id"])
+        return {"ready": ready, "later": later}
+
+    # ---- Checks ---------------------------------------------------------------------------------
+    def spoilers(self):
+        words = self.pack.get("spoilerWords", [])
+        pats = [re.compile(r"\b" + re.escape(w) + r"\b", re.I) for w in words]
+        hits = []
+        fields = ("directions", "recap", "scene", "place", "meet", "boss", "chainNote", "requiresText", "reward")
+        for rec in self.records.values():
+            for f in fields:
+                val = rec.get(f)
+                for text in (val if isinstance(val, list) else [val]):
+                    for p in pats:
+                        if text and p.search(text):
+                            hits.append([rec["id"], f, p.pattern])
+        return hits
+
+
+def run_cases(pack, cases):
+    eng = Engine(pack)
+    failures = []
+    for case in cases:
+        prog = eng.find_spot(case["answers"])
+        day, time = case["answers"].get("day", 1), case.get("time")
+        exp = case["expect"]
+        nxt = eng.next_up(prog, day, time)
+        side = eng.side_quests(prog, exp.get("area", ""), day, case.get("stats"), time) if "area" in exp else None
+        checks = [
+            ("active", lambda: sorted(exp["active"]) == prog["active"], prog["active"]),
+            ("doneIncludes", lambda: set(exp["doneIncludes"]) <= set(prog["done"]), prog["done"]),
+            ("notDone", lambda: not set(exp["notDone"]) & set(prog["done"]), prog["done"]),
+            ("nextUpFirst", lambda: nxt[:1] == [exp["nextUpFirst"]], nxt[:3]),
+            ("readyIncludes", lambda: set(exp["readyIncludes"]) <= set(side["ready"]), side and side["ready"]),
+            ("laterIncludes", lambda: set(exp["laterIncludes"]) <= {i for i, _ in side["later"]}, side and side["later"]),
+            ("previouslyOn", lambda: eng.previously_on(prog) == exp["previouslyOn"], eng.previously_on(prog)),
+        ]
+        for key, ok, got in checks:
+            if key in exp and not ok():
+                failures.append("%s: %s expected %s, got %s" % (case["name"], key, exp[key], got))
+    return failures
+
+
+if __name__ == "__main__":
+    pack = json.load(open(sys.argv[1]))
+    cases = json.load(open(sys.argv[2]))["cases"]
+    bad = run_cases(pack, cases)
+    for line in bad:
+        print("FAIL", line)
+    print("%d of %d find-my-spot cases pass" % (len(cases) - len({b.split(':')[0] for b in bad}), len(cases)))
+    sys.exit(1 if bad else 0)

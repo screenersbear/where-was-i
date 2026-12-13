@@ -1,0 +1,79 @@
+import XCTest
+
+/// Walks the app on a simulator with the made-up demo pack and keeps a screenshot of each page,
+/// for the fresh-eyes review.
+final class WhereUITests: XCTestCase {
+    var app: XCUIApplication!
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTest"]
+    }
+
+    func snap(_ name: String) {
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    func testWalkThrough() throws {
+        app.launch()
+        if app.buttons["back-to-shelf"].waitForExistence(timeout: 3) { app.buttons["back-to-shelf"].tap() }
+        XCTAssertTrue(app.staticTexts["shelf-title"].waitForExistence(timeout: 10))
+        snap("01-shelf")
+
+        app.buttons["open-guide"].tap()
+        XCTAssertTrue(app.staticTexts["pack-title"].waitForExistence(timeout: 5))
+        snap("02-pack-home")
+
+        app.buttons["find-my-spot"].tap()
+        XCTAssertTrue(app.buttons["show-me"].waitForExistence(timeout: 5))
+        app.buttons["day-2"].tap()
+        let started = app.segmentedControls["status-river"].buttons["Started"]
+        XCTAssertTrue(started.waitForExistence(timeout: 5))
+        started.tap()
+        let scene = app.buttons["scene-river-2"]
+        XCTAssertTrue(scene.waitForExistence(timeout: 5))
+        scene.tap()
+        snap("03-find-my-spot")
+        app.buttons["show-me"].tap()
+
+        XCTAssertTrue(app.staticTexts["Mending the Rowboat"].waitForExistence(timeout: 5), "find my spot should land on the reeds")
+        snap("04-after-find-my-spot")
+
+        app.buttons["done-next"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Night Crossing"].waitForExistence(timeout: 5), "done should move to the next step")
+        snap("05-done-whats-next")
+
+        app.buttons["flag-button"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["flag-Wrong info"].waitForExistence(timeout: 5))
+        app.buttons["flag-Wrong info"].tap()
+        snap("06-flag")
+        app.buttons["Cancel"].tap()
+
+        app.buttons["Side quests and progress"].tap()
+        snap("07-side-quests")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        app.buttons["Ask a question"].tap()
+        let field = app.textFields["ask-field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("Where is the reed flute?\n")
+        XCTAssertTrue(app.staticTexts["answer"].waitForExistence(timeout: 10))
+        snap("08-ask")
+    }
+
+    /// Opening the app again must show the same place: progress is read back from the phone.
+    func testProgressSurvivesRelaunch() throws {
+        app.launchArguments = ["-uiTest", "-seedDemoProgress"]
+        app.launch()
+        app.terminate()
+        app.launchArguments = ["-uiTest"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Mending the Rowboat"].waitForExistence(timeout: 10))
+        snap("09-after-relaunch")
+    }
+}

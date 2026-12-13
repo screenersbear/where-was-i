@@ -1,0 +1,13 @@
+# Real game packs and their pictures are copied in on the Mac only; they never go in this public repo.
+Packs/*
+!Packs/demo/
+build/
+.build/
+Core/.build/
+.second-look/
+.team
+.bundle
+*.xcuserstate
+xcuserdata/
+.DS_Store
+__pycache__/
