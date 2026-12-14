@@ -60,6 +60,10 @@ struct RebirthHeader: View {
                     if let title = pack.chapter(chapter)?.title {
                         Text(title).font(RB.font(12, "Medium")).foregroundStyle(RB.dim).lineLimit(1)
                     }
+                    if let part = Engine(pack: pack).partLabel(progress) {
+                        Text(part).font(RB.font(12, "DemiBold")).foregroundStyle(RB.blue).lineLimit(1)
+                            .accessibilityIdentifier("part-label")
+                    }
                 }
             }
         }

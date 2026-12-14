@@ -66,6 +66,10 @@ struct RDRHeader: View {
                     .frame(minHeight: 44)
                 }
                 .accessibilityAddTraits(.isHeader)
+                if let part = Engine(pack: pack).partLabel(progress) {
+                    Text(part.uppercased()).font(RD.cond(13, "DemiBold")).tracking(1.2).foregroundStyle(RD.dim)
+                        .accessibilityIdentifier("part-label")
+                }
             }
             LinearGradient(colors: [Color.white.opacity(0.85), Color.white.opacity(0.05)], startPoint: .leading, endPoint: .trailing)
                 .frame(height: 2)

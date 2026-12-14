@@ -164,6 +164,7 @@ struct ChapterHero: View {
     @Environment(\.packStyle) private var style
     let pack: Pack
     let chapter: Int
+    var part: String? = nil
 
     var body: some View {
         let chapters = pack.chapters ?? []
@@ -174,6 +175,7 @@ struct ChapterHero: View {
                     Eyebrow(text: pack.chapter(chapter)?.label ?? "Chapter \(chapter) of \(chapters.count)", rule: false)
                     Text(pack.chapter(chapter)?.title ?? "").font(style.title(22)).foregroundStyle(style.ink)
                         .lineLimit(2).minimumScaleFactor(0.8)
+                    if let part { Text(part).font(.callout.weight(.semibold)).foregroundStyle(style.dim) }
                 }
             }
             HStack(spacing: 4) {

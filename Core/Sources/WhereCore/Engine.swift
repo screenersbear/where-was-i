@@ -115,6 +115,9 @@ public struct Engine {
         case fromChapter(Int)
         case notOpenIn(Int)        // first run: its region can't be reached in this chapter
         case onlyIn(Int)           // tied to one chapter that has passed; Chapter Select brings it back
+        case story(String)         // waits on a main story part he hasn't passed (chapter games)
+        case laterPart(Int)        // its region opens at this part of the chapter he's in
+        case shutAfter(Int)        // its region shut after this part, for the rest of the chapter
         case needs(stat: String, level: String)
     }
 
@@ -145,7 +148,8 @@ public struct Engine {
     }
 
     public func lockReason(_ quest: Quest, _ progress: GameProgress) -> LockReason? {
-        if let missing = quest.requires.first(where: { !met($0, progress.done, progress.active) }) {
+        if let missing = quest.requires.first(where: { !met($0, progress) }) {
+            if pack.chapters != nil, let step = stepsByID[missing.id], step.chapter != nil { return .story(missing.id) }
             return .after(missing.id)
         }
         if let from = quest.days?.from, progress.day < from { return .fromDay(from) }
@@ -153,6 +157,13 @@ public struct Engine {
         // First run, or a replay with a chapter loaded (after the credits everything is open).
         if let now = currentChapter(progress), !openIn(quest, chapter: now) {
             return quest.chapterOnly == true ? .onlyIn(quest.fromChapter ?? 1) : .notOpenIn(now)
+        }
+        if let now = currentChapter(progress) {
+            switch partState(quest, chapter: now, step: storyStep(progress)) {
+            case .before(let part, _)?: return .laterPart(part)
+            case .shutRest(let part)?: return .shutAfter(part)
+            default: break
+            }
         }
         if let need = quest.needs.first(where: { !statOK($0, progress) }) {
             return .needs(stat: need.stat, level: need.atLeast)
@@ -167,6 +178,13 @@ public struct Engine {
         case .fromChapter(let chapter): return "From " + pack.chapterName(chapter)
         case .notOpenIn(let chapter): return "Not reachable in " + pack.chapterName(chapter)
         case .onlyIn(let chapter): return "Only in Chapter \(chapter). Replay it with Chapter Select."
+        case .story(let id):
+            guard let step = stepsByID[id], let chapter = step.chapter, let n = partNumber(step) else {
+                return "After \(pack.title(of: id))"
+            }
+            return "After " + pack.chapterName(chapter) + ", part \(n.part)"
+        case .laterPart(let part): return "Reachable from part \(part) of this chapter"
+        case .shutAfter(let part): return "Not reachable after part \(part) of this chapter"
         case .needs(let stat, let level):
             let label = pack.stats.first { $0.id == stat }?.label ?? stat
             return "\(label): \(level)"
@@ -230,13 +248,12 @@ public struct Engine {
     /// Replay mode: everything he hasn't done, by region. What he can do in the chapter he loaded comes first,
     /// then things tied to one chapter, then by chapter, kind and name.
     public func missed(_ progress: GameProgress) -> [MissedArea] {
-        let chapter = currentChapter(progress)
-        return pack.areas.compactMap { area in
+        pack.areas.compactMap { area in
             let items = pack.quests.filter { $0.area == area.id }.compactMap { q -> Missed? in
                 let left = remaining(q, progress)
                 guard left > 0 else { return nil }
-                let open = chapter.map { openIn(q, chapter: $0) } ?? (q.chapterOnly != true)
-                let blocked = !q.requires.allSatisfy { met($0, progress.done, progress.active) }
+                let open = reachableNow(q, progress)
+                let blocked = !q.requires.allSatisfy { met($0, progress) }
                 return Missed(quest: q, left: left, openNow: open, blocked: blocked, hint: replayHint(q))
             }
             .sorted { Engine.sortKey($0) < Engine.sortKey($1) }

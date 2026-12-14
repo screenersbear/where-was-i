@@ -59,6 +59,20 @@ def integrity(pack):
                 problems.append("%s step %d is in unknown area %s" % (rec["id"], n, st["area"]))
         if not rec.get("title"):
             problems.append("%s has no title" % rec["id"])
+    steps = {s["id"]: s for s in pack["steps"]}
+    for c in pack.get("chapters") or []:
+        for w in c.get("roam") or []:
+            a, b = steps.get(w.get("from")), steps.get(w.get("until"))
+            if not a or not b:
+                problems.append("chapter %s roam window names unknown parts %s..%s" % (c["number"], w.get("from"), w.get("until")))
+                continue
+            if a.get("chapter") != c["number"] or b.get("chapter") != c["number"]:
+                problems.append("chapter %s roam window %s..%s reaches outside the chapter" % (c["number"], a["id"], b["id"]))
+            if a["order"] > b["order"]:
+                problems.append("chapter %s roam window %s..%s runs backwards" % (c["number"], a["id"], b["id"]))
+            for area in w.get("areas") or []:
+                if area not in c["openAreas"]:
+                    problems.append("chapter %s roam window opens %s, which the chapter never opens" % (c["number"], area))
     levels = pack.get("difficulties")
     fact_ids = set()
     for f in pack.get("facts", []):

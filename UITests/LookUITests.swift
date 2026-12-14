@@ -176,6 +176,8 @@ final class LookUITests: XCTestCase {
         opener.tap()
         XCTAssertTrue(any("chapter-switch").waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["chapter-row-2"].isSelected, "the chapter he's in is marked")
+        XCTAssertTrue(app.buttons["part-row-2"].isSelected, "the main story part he's on is marked")
+        XCTAssertTrue(app.buttons["part-row-3"].exists, "the chapter's other parts are listed")
         snap("48-chapter-switch")
         app.buttons["chapter-row-1"].tap()
         let replayOne = app.buttons["replay-chapter-1"]
@@ -199,6 +201,15 @@ final class LookUITests: XCTestCase {
         let headings = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'timing-group-'"))
         XCTAssertGreaterThan(headings.count, 1, "a replay's list is split by when each quest can be done")
         snap("49-replay-timing")
+        // The replay starts at the chapter's first part; moving to its last part keeps side quests in step.
+        XCTAssertEqual(app.staticTexts["part-label"].firstMatch.label, "Part 1 of 3")
+        opener.tap()
+        let partThree = app.buttons["part-row-3"]
+        XCTAssertTrue(partThree.waitForExistence(timeout: 5))
+        snap("50-replay-parts")
+        partThree.tap()
+        XCTAssertTrue(opener.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["part-label"].firstMatch.label, "Part 3 of 3")
         app.terminate()
     }
 

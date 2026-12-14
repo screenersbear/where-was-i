@@ -136,9 +136,13 @@ class Engine:
             if days.get("to") and day > days["to"]:
                 continue
             reason = None
-            missing = [r for r in q.get("requires", []) if not self.met(r, done, active)]
+            missing = [r for r in q.get("requires", []) if not self.met_now(r, progress)]
+            now = self.current_chapter(progress)
+            part = self.part_state(q, now, self.story_step(progress)) if now is not None and self.open_in(q, now) else None
             if missing:
-                reason = "after:" + missing[0]["id"]
+                step = self.steps.get(missing[0]["id"])
+                story = self.pack.get("chapters") and step and step.get("chapter") is not None
+                reason = ("story:" if story else "after:") + missing[0]["id"]
             elif days.get("from") and day < days["from"]:
                 reason = "day:%d" % days["from"]
             elif q.get("fromChapter") and self.current_chapter(progress) is not None \
@@ -148,6 +152,8 @@ class Engine:
                     and not self.open_in(q, self.current_chapter(progress)):
                 now = self.current_chapter(progress)
                 reason = "only:%d" % (q.get("fromChapter") or 1) if q.get("chapterOnly") else "closed:%d" % now
+            elif part:
+                reason = "%s:%d" % ("part" if part[0] == "before" else "shut", part[1])
             else:
                 for need in q.get("needs", []):
                     if not self.stat_ok(need, stats, done):
@@ -186,6 +192,80 @@ class Engine:
         c = next((c for c in self.pack.get("chapters", []) if c["number"] == chapter), None)
         return chapter >= start and c is not None and q["area"] in c["openAreas"]
 
+    # ---- Main story parts (Story.swift) ------------------------------------------------------------
+    def chapter_steps(self, n):
+        return sorted((s for s in self.pack["steps"] if s.get("chapter") == n), key=lambda s: s["order"])
+
+    def story_step(self, progress):
+        if not self.pack.get("chapters"):
+            return None
+        if progress.get("mode") == "replay":
+            n = progress.get("replayChapter")
+            if n is None:
+                return None
+            parts = self.chapter_steps(n)
+            pick = [s for s in parts if s["id"] == progress.get("replayStep")]
+            return pick[0] if pick else (parts[0] if parts else None)
+        ordered = sorted(self.pack["steps"], key=lambda s: s["order"])
+        on = [s for s in ordered if s["id"] in set(progress["active"])]
+        if on and on[-1].get("chapter") is not None:
+            return on[-1]
+        nxt = [s for s in ordered if s["id"] not in set(progress["done"])]
+        return nxt[0] if nxt else None
+
+    def story_passed(self, step, progress, reached=False):
+        if progress.get("mode") != "replay" or not self.pack.get("chapters") or step.get("chapter") is None:
+            return step["id"] in set(progress["done"]) or (reached and step["id"] in set(progress["active"]))
+        chapter = progress.get("replayChapter")
+        if chapter is None:
+            return True
+        on = self.story_step(progress)
+        if on is None:
+            return (step.get("chapter") or 0) < chapter
+        return step["order"] <= on["order"] if reached else step["order"] < on["order"]
+
+    def met_now(self, req, progress):
+        if req["id"] in self.steps and progress.get("mode") == "replay":
+            return self.story_passed(self.steps[req["id"]], progress, req["state"] == "active")
+        return self.met(req, set(progress["done"]), set(progress["active"]))
+
+    def spans(self, q, chapter):
+        """Story-order spans of the chapter's roam windows that cover the quest's area; None = whole chapter."""
+        if q.get("chapterOnly"):
+            return None
+        c = next((c for c in self.pack.get("chapters") or [] if c["number"] == chapter), None)
+        if not c or not c.get("roam"):
+            return None
+        out = []
+        for w in c["roam"]:
+            if q["area"] not in (w.get("areas") or c["openAreas"]):
+                continue
+            a, b = self.steps.get(w["from"]), self.steps.get(w["until"])
+            out.append((a["order"], b["order"]) if a and b and a["order"] <= b["order"] else None)
+        return out or None
+
+    def part_state(self, q, chapter, step):
+        """None (open to the chapter's end), ("before", part) or ("shut", part); inside a window that closes
+        early counts as open here."""
+        windows = self.spans(q, chapter) if step and step.get("chapter") == chapter else None
+        spans = sorted(w for w in windows or [] if w)
+        if not spans:
+            return None
+        parts = self.chapter_steps(chapter)
+        part_of = lambda order: next((i for i, s in enumerate(parts) if s["order"] >= order), 0) + 1
+        if any(a <= step["order"] <= b for a, b in spans):
+            return None
+        later = [a for a, _ in spans if a > step["order"]]
+        if later:
+            return ("before", part_of(later[0]))
+        return ("shut", part_of(spans[-1][1]))
+
+    def reachable_now(self, q, progress):
+        chapter = self.current_chapter(progress)
+        if chapter is None:
+            return not q.get("chapterOnly")
+        return self.open_in(q, chapter) and self.part_state(q, chapter, self.story_step(progress)) is None
+
     def missed(self, progress):
         """Replay: {area: [ids not done]}, what's open in the loaded chapter first."""
         chapter = self.current_chapter(progress)
@@ -195,9 +275,9 @@ class Engine:
             for q in self.pack["quests"]:
                 if q["area"] != area["id"] or self.remaining(q, progress) == 0:
                     continue
-                open_now = self.open_in(q, chapter) if chapter is not None else not q.get("chapterOnly")
+                open_now = self.reachable_now(q, progress)
                 kind = KIND_ORDER.index(q["kind"]) if q["kind"] in KIND_ORDER else len(KIND_ORDER)
-                blocked = not all(self.met(r, set(progress["done"]), set(progress["active"])) for r in q.get("requires", []))
+                blocked = not all(self.met_now(r, progress) for r in q.get("requires", []))
                 key = (not open_now, not q.get("chapterOnly"), blocked, q.get("fromChapter") or 0, kind, q["title"].lower())
                 items.append((key, q["id"]))
             if items:
@@ -235,7 +315,8 @@ def run_cases(pack, cases):
         if "replay" in case:
             r = case["replay"]
             prog = {"done": sorted(set(s["id"] for s in pack["steps"]) | set(r.get("done", []))), "active": [],
-                    "mode": "replay", "counts": r.get("counts", {}), "replayChapter": r.get("chapter")}
+                    "mode": "replay", "counts": r.get("counts", {}), "replayChapter": r.get("chapter"),
+                    "replayStep": r.get("step")}
         day, time = case["answers"].get("day", 1), case.get("time")
         exp = case["expect"]
         nxt = eng.next_up(prog, day, time)
@@ -247,6 +328,9 @@ def run_cases(pack, cases):
             ("notDone", lambda: not set(exp["notDone"]) & set(prog["done"]), prog["done"]),
             ("nextUpFirst", lambda: nxt[:1] == [exp["nextUpFirst"]], nxt[:3]),
             ("readyIncludes", lambda: set(exp["readyIncludes"]) <= set(side["ready"]), side and side["ready"]),
+            ("laterReasons", lambda: all(dict(side["later"]).get(i) == r for i, r in exp["laterReasons"].items()),
+             side and side["later"]),
+            ("notReady", lambda: not set(exp["notReady"]) & set(side["ready"]), side and side["ready"]),
             ("laterIncludes", lambda: set(exp["laterIncludes"]) <= {i for i, _ in side["later"]}, side and side["later"]),
             ("previouslyOn", lambda: eng.previously_on(prog) == exp["previouslyOn"], eng.previously_on(prog)),
             ("chapter", lambda: eng.current_chapter(prog) == exp["chapter"], eng.current_chapter(prog)),

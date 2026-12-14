@@ -30,6 +30,22 @@ struct ReplayHome: View {
                 Eyebrow(text: "Replaying")
                 if let n = progress.replayChapter, let chapter = pack.chapter(n) {
                     Text("\(pack.chapterName(n)): \(chapter.title)").font(style.title(24)).foregroundStyle(style.ink)
+                    if let part = engine.partLabel(progress) {
+                        HStack(spacing: 10) {
+                            Text(part).font(.callout.weight(.semibold)).foregroundStyle(style.ink)
+                                .accessibilityIdentifier("part-label")
+                            if let next = engine.storyStep(progress).flatMap({ on in
+                                engine.chapterSteps(n).first { $0.order > on.order } }) {
+                                Button { Feedback.tap(); model.setPart(next.id, pack: pack) } label: {
+                                    Label("Next part", systemImage: "forward.end").font(.callout.weight(.semibold))
+                                        .foregroundStyle(style.lookKind == .plain ? style.accent : LookText.headInk(style))
+                                        .frame(minHeight: 44)
+                                }
+                                .buttonStyle(PressStyle())
+                                .accessibilityIdentifier("replay-next-part")
+                            }
+                        }
+                    }
                 } else {
                     Text("After the credits").font(style.title(24)).foregroundStyle(style.ink)
                 }

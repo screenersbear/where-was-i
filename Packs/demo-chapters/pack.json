@@ -488,7 +488,7 @@
    "place": null,
    "hours": null,
    "days": null,
-   "requires": [],
+   "requires": [{"id": "c4-1", "state": "done"}],
    "needs": [],
    "requiresText": null,
    "chain": null,
@@ -618,6 +618,10 @@
     "harbor",
     "dunes",
     "isle"
+   ],
+   "roam": [
+    {"from": "c4-1", "until": "c4-2", "areas": ["isle"]},
+    {"from": "c4-2", "until": "c4-2", "areas": ["harbor", "dunes"]}
    ]
   }
  ],
