@@ -86,4 +86,40 @@ final class MapUITests: XCTestCase {
         waypoint.tap()
         XCTAssertEqual(app.buttons["map-waypoint"].label, "Clear waypoint", "Set waypoint is a real button")
     }
+
+    /// The market stalls in Ember Town sit almost on one spot: they show as one mark with a count. Tapping it
+    /// zooms in centred on it, and once it's as close as the map goes, the panel lists them to pick one.
+    func testMapCluster() throws {
+        app.launchArguments = ["-uiTest", "-seedDemoProgress"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["pack-title"].waitForExistence(timeout: 10))
+        app.buttons["open-map"].tap()
+        XCTAssertTrue(any("quest-map").waitForExistence(timeout: 5))
+        // Over to Ember Town.
+        app.buttons["map-region"].tap()
+        let town = app.buttons["map-region-town"]
+        if town.waitForExistence(timeout: 3) { town.tap() } else { app.buttons["Ember Town"].firstMatch.tap() }
+        let cluster = app.buttons["map-cluster-0"]
+        XCTAssertTrue(cluster.waitForExistence(timeout: 5), "marks on top of each other show as one mark")
+        XCTAssertTrue(cluster.label.contains("quests here"), cluster.label)
+        XCTAssertFalse(app.buttons["pin-q-spice-stall"].exists, "a crowded mark sits inside the group")
+        XCTAssertTrue(app.buttons["pin-q-lost-cat"].exists, "a mark with room around it stays on its own")
+        snap("60-map-cluster")
+        // Each tap zooms in on it, until the map is as close as it goes and the panel lists them.
+        let list = any("map-crowd")
+        for _ in 0..<4 where !list.exists {
+            app.buttons["map-cluster-0"].tap()
+            _ = list.waitForExistence(timeout: 2)
+        }
+        XCTAssertTrue(list.exists, "at the closest zoom the crowded marks are listed under the map")
+        let stall = app.buttons["map-crowd-q-spice-stall"]
+        XCTAssertTrue(stall.exists)
+        snap("61-map-cluster-list")
+        stall.tap()
+        let pin = app.buttons["pin-q-spice-stall"]
+        XCTAssertTrue(pin.waitForExistence(timeout: 5), "the picked mark always shows on its own")
+        XCTAssertTrue(pin.isSelected)
+        XCTAssertFalse(list.exists)
+        XCTAssertTrue(app.buttons["map-open-quest"].isEnabled)
+    }
 }

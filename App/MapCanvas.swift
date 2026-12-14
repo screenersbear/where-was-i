@@ -4,6 +4,9 @@ import UIKit
 /// The map itself: the picture filling its box, pannable and pinch-zoomable, with the marks on top.
 /// Marks keep their size at any zoom, so they stay easy to tap. The legend and the zoom buttons sit
 /// in a strip outside the map (above it in Red Dead, under it elsewhere), never over it.
+/// Marks too close to tell apart at the current zoom are drawn as one mark with a count (MapCluster):
+/// tapping it zooms in on them, and at the closest zoom it lists them under the map to pick one.
+/// The picked mark always stays on its own with its name.
 struct MapCanvas: View {
     @Environment(\.packStyle) private var style
     let image: UIImage?
@@ -14,6 +17,8 @@ struct MapCanvas: View {
     /// A mark to bring to the middle when the map first shows, and how far to zoom in on it.
     let centerOn: String?
     let centerZoom: CGFloat
+    /// Marks still on top of each other at the closest zoom, to list under the map.
+    let crowd: ([String]) -> Void
     let pick: (String) -> Void
 
     @State private var scale: CGFloat = 1
@@ -24,6 +29,8 @@ struct MapCanvas: View {
     @State private var centered = false
 
     private static let maxScale: CGFloat = 4
+    /// Marks closer than this, in points, are drawn as one group.
+    private static let spread: CGFloat = 36
 
     private var aspect: CGFloat {
         if let w = map.w, let h = map.h, w > 0, h > 0 { return CGFloat(w / h) }
@@ -33,14 +40,14 @@ struct MapCanvas: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if style.lookKind == .rdr2 { strip }
+            if style.lookKind == .rdr2 { MapStrip(marks: marks) { zoom(by: $0) } }
             GeometryReader { geo in
                 mapLayer(geo.size)
             }
-            .overlay { mapFrame.allowsHitTesting(false) }
+            .overlay { MapFrame().allowsHitTesting(false) }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("map-canvas")
-            if style.lookKind != .rdr2 { strip }
+            if style.lookKind != .rdr2 { MapStrip(marks: marks) { zoom(by: $0) } }
         }
     }
 
@@ -57,13 +64,22 @@ struct MapCanvas: View {
 
     private func mapLayer(_ size: CGSize) -> some View {
         let l = layout(size)
+        let groups = MapCluster.group(points: screenPoints(marks, l.shown), minDistance: Double(Self.spread),
+                                      alone: Set([selected, waypoint].compactMap { $0 }))
+        let lone = Set(groups.filter(\.isSingle).flatMap(\.ids))
+        let crowds = groups.filter { !$0.isSingle }
+        let deepest = clampScale(scale, size) >= Self.maxScale - 0.01
         return ZStack {
             MapGround()
             MapPicture(image: image)
                 .frame(width: l.shown.width, height: l.shown.height)
                 .position(x: l.origin.x + l.shown.width / 2, y: l.origin.y + l.shown.height / 2)
                 .accessibilityHidden(true)
-            ForEach(marks) { mark in
+            ForEach(Array(crowds.enumerated()), id: \.element.key) { i, group in
+                clusterButton(group, index: i, deepest: deepest) { tapCluster(group, l.shown, size) }
+                    .position(x: l.origin.x + CGFloat(group.x), y: l.origin.y + CGFloat(group.y))
+            }
+            ForEach(marks.filter { lone.contains($0.id) }) { mark in
                 pinButton(mark)
                     .position(pinPoint(mark, l.origin, l.shown))
                     .zIndex(mark.id == selected ? 1 : 0)
@@ -83,6 +99,12 @@ struct MapCanvas: View {
         .gesture(SimultaneousGesture(panGesture(size), zoomGesture(size)))
         .onAppear { box = size; centerOnce(size) }
         .onChange(of: size) { _, new in box = new; centerOnce(new) }
+    }
+
+    /// The marks' places in points across and down the picture as it's shown now.
+    private func screenPoints(_ marks: [MapMark], _ shown: CGSize) -> [(id: String, x: Double, y: Double)] {
+        let w = Double(shown.width), h = Double(shown.height)
+        return marks.map { mark -> (id: String, x: Double, y: Double) in (id: mark.id, x: mark.pin.x * w, y: mark.pin.y * h) }
     }
 
     private func pinPoint(_ mark: MapMark, _ origin: CGPoint, _ shown: CGSize) -> CGPoint {
@@ -115,67 +137,27 @@ struct MapCanvas: View {
         .accessibilityIdentifier("pin-\(mark.id)")
     }
 
-    private func stateWord(_ state: LogState) -> String {
-        switch state {
-        case .done: return "Done"
-        case .started: return "Started"
-        case .open: return "Open now"
-        case .later: return "Opens later"
-        }
-    }
+    private func stateWord(_ state: LogState) -> String { MapCrowdList.word(state) }
 
-    /// The legend on one side, wrapping onto a second line when it needs to, zoom buttons on the other.
-    private var strip: some View {
-        HStack(spacing: 8) {
-            MapLegend(marks: marks).padding(.vertical, 8)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            zoomButton("minus.magnifyingglass", label: "Zoom out", id: "map-zoom-out") { zoom(by: 1 / 1.6) }
-            zoomButton("plus.magnifyingglass", label: "Zoom in", id: "map-zoom-in") { zoom(by: 1.6) }
-        }
-        .padding(.horizontal, 12)
-        .background(stripGround)
-    }
-
-    private func zoomButton(_ icon: String, label: String, id: String, action: @escaping () -> Void) -> some View {
-        Button { Feedback.tap(); action() } label: {
-            Image(systemName: icon).font(.system(size: 17, weight: .semibold)).foregroundStyle(stripInk)
-                .frame(width: 44, height: 44).contentShape(Rectangle())
+    private func clusterButton(_ group: MapCluster, index: Int, deepest: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            MapClusterMark(count: group.ids.count)
         }
         .buttonStyle(PressStyle())
-        .accessibilityLabel(label)
-        .accessibilityIdentifier(id)
+        .accessibilityLabel("\(group.ids.count) quests here, " + (deepest ? "tap to list them" : "tap to zoom in"))
+        .accessibilityIdentifier("map-cluster-\(index)")
     }
 
-    private var stripInk: Color {
-        switch style.lookKind {
-        case .lr: return LR.row
-        case .rebirth: return RB.ink
-        case .rdr2: return RD.white
-        case .plain: return style.ink
-        }
-    }
-
-    @ViewBuilder
-    private var stripGround: some View {
-        switch style.lookKind {
-        case .lr: Color.black.opacity(0.55)
-        case .rebirth: RB.panel.opacity(0.7)
-        case .rdr2: Color(hex: "#1B1A19")
-        case .plain: style.panel.opacity(0.6)
-        }
-    }
-
-    /// Red Dead's map sits in a double-line frame; the others get a thin rule top and bottom.
-    @ViewBuilder
-    private var mapFrame: some View {
-        switch style.lookKind {
-        case .rdr2:
-            Rectangle().strokeBorder(MapInk.rdBrown, lineWidth: 2)
-                .overlay(Rectangle().strokeBorder(MapInk.rdBrown.opacity(0.5), lineWidth: 1).padding(5))
-        case .lr:
-            VStack { Rectangle().fill(LR.silver.opacity(0.5)).frame(height: 1); Spacer(); Rectangle().fill(LR.silver.opacity(0.5)).frame(height: 1) }
-        default:
-            Rectangle().strokeBorder(style.ink.opacity(0.15), lineWidth: 1)
+    /// Zooms in centred on the group, far enough that its marks come apart; at the closest zoom, lists them.
+    private func tapCluster(_ group: MapCluster, _ shown: CGSize, _ size: CGSize) {
+        Feedback.tap()
+        let now = clampScale(scale, size)
+        guard now < Self.maxScale - 0.01, shown.width > 0, shown.height > 0 else { crowd(group.ids); return }
+        let gap = CGFloat(MapCluster.smallestGap(screenPoints(marks.filter { group.ids.contains($0.id) }, shown)))
+        let need = Self.spread * 1.15 / max(gap, 0.5)
+        let target = clampScale(now * max(2, need), size)
+        withAnimation(Motion.calm) {
+            bringToMiddle(CGFloat(group.x) / shown.width, CGFloat(group.y) / shown.height, scale: target, size)
         }
     }
 
@@ -238,10 +220,13 @@ struct MapCanvas: View {
         guard !centered, size.width > 0, size.height > 0 else { return }
         centered = true
         guard let id = centerOn, let mark = marks.first(where: { $0.id == id }) else { return }
-        let s = clampScale(centerZoom, size)
+        bringToMiddle(CGFloat(mark.pin.x), CGFloat(mark.pin.y), scale: clampScale(centerZoom, size), size)
+    }
+
+    /// Zooms to this scale with the point (0 to 1 across and down the picture) in the middle, as near as the edges allow.
+    private func bringToMiddle(_ x: CGFloat, _ y: CGFloat, scale s: CGFloat, _ size: CGSize) {
         let c = cover(size)
         scale = s
-        offset = clampOffset(CGSize(width: -(CGFloat(mark.pin.x) - 0.5) * c.width * s,
-                                    height: -(CGFloat(mark.pin.y) - 0.5) * c.height * s), s, size)
+        offset = clampOffset(CGSize(width: -(x - 0.5) * c.width * s, height: -(y - 0.5) * c.height * s), s, size)
     }
 }

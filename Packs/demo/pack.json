@@ -420,6 +420,75 @@
    "differ": false
   },
   {
+   "id": "q-spice-stall",
+   "kind": "side",
+   "area": "town",
+   "title": "The Spice Stall",
+   "giver": "The spice seller",
+   "place": "Market square",
+   "hours": null,
+   "days": null,
+   "requires": [],
+   "needs": [],
+   "requiresText": "",
+   "chain": null,
+   "chainNote": null,
+   "stars": 1,
+   "fight": null,
+   "directions": [
+    "Bring three red peppers from the river farms."
+   ],
+   "reward": "A spice pouch",
+   "missable": false,
+   "differ": false
+  },
+  {
+   "id": "q-stopped-clock",
+   "kind": "side",
+   "area": "town",
+   "title": "The Stopped Clock",
+   "giver": "The clockmaker",
+   "place": "Market square",
+   "hours": null,
+   "days": null,
+   "requires": [],
+   "needs": [],
+   "requiresText": "",
+   "chain": null,
+   "chainNote": null,
+   "stars": 1,
+   "fight": null,
+   "directions": [
+    "Find the clock's lost key under the stall's awning."
+   ],
+   "reward": "A pocket watch",
+   "missable": false,
+   "differ": false
+  },
+  {
+   "id": "q-honest-scale",
+   "kind": "side",
+   "area": "town",
+   "title": "The Honest Scale",
+   "giver": "The fish seller",
+   "place": "Market square",
+   "hours": null,
+   "days": null,
+   "requires": [],
+   "needs": [],
+   "requiresText": "",
+   "chain": null,
+   "chainNote": null,
+   "stars": 1,
+   "fight": null,
+   "directions": [
+    "Weigh a fish on the stall next door to settle the bet."
+   ],
+   "reward": "A silver scale charm",
+   "missable": false,
+   "differ": false
+  },
+  {
    "id": "q-reed-flute",
    "kind": "side",
    "area": "river",
@@ -818,6 +887,30 @@
    "y": 0.7,
    "sure": "area",
    "note": "Somewhere down the back alley."
+  },
+  {
+   "map": "town-1",
+   "id": "q-spice-stall",
+   "x": 0.47,
+   "y": 0.47,
+   "sure": "place",
+   "note": "The red-roofed stall in the market square."
+  },
+  {
+   "map": "town-1",
+   "id": "q-stopped-clock",
+   "x": 0.479,
+   "y": 0.463,
+   "sure": "place",
+   "note": "The stall next to the spice seller."
+  },
+  {
+   "map": "town-1",
+   "id": "q-honest-scale",
+   "x": 0.474,
+   "y": 0.479,
+   "sure": "place",
+   "note": "The fish stall, back to back with the clockmaker."
   },
   {
    "map": "river-1",

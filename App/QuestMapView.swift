@@ -15,6 +15,8 @@ struct QuestMapView: View {
     @State private var mapID = ""
     @State private var selected: String?
     @State private var waypoint: String?
+    /// Marks still piled up at the closest zoom, listed under the map to pick one.
+    @State private var crowd: [String] = []
     @State private var firstMap = ""
     @State private var firstCenter: String?
     @State private var started = false
@@ -30,22 +32,24 @@ struct QuestMapView: View {
         let marks = map.map { engine.marks(on: $0.id, progress) } ?? []
         let picked = marks.first(where: { $0.id == selected })
         let regionMarks = parts.flatMap { engine.marks(on: $0.id, progress) }
+        let crowdMarks = crowd.compactMap { id in marks.first { $0.id == id } }
         VStack(spacing: 0) {
             MapHeader(areas: areas, area: area, parts: parts, mapID: map?.id ?? "",
                       done: regionMarks.filter { $0.entry.state == .done }.count, total: regionMarks.count,
                       pickArea: { id in
                           Feedback.tap()
-                          withAnimation(Motion.calm) { area = id; mapID = pack.regionMaps(in: id).first?.id ?? ""; selected = nil }
+                          withAnimation(Motion.calm) { area = id; mapID = pack.regionMaps(in: id).first?.id ?? ""; selected = nil; crowd = [] }
                       },
                       pickPart: { id in
                           Feedback.tap()
-                          withAnimation(Motion.calm) { mapID = id; selected = nil }
+                          withAnimation(Motion.calm) { mapID = id; selected = nil; crowd = [] }
                       })
             if let map {
                 MapCanvas(image: loaded.image(map.file), map: map, marks: marks, selected: selected, waypoint: waypoint,
-                          centerOn: map.id == firstMap ? firstCenter : nil, centerZoom: focus == nil ? 1 : 1.6) { id in
+                          centerOn: map.id == firstMap ? firstCenter : nil, centerZoom: focus == nil ? 1 : 1.6,
+                          crowd: { ids in withAnimation(Motion.calm) { selected = nil; crowd = ids } }) { id in
                     Feedback.tap()
-                    withAnimation(Motion.calm) { selected = id }
+                    withAnimation(Motion.calm) { selected = id; crowd = [] }
                 }
                 .id(map.id)
                 .frame(maxHeight: .infinity)
@@ -54,16 +58,22 @@ struct QuestMapView: View {
                 Text("There's no map for this part of the game yet.").foregroundStyle(style.dim)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            MapPanel(info: picked.map { MapInfo($0, pack: pack) }, count: marks.count, waypoint: picked != nil && waypoint == selected,
-                     ask: { path.append(.ask) },
-                     open: {
-                         guard let id = picked?.id else { return }
-                         path.append(pack.step(id) != nil ? .step(id) : .quest(id))
-                     },
-                     setWaypoint: {
-                         guard let id = picked?.id else { return }
-                         withAnimation(Motion.calm) { waypoint = waypoint == id ? nil : id }
-                     })
+            if crowdMarks.count > 1 {
+                MapCrowdList(marks: crowdMarks,
+                             pick: { id in withAnimation(Motion.calm) { crowd = []; selected = id } },
+                             close: { withAnimation(Motion.calm) { crowd = [] } })
+            } else {
+                MapPanel(info: picked.map { MapInfo($0, pack: pack) }, count: marks.count, waypoint: picked != nil && waypoint == selected,
+                         ask: { path.append(.ask) },
+                         open: {
+                             guard let id = picked?.id else { return }
+                             path.append(pack.step(id) != nil ? .step(id) : .quest(id))
+                         },
+                         setWaypoint: {
+                             guard let id = picked?.id else { return }
+                             withAnimation(Motion.calm) { waypoint = waypoint == id ? nil : id }
+                         })
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("quest-map")
