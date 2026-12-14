@@ -98,6 +98,7 @@ struct ChapterSwitch: View {
                 }
             }
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("chapter-parts")
     }
 
