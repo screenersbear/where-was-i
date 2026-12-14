@@ -17,29 +17,64 @@ final class LookUITests: XCTestCase {
         add(shot)
     }
 
-    private func showLook(_ look: String, number: Int) {
-        app.launchArguments = ["-uiTest", "-seedDemoProgress", "-demoLook", look]
+    private func any(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
+
+    /// Lightning Returns on the demo book's clock days: the quest menu with the doomsday clock, the hand on
+    /// the quest he's on and its QUEST INFORMATION panel, then a side quest's panel and its full page.
+    func testLightningReturnsLook() throws {
+        app.launchArguments = ["-uiTest", "-seedDemoProgress", "-demoLook", "lr"]
         app.launch()
         XCTAssertTrue(app.staticTexts["pack-title"].waitForExistence(timeout: 10))
-        let story = app.buttons["log-tab-story"]
-        XCTAssertTrue(story.waitForExistence(timeout: 5))
-        story.tap()
-        XCTAssertTrue(app.buttons["log-river-2"].waitForExistence(timeout: 5), "the log still works in this look")
-        snap("\(number)-look-\(look)-main")
+        XCTAssertTrue(any("doomsday-clock").waitForExistence(timeout: 5), "the Day plate and clock sit at the top")
+        app.buttons["log-tab-story"].tap()
+        XCTAssertTrue(app.buttons["log-river-2"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["log-river-2"].isSelected, "the cursor starts on the step he's on")
+        XCTAssertTrue(app.buttons["done-next"].waitForExistence(timeout: 5), "the panel can move him on")
+        snap("34-look-lr-main")
         app.buttons["log-tab-side"].tap()
         let flute = app.buttons["log-q-reed-flute"]
         XCTAssertTrue(flute.waitForExistence(timeout: 5))
-        let done = app.buttons["done-side-river"]
-        if done.exists { done.tap() }
-        snap("\(number + 1)-look-\(look)-side")
         flute.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["quest-step-3"].waitForExistence(timeout: 5),
-                      "a quest page still opens in this look")
-        snap("\(number + 2)-look-\(look)-quest")
+        XCTAssertTrue(any("menu-objective-3").waitForExistence(timeout: 5), "the panel lists the quest's objectives")
+        snap("35-look-lr-side")
+        app.buttons["menu-open"].tap()
+        XCTAssertTrue(any("quest-step-3").waitForExistence(timeout: 5), "the full quest page still opens")
+        snap("36-look-lr-quest")
         app.terminate()
     }
 
-    func testLightningReturnsLook() throws { showLook("lr", number: 34) }
-    func testRebirthLook() throws { showLook("rebirth", number: 37) }
-    func testRedDeadLook() throws { showLook("rdr2", number: 40) }
+    /// The chapter demo book in Rebirth's or Red Dead's look: placed in chapter 2 with Find my spot, then
+    /// the story list and a region's quests with the picked quest's panel open.
+    private func chapterLook(_ look: String, number: Int) {
+        app.launchArguments = ["-uiTest", "-chapterDemo", "-demoLook", look]
+        app.launch()
+        if app.buttons["back-to-shelf"].waitForExistence(timeout: 3) { app.buttons["back-to-shelf"].tap() }
+        XCTAssertTrue(app.buttons["open-guide"].waitForExistence(timeout: 10))
+        app.buttons["open-guide"].tap()
+        XCTAssertTrue(app.staticTexts["pack-title"].waitForExistence(timeout: 5))
+        if app.buttons["First playthrough"].exists { app.buttons["First playthrough"].tap() }
+        app.buttons["find-my-spot"].tap()
+        app.buttons["chapter-2"].tap()
+        let scene = app.buttons["scene-c2-2"]
+        XCTAssertTrue(scene.waitForExistence(timeout: 5))
+        scene.tap()
+        app.buttons["show-me"].tap()
+        XCTAssertTrue(any("menu-detail").waitForExistence(timeout: 5), "home is the game's menu with a panel open")
+        snap("\(number)-look-\(look)-main")
+        app.buttons["log-tab-quests"].tap()
+        XCTAssertTrue(any("log-region-dunes").waitForExistence(timeout: 5), "the log goes region by region")
+        let goat = app.buttons["log-q-dunes-lost-goat"]
+        XCTAssertTrue(goat.waitForExistence(timeout: 5))
+        goat.tap()
+        XCTAssertTrue(goat.isSelected)
+        XCTAssertTrue(app.buttons["menu-open"].waitForExistence(timeout: 5))
+        snap("\(number + 1)-look-\(look)-quests")
+        app.buttons["log-tab-world"].tap()
+        XCTAssertTrue(app.buttons["log-tab-world"].isSelected)
+        snap("\(number + 2)-look-\(look)-world")
+        app.terminate()
+    }
+
+    func testRebirthLook() throws { chapterLook("rebirth", number: 37) }
+    func testRedDeadLook() throws { chapterLook("rdr2", number: 40) }
 }

@@ -11,6 +11,25 @@ struct PackHomeView: View {
     @State private var showAllRecap = false
 
     var body: some View {
+        Group {
+            // A pack dressed as its game gets the game's own quest menu; the rest keep the guide page.
+            if style.lookKind != .plain { GameMenuHome(loaded: loaded, path: $path) } else { guideHome }
+        }
+        .packPage(loaded: loaded, page: "Home")
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button { Feedback.tap(); model.backToShelf() } label: {
+                    Label("Shelf", systemImage: "books.vertical").labelStyle(.titleAndIcon)
+                        .font(.system(size: 15, weight: .regular))
+                        .frame(minHeight: 44)
+                }
+                .accessibilityIdentifier("back-to-shelf")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var guideHome: some View {
         let pack = loaded.pack
         let engine = Engine(pack: pack)
         let progress = model.progress(pack.id)
@@ -41,17 +60,6 @@ struct PackHomeView: View {
                 GameLog(loaded: loaded)
             }
             .padding(20)
-        }
-        .packPage(loaded: loaded, page: "Home")
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button { Feedback.tap(); model.backToShelf() } label: {
-                    Label("Shelf", systemImage: "books.vertical").labelStyle(.titleAndIcon)
-                        .font(.system(size: 15, weight: .regular))
-                        .frame(minHeight: 44)
-                }
-                .accessibilityIdentifier("back-to-shelf")
-            }
         }
     }
 

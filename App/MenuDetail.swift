@@ -1,0 +1,216 @@
+import SwiftUI
+
+/// What the game's information panel shows for one entry, gathered once from the pack:
+/// who gives it, where, the reward, when it runs, and the objectives in order.
+struct MenuInfo {
+    struct Fact: Identifiable {
+        let label: String
+        let value: String
+        var id: String { label }
+    }
+
+    struct Objective: Identifiable {
+        let id: Int
+        let text: String
+        let place: String?
+        let hours: Hours?
+        let missable: String?
+        let oneSource: Bool
+    }
+
+    let entry: LogEntry
+    let number: Int
+    let kindLabel: String
+    let facts: [Fact]
+    let objectives: [Objective]
+    let warning: String?
+    let note: String?
+    let giver: String?
+    let hours: Hours?
+    let hoursOneSource: Bool
+    let stars: Int?
+    let limit: String?
+    let time: String?
+
+    init(_ e: LogEntry, pack: Pack, progress: GameProgress, engine: Engine) {
+        entry = e
+        time = progress.time
+        let area = pack.area(e.area)?.name ?? e.area
+        var facts: [Fact] = []
+        if let step = pack.step(e.id) {
+            number = (pack.steps.sorted { $0.order < $1.order }.firstIndex(of: step) ?? 0) + 1
+            kindLabel = step.chapter.map { pack.chapterName($0) } ?? "Main quest"
+            facts.append(Fact(label: "Location", value: [area, step.place].compactMap { $0 }.joined(separator: " · ")))
+            if let boss = step.boss { facts.append(Fact(label: "Fight", value: boss)) }
+            objectives = step.directions.enumerated().map {
+                Objective(id: $0.offset, text: $0.element, place: nil, hours: nil, missable: nil, oneSource: false)
+            }
+            warning = e.state == .done ? nil : step.warning
+            giver = nil
+            hours = e.state == .done ? nil : step.hours
+            hoursOneSource = false
+            stars = nil
+            limit = step.fromDay.map { "From Day \($0)" }
+            note = nil
+        } else if let q = pack.quest(e.id) {
+            let same = pack.quests.filter { $0.area == q.area && $0.kind == q.kind }
+            number = (same.firstIndex(of: q) ?? 0) + 1
+            kindLabel = q.category ?? (q.kind == "canvas" ? "Canvas of Prayers" : "Side quest")
+            if let giver = q.giver { facts.append(Fact(label: "Client", value: giver)) }
+            facts.append(Fact(label: "Location", value: [area, q.place].compactMap { $0 }.joined(separator: " · ")))
+            if let reward = q.reward { facts.append(Fact(label: "Reward", value: reward)) }
+            if let fight = q.fight, let enemy = fight.enemy {
+                facts.append(Fact(label: "Fight", value: [enemy, fight.note].compactMap { $0 }.joined(separator: ". ")))
+            }
+            if pack.chapters != nil { facts.append(Fact(label: "Chapter", value: engine.replayHint(q))) }
+            if let hard = q.hard { facts.append(Fact(label: "On Hard", value: hard)) }
+            if let steps = q.questSteps, !steps.isEmpty {
+                objectives = steps.enumerated().map {
+                    Objective(id: $0.offset, text: $0.element.text, place: $0.element.place, hours: $0.element.hours,
+                              missable: $0.element.missable, oneSource: $0.element.hoursSources == 1)
+                }
+            } else {
+                objectives = q.directions.enumerated().map {
+                    Objective(id: $0.offset, text: $0.element, place: nil, hours: nil, missable: nil, oneSource: false)
+                }
+            }
+            warning = nil
+            giver = q.giver
+            hours = e.state == .done ? nil : q.hours
+            hoursOneSource = q.hoursSources == 1
+            stars = q.stars
+            limit = q.days.flatMap(Self.days)
+            note = e.state == .later ? e.needs : (e.missable.map { "Missable: \($0)" } ?? e.needs)
+        } else {
+            number = 0; kindLabel = ""; objectives = []; warning = nil; giver = nil; hours = nil
+            hoursOneSource = false; stars = nil; limit = nil; note = nil
+        }
+        self.facts = facts
+    }
+
+    /// How far down the objectives he is: all ticked when done, the first one current otherwise.
+    func ticked(_ i: Int) -> Bool { entry.state == .done }
+    func current(_ i: Int) -> Bool { entry.state != .done && entry.state != .later && i == 0 }
+
+    static func days(_ d: DayRange) -> String? {
+        switch (d.from, d.to) {
+        case let (a?, b?): return "Day \(a) to \(b)"
+        case let (a?, nil): return "From Day \(a)"
+        case let (nil, b?): return "Until Day \(b)"
+        default: return nil
+        }
+    }
+}
+
+/// The picked entry's information panel, in the game's own panel.
+struct MenuDetail: View {
+    @Environment(\.packStyle) private var style
+    let info: MenuInfo
+    let isNext: Bool
+    let open: () -> Void
+    let ask: () -> Void
+    let done: () -> Void
+
+    var body: some View {
+        Group {
+            switch style.lookKind {
+            case .lr: LRInfoPanel(info: info) { actions }
+            case .rebirth: RebirthInfoPanel(info: info) { actions }
+            default: RDRInfoPanel(info: info) { actions }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("menu-detail")
+    }
+
+    /// What he can do from the panel: finish the story step he's on, mark a quest done, open its full page, ask.
+    private var actions: some View {
+        let e = info.entry
+        return VStack(spacing: 8) {
+            if e.isStory && isNext && e.state != .done {
+                MenuActionButton(title: "Done, what's next", icon: "checkmark", primary: true, action: done)
+                    .accessibilityIdentifier("done-next")
+            } else if !e.isStory && (e.state == .open || e.state == .started) {
+                MenuActionButton(title: "Mark done", icon: "checkmark", primary: true, action: done)
+                    .accessibilityIdentifier("menu-done")
+            }
+            HStack(spacing: 8) {
+                MenuActionButton(title: e.isStory ? "Where is that?" : "Full page", icon: "doc.text", action: open)
+                    .accessibilityIdentifier("menu-open")
+                if e.state != .later {
+                    MenuActionButton(title: "Ask", icon: "magnifyingglass", action: ask)
+                        .accessibilityLabel("Ask about \(e.title)")
+                        .accessibilityIdentifier("menu-ask")
+                }
+            }
+        }
+    }
+}
+
+/// A button inside the information panel, shaped like the game's own command buttons.
+struct MenuActionButton: View {
+    @Environment(\.packStyle) private var style
+    let title: String
+    let icon: String
+    var primary = false
+    let action: () -> Void
+
+    var body: some View {
+        Button { Feedback.tap(); action() } label: {
+            HStack(spacing: 8) {
+                Image(systemName: icon).font(.system(size: 13, weight: .semibold))
+                Text(style.capsTitles ? title.uppercased() : title).font(font).tracking(style.capsTitles ? 1 : 0)
+                    .lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .foregroundStyle(ink)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background(background)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressStyle())
+    }
+
+    private var font: Font {
+        switch style.lookKind {
+        case .lr: return .system(size: 13, weight: .heavy).width(.expanded).italic()
+        case .rdr2: return .custom("AvenirNextCondensed-DemiBold", size: 16)
+        default: return .custom("AvenirNext-DemiBold", size: 15)
+        }
+    }
+
+    private var ink: Color {
+        switch style.lookKind {
+        case .rebirth: return .white
+        default: return primary ? .white : style.ink
+        }
+    }
+
+    @ViewBuilder
+    private var background: some View {
+        switch style.lookKind {
+        case .lr:
+            SlantBar().fill(LinearGradient(colors: [.black.opacity(primary ? 0.9 : 0.7), .black.opacity(0.35)],
+                                           startPoint: .leading, endPoint: .trailing))
+                .overlay(SlantBar().stroke(Color(hex: primary ? "#ACE4E1" : "#888592"), lineWidth: 1))
+        case .rebirth:
+            Capsule().fill(primary ? Color(hex: "#0B3693") : Color(hex: "#272727"))
+                .overlay(Capsule().strokeBorder(primary ? Color(hex: "#6B9CC5") : .clear, lineWidth: 1.5))
+        default:
+            Rectangle().fill(Color(hex: "#363536"))
+                .overlay(Rectangle().strokeBorder(primary ? Look.rdrRed : Color(hex: "#C0C0C0").opacity(0.4),
+                                                  lineWidth: primary ? 2 : 1))
+        }
+    }
+}
+
+/// A quest giver's hours or a step's time window, in the panel.
+struct MenuHours: View {
+    let info: MenuInfo
+
+    var body: some View {
+        if let hours = info.hours {
+            if info.entry.isStory { HoursLine(hours: hours, time: info.time) }
+            else { GiverHours(giver: info.giver, hours: hours, time: info.time, oneSource: info.hoursOneSource) }
+        }
+    }
+}

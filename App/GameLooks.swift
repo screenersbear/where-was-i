@@ -67,8 +67,13 @@ struct LookBackdrop: View {
                 }
             }
         case .rebirth:
-            LinearGradient(colors: [.white.opacity(0.35), .clear, .white.opacity(0.18)],
-                           startPoint: .topLeading, endPoint: .bottomTrailing)
+            // A green wash from the left (the Quests tab's colour), a blue haze at the right and faint rings.
+            ZStack {
+                LinearGradient(colors: [Color(hex: "#43844C").opacity(0.35), .clear], startPoint: .leading, endPoint: .center)
+                LinearGradient(colors: [.clear, Color(hex: "#6096BB").opacity(0.3)], startPoint: .center, endPoint: .trailing)
+                MotifShape(kind: "rings").stroke(.white.opacity(0.35), lineWidth: 1)
+                    .frame(width: 420, height: 420).offset(x: 120, y: -40)
+            }
         case .plain:
             Color.clear
         }
