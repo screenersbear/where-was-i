@@ -53,7 +53,7 @@ struct PackHomeView: View {
                 } else {
                     if pack.has("clock") { DoomsdayDial(pack: pack, progress: progress) }
                     if pack.has("linear"), let chapter = engine.currentChapter(progress) {
-                        ChapterHero(pack: pack, chapter: chapter)
+                        ChapterHero(pack: pack, chapter: chapter, part: engine.partLabel(progress))
                     }
                     if let first = recap.first { recapBlock(first, more: Array(recap.dropFirst())) }
                     let choices = engine.otherStarts(progress)

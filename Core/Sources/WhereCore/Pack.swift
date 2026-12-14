@@ -72,7 +72,23 @@ public struct Chapter: Codable, Hashable, Identifiable {
     public var openAreas: [String]
     /// What the game calls it when that isn't "Chapter N", like "Epilogue Part 1".
     public var label: String?
+    /// The parts of the chapter when he can roam, for chapters where a region only opens partway through
+    /// or shuts before the end. nil means its open areas can be reached the whole chapter.
+    public var roam: [RoamWindow]?
     public var id: Int { number }
+}
+
+/// A stretch of one chapter, from one main story part to another (both included), when he can roam some areas.
+public struct RoamWindow: Codable, Hashable {
+    public var from: String
+    public var until: String
+    /// The areas he can roam then. nil means all of the chapter's open areas.
+    public var areas: [String]?
+    public init(from: String, until: String, areas: [String]? = nil) {
+        self.from = from
+        self.until = until
+        self.areas = areas
+    }
 }
 
 public struct PackTheme: Codable, Hashable {

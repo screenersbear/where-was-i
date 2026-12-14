@@ -21,6 +21,7 @@ final class ConformanceTests: XCTestCase {
         var done: [String]?
         var counts: [String: Int]?
         var chapter: Int?
+        var step: String?
     }
     struct Expect: Decodable {
         var active: [String]?
@@ -29,6 +30,9 @@ final class ConformanceTests: XCTestCase {
         var nextUpFirst: String?
         var area: String?
         var readyIncludes: [String]?
+        var notReady: [String]?
+        /// Why a quest waits, in the Python mirror's words ("story:c4-1", "part:2").
+        var laterReasons: [String: String]?
         var laterIncludes: [String]?
         var previouslyOn: [String]?
         var chapter: Int?
@@ -52,6 +56,7 @@ final class ConformanceTests: XCTestCase {
                 progress.mode = "replay"
                 progress.counts = r.counts ?? [:]
                 progress.replayChapter = r.chapter
+                progress.replayStep = r.step
             }
             let e = c.expect
             let missed = engine.missed(progress)
@@ -74,6 +79,13 @@ final class ConformanceTests: XCTestCase {
                 }
                 if let want = e.laterIncludes {
                     XCTAssertTrue(Set(want).isSubset(of: Set(list.later.map(\.quest.id))), "\(c.name): later")
+                }
+                if let want = e.notReady {
+                    XCTAssertTrue(Set(want).isDisjoint(with: Set(list.ready.map(\.id))), "\(c.name): not ready")
+                }
+                for (id, want) in e.laterReasons ?? [:] {
+                    let got = list.later.first { $0.quest.id == id }.map { ConformanceTests.code($0.reason) }
+                    XCTAssertEqual(got, want, "\(c.name): why \(id) waits")
                 }
             }
         }
@@ -133,5 +145,20 @@ final class ConformanceTests: XCTestCase {
         XCTAssertTrue(Engine.inWindow("03:00", night))
         XCTAssertFalse(Engine.inWindow("12:00", night))
         XCTAssertTrue(Engine.inWindow(nil, night))
+    }
+
+    /// A lock reason in tools/spot_ref.py's words.
+    static func code(_ r: Engine.LockReason) -> String {
+        switch r {
+        case .after(let id): return "after:" + id
+        case .story(let id): return "story:" + id
+        case .fromDay(let n): return "day:\(n)"
+        case .fromChapter(let n): return "chapter:\(n)"
+        case .notOpenIn(let n): return "closed:\(n)"
+        case .onlyIn(let n): return "only:\(n)"
+        case .laterPart(let n): return "part:\(n)"
+        case .shutAfter(let n): return "shut:\(n)"
+        case .needs(let stat, let level): return "needs:\(stat):\(level)"
+        }
     }
 }

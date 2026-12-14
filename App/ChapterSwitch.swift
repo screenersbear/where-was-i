@@ -22,6 +22,7 @@ struct ChapterSwitch: View {
                 VStack(alignment: .leading, spacing: 16) {
                     summary(progress, now)
                     if let back = goingBack, !progress.isReplay { goBackCard(back, now: now) }
+                    if let now, !Engine(pack: pack).chapterSteps(now).isEmpty { partsCard(now, progress) }
                     Card {
                         Eyebrow(text: progress.isReplay ? "Which chapter have you loaded?" : "Which chapter are you in?")
                         if progress.isReplay {
@@ -64,15 +65,41 @@ struct ChapterSwitch: View {
     private func summary(_ progress: GameProgress, _ now: Int?) -> some View {
         let counts = Engine(pack: pack).timingCounts(progress, area: nil)
         let place = now.map { n in pack.chapterName(n) + (pack.chapter(n).map { ": \($0.title)" } ?? "") } ?? "After the credits"
+        let part = Engine(pack: pack).partLabel(progress)
         var parts = ["\(counts.open) open"]
         if counts.closing > 0 { parts.append("\(counts.closing) closing soon") }
         if counts.later > 0 { parts.append("\(counts.later) open later") }
         return Card {
             Eyebrow(text: progress.isReplay ? "Replaying" : "You're in")
             Text(place).font(style.title(22)).foregroundStyle(ink).fixedSize(horizontal: false, vertical: true)
+            if let part { Text(part).font(.callout.weight(.semibold)).foregroundStyle(ink) }
             Text("Side quests and extras: " + parts.joined(separator: " · "))
                 .font(.callout).foregroundStyle(dim).fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    /// The main story parts of the chapter he's in, the one he's on marked. Side quests open and close with
+    /// these parts, so setting it here is what makes "open now" right. On a first run, parts still ahead
+    /// show only their number; a replay shows every title, since he knows the story.
+    private func partsCard(_ n: Int, _ progress: GameProgress) -> some View {
+        let engine = Engine(pack: pack)
+        let parts = engine.chapterSteps(n)
+        let on = engine.storyStep(progress)
+        let onIndex = parts.firstIndex { $0.id == on?.id } ?? -1
+        return Card {
+            Eyebrow(text: "Which part of \(pack.chapterName(n)) are you on?")
+            Text("Side quests open as the main story moves on, so this keeps what's open right.")
+                .font(.footnote).foregroundStyle(dim).fixedSize(horizontal: false, vertical: true)
+            ForEach(Array(parts.enumerated()), id: \.element.id) { i, step in
+                let ahead = !progress.isReplay && i > onIndex
+                row(id: "part-row-\(i + 1)", label: "Part \(i + 1)", title: ahead ? nil : step.title, on: step.id == on?.id) {
+                    if step.id != on?.id { model.setPart(step.id, pack: pack) }
+                    dismiss()
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("chapter-parts")
     }
 
     /// Going back on a first run means replaying: his place is kept and he can switch back any time.

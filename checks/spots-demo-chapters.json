@@ -163,6 +163,124 @@
           "q-dunes-lost-goat"
         ]
       }
+    },
+    {
+      "name": "Replaying chapter 4 from its first part: the isle only, and the keeper waits on part 1",
+      "answers": {
+        "day": 1,
+        "chains": {}
+      },
+      "replay": {
+        "chapter": 4
+      },
+      "expect": {
+        "chapter": 4,
+        "area": "isle",
+        "laterIncludes": [
+          "q-isle-keeper"
+        ],
+        "notReady": [
+          "q-isle-keeper"
+        ],
+        "laterReasons": {
+          "q-isle-keeper": "story:c4-1"
+        }
+      }
+    },
+    {
+      "name": "Replaying chapter 4 from its first part: the harbor opens at part 2",
+      "answers": {
+        "day": 1,
+        "chains": {}
+      },
+      "replay": {
+        "chapter": 4
+      },
+      "expect": {
+        "area": "harbor",
+        "laterReasons": {
+          "q-harbor-nets": "part:2"
+        },
+        "missedFirstIn": {
+          "isle": "q-isle-keeper"
+        }
+      }
+    },
+    {
+      "name": "Replaying chapter 4, part 2: the keeper and the harbor are open",
+      "answers": {
+        "day": 1,
+        "chains": {}
+      },
+      "replay": {
+        "chapter": 4,
+        "step": "c4-2"
+      },
+      "expect": {
+        "area": "isle",
+        "readyIncludes": [
+          "q-isle-keeper"
+        ],
+        "missedFirstIn": {
+          "harbor": "q-harbor-nets"
+        }
+      }
+    },
+    {
+      "name": "First run on the isle, part 1: the keeper waits on the story",
+      "answers": {
+        "day": 1,
+        "chains": {
+          "ch1": {
+            "status": "done"
+          },
+          "ch2": {
+            "status": "done"
+          },
+          "ch3": {
+            "status": "done"
+          },
+          "ch4": {
+            "status": "started",
+            "pick": "c4-1"
+          }
+        }
+      },
+      "expect": {
+        "chapter": 4,
+        "area": "isle",
+        "laterReasons": {
+          "q-isle-keeper": "story:c4-1"
+        }
+      }
+    },
+    {
+      "name": "First run on the isle, part 2: the keeper and the harbor are open",
+      "answers": {
+        "day": 1,
+        "chains": {
+          "ch1": {
+            "status": "done"
+          },
+          "ch2": {
+            "status": "done"
+          },
+          "ch3": {
+            "status": "done"
+          },
+          "ch4": {
+            "status": "started",
+            "pick": "c4-2"
+          }
+        }
+      },
+      "expect": {
+        "chapter": 4,
+        "area": "harbor",
+        "readyIncludes": [
+          "q-harbor-nets"
+        ]
+      }
     }
   ]
 }

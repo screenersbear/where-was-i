@@ -66,6 +66,10 @@ struct RDRHeader: View {
                     .frame(minHeight: 44)
                 }
                 .accessibilityAddTraits(.isHeader)
+                if let part = Engine(pack: pack).partLabel(progress) {
+                    Text(part.uppercased()).font(RD.cond(13, "DemiBold")).tracking(1.2).foregroundStyle(RD.dim)
+                        .accessibilityIdentifier("part-label")
+                }
             }
             LinearGradient(colors: [Color.white.opacity(0.85), Color.white.opacity(0.05)], startPoint: .leading, endPoint: .trailing)
                 .frame(height: 2)
@@ -182,6 +186,7 @@ struct RDRGroupHeader: View {
     let title: String
     let done: Int
     let total: Int
+    var folded: Bool? = nil
 
     var body: some View {
         VStack(spacing: 4) {
@@ -189,6 +194,7 @@ struct RDRGroupHeader: View {
                 Text(title.uppercased()).font(RD.cond(15, "Bold")).tracking(0.8).foregroundStyle(RD.white)
                 Spacer()
                 Text("\(done) of \(total)".uppercased()).font(RD.cond(14)).foregroundStyle(RD.dim)
+                FoldMark(folded: folded, ink: RD.dim)
             }
             Rectangle().fill(RD.rule).frame(height: 1)
         }

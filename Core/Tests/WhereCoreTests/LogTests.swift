@@ -102,4 +102,38 @@ final class LogTests: XCTestCase {
         XCTAssertTrue(groups.allSatisfy { $0.id.hasSuffix(area) })
         XCTAssertEqual(chapters.logLayout.regions, true)
     }
+
+    func testFinishedChapterFoldsAndTheOneHesInDoesNot() {
+        let e = Engine(pack: chapters)
+        let tab = chapters.logLayout.tabs.first { $0.show.contains("story") }!
+        let groups = e.log(tab, GameProgress(day: 1, done: ["c1-1", "c1-2"], active: ["c2-1"]))
+        XCTAssertEqual(groups.first { $0.id == "story-ch1" }?.finished, true, "every step of chapter 1 is done")
+        XCTAssertEqual(groups.first { $0.id == "story-ch2" }?.finished, false, "chapter 2 is under way")
+        let half = e.log(tab, GameProgress(day: 1, done: ["c1-1"], active: ["c1-2"]))
+        XCTAssertEqual(half.first { $0.id == "story-ch1" }?.finished, false)
+    }
+
+    func testReplayStoryTracksItsOwnPlace() {
+        let e = Engine(pack: chapters)
+        let tab = chapters.logLayout.tabs.first { $0.show.contains("story") }!
+        var p = GameProgress(day: 1, done: [], active: [])
+        p.startReplay(storySteps: Set(chapters.steps.map(\.id)))
+        p.replayChapter = 2
+        p.replayStep = "c2-2"
+        let groups = e.log(tab, p)
+        let state = { (id: String) in groups.flatMap(\.entries).first { $0.id == id }?.state }
+        XCTAssertEqual(state("c1-2"), .done)
+        XCTAssertEqual(state("c2-1"), .done)
+        XCTAssertEqual(state("c2-2"), .started, "the part he loaded is the one he's on")
+        XCTAssertEqual(state("c2-3"), .later, "a replay's later parts aren't done, whatever the first run did")
+        XCTAssertEqual(state("c4-2"), .later)
+        XCTAssertEqual(groups.first { $0.id == "story-ch2" }?.startsFolded, false, "his chapter starts open")
+        XCTAssertEqual(groups.first { $0.id == "story-ch1" }?.startsFolded, true)
+        XCTAssertEqual(groups.first { $0.id == "story-ch3" }?.startsFolded, true, "chapters ahead start folded")
+        XCTAssertEqual(e.partAfter("c2-3"), "c3-1", "the last part of a chapter leads into the next")
+        XCTAssertEqual(chapters.logNumber("c2-1"), 1, "a story card's number is its part, as Part 1 of 3 says")
+        XCTAssertEqual(chapters.logNumber("c2-3"), 3)
+        p.replayChapter = nil
+        XCTAssertTrue(e.log(tab, p).flatMap(\.entries).allSatisfy { $0.state == .done }, "after the credits it's all done")
+    }
 }

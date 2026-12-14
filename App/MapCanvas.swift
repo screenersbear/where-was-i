@@ -3,7 +3,8 @@ import UIKit
 
 /// The map itself: the picture filling its box, pannable and pinch-zoomable, with the marks on top.
 /// Marks keep their size at any zoom, so they stay easy to tap. The legend and the zoom buttons sit
-/// in a strip outside the map (above it in Red Dead, under it elsewhere), never over it.
+/// in a strip outside the map (above it in Red Dead, under it elsewhere). In Rebirth the map runs edge to
+/// edge under the screen's other parts, as in the game, and the strip floats on the map's top.
 /// Marks too close to tell apart at the current zoom are drawn as one mark with a count (MapCluster), set just
 /// beside small dots where they really are, so it covers neither them nor the picture under them:
 /// tapping it zooms in on them, and at the closest zoom it lists them under the map to pick one.
@@ -18,6 +19,10 @@ struct MapCanvas: View {
     /// A mark to bring to the middle when the map first shows, and how far to zoom in on it.
     let centerOn: String?
     let centerZoom: CGFloat
+    /// How much of the map's top and bottom the screen's other parts cover (Rebirth's band and panel).
+    var covered = EdgeInsets()
+    /// The legend and zoom buttons sit on top of the map, which has no frame round it.
+    var floating = false
     /// Marks still on top of each other at the closest zoom, to list under the map.
     let crowd: ([String]) -> Void
     let pick: (String) -> Void
@@ -30,6 +35,12 @@ struct MapCanvas: View {
     @State private var centered = false
     /// Whether any marks are drawn as a group at the current zoom, for the legend.
     @State private var crowded = false
+    /// The floating strip's height, which covers the map's top too.
+    @State private var stripHeight: CGFloat = 0
+    /// He has panned or zoomed: the map stays where he put it when the parts over it change size.
+    @State private var touched = false
+    /// The parts over the map have all been measured; after that it doesn't move when they change size.
+    @State private var framed = false
 
     private static let maxScale: CGFloat = 4
     /// Marks closer than this, in points, are drawn as one group.
@@ -42,22 +53,44 @@ struct MapCanvas: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            if style.lookKind == .rdr2 { strip }
-            GeometryReader { geo in
-                mapLayer(geo.size)
+        if floating {
+            GeometryReader { geo in mapLayer(geo.size) }
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("map-canvas")
+                .overlay(alignment: .top) {
+                    strip
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { stripHeight = $0 }
+                        .padding(.top, covered.top)
+                }
+                .onChange(of: [edge.top, edge.bottom]) { _, _ in
+                    guard !framed else { return }
+                    recenter(box)
+                    framed = box != .zero && covered.top > 0 && stripHeight > 0 && covered.bottom > 0
+                }
+        } else {
+            VStack(spacing: 0) {
+                if style.lookKind == .rdr2 { strip }
+                GeometryReader { geo in
+                    mapLayer(geo.size)
+                }
+                .overlay { MapFrame().allowsHitTesting(false) }
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("map-canvas")
+                if style.lookKind != .rdr2 { strip }
             }
-            .overlay { MapFrame().allowsHitTesting(false) }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("map-canvas")
-            if style.lookKind != .rdr2 { strip }
         }
+    }
+
+    /// How far down the map's top and up from its bottom other things sit over it.
+    private var edge: (top: CGFloat, bottom: CGFloat) {
+        floating ? (covered.top + stripHeight, covered.bottom) : (0, 0)
     }
 
     /// The legend and zoom buttons. The legend names every kind of mark showing, the group mark and the
     /// waypoint flag included.
     private var strip: some View {
-        MapStrip(marks: marks, crowded: crowded, waypoint: waypoint.map { w in marks.contains { $0.id == w } } ?? false) {
+        MapStrip(marks: marks, crowded: crowded, waypoint: waypoint.map { w in marks.contains { $0.id == w } } ?? false,
+                 floating: floating) {
             zoom(by: $0)
         }
     }
@@ -124,45 +157,6 @@ struct MapCanvas: View {
         .onChange(of: size) { _, new in box = new; centerOnce(new) }
     }
 
-    /// The marks' places in points across and down the picture as it's shown now.
-    private func screenPoints(_ marks: [MapMark], _ shown: CGSize) -> [(id: String, x: Double, y: Double)] {
-        let w = Double(shown.width), h = Double(shown.height)
-        return marks.map { mark -> (id: String, x: Double, y: Double) in (id: mark.id, x: mark.pin.x * w, y: mark.pin.y * h) }
-    }
-
-    /// Where every other mark, crowd dot and count badge sits on screen, for keeping the picked mark's name clear of them.
-    private func otherPoints(_ picked: String, lone: Set<String>, crowdIDs: Set<String>, badges: [CGPoint],
-                             _ origin: CGPoint, _ shown: CGSize) -> [CGPoint] {
-        var points: [CGPoint] = []
-        for mark in marks where (lone.contains(mark.id) || crowdIDs.contains(mark.id)) && mark.id != picked {
-            points.append(pinPoint(mark, origin, shown))
-        }
-        return points + badges
-    }
-
-    /// Where each crowd's count badge goes: beside its marks, on the side clear of the other marks and the
-    /// waypoint flag (MapBadgePlace), in the same order as crowds.
-    private func badgePoints(_ crowds: [MapCluster], lone: Set<String>, _ origin: CGPoint, _ shown: CGSize,
-                             _ size: CGSize) -> [CGPoint] {
-        let flag: CGPoint? = marks.first { $0.id == waypoint && lone.contains($0.id) }.map { mark -> CGPoint in
-            let p = pinPoint(mark, origin, shown)
-            return CGPoint(x: p.x + 26, y: p.y - 28)   // the flag drawn at the mark's top right (MapPinMark)
-        }
-        let loneAt = marks.filter { lone.contains($0.id) }.map { pinPoint($0, origin, shown) }
-        return crowds.map { group -> CGPoint in
-            let centre = CGPoint(x: origin.x + CGFloat(group.x), y: origin.y + CGFloat(group.y))
-            let members = marks.filter { group.ids.contains($0.id) }.map { pinPoint($0, origin, shown) }
-            let otherCrowds = crowds.filter { $0.key != group.key }.map { other -> CGPoint in
-                CGPoint(x: origin.x + CGFloat(other.x), y: origin.y + CGFloat(other.y))
-            }
-            return MapBadgePlace.point(for: centre, members: members, others: loneAt + otherCrowds, flag: flag, in: size)
-        }
-    }
-
-    private func pinPoint(_ mark: MapMark, _ origin: CGPoint, _ shown: CGSize) -> CGPoint {
-        CGPoint(x: origin.x + CGFloat(mark.pin.x) * shown.width, y: origin.y + CGFloat(mark.pin.y) * shown.height)
-    }
-
     private func pinButton(_ mark: MapMark) -> some View {
         let on = mark.id == selected
         return Button { pick(mark.id) } label: {
@@ -190,6 +184,7 @@ struct MapCanvas: View {
     /// Zooms in centred on the group, far enough that its marks come apart; at the closest zoom, lists them.
     private func tapCluster(_ group: MapCluster, _ shown: CGSize, _ size: CGSize) {
         Feedback.tap()
+        touched = true
         let now = clampScale(scale, size)
         guard now < Self.maxScale - 0.01, shown.width > 0, shown.height > 0 else { crowd(group.ids); return }
         let gap = CGFloat(MapCluster.smallestGap(screenPoints(marks.filter { group.ids.contains($0.id) }, shown)))
@@ -214,20 +209,26 @@ struct MapCanvas: View {
     private func clampScale(_ s: CGFloat, _ size: CGSize) -> CGFloat {
         let c = cover(size)
         guard c.width > 0, c.height > 0 else { return 1 }
-        let fit = min(size.width / c.width, size.height / c.height)
+        let open = max(size.height - edge.top - edge.bottom, 1)
+        let fit = min(size.width / c.width, open / c.height)
         return min(max(s, fit), Self.maxScale)
     }
 
-    /// Never drag the picture away from the edges of its box.
+    /// Never drag the picture away from the edges of its box. When parts of the screen cover the map's top or
+    /// bottom, the picture can go that much further, so a mark at its edge can come out from under them.
+    /// A picture shorter than the open part of the box stays in its middle.
     private func clampOffset(_ o: CGSize, _ s: CGFloat, _ size: CGSize) -> CGSize {
         let c = cover(size)
-        let mx = max(0, (c.width * s - size.width) / 2), my = max(0, (c.height * s - size.height) / 2)
-        return CGSize(width: min(max(o.width, -mx), mx), height: min(max(o.height, -my), my))
+        let mx = max(0, (c.width * s - size.width) / 2)
+        let spare = (c.height * s - size.height) / 2
+        let hi = edge.top + spare, lo = -edge.bottom - spare
+        let y = hi >= lo ? min(max(o.height, lo), hi) : (edge.top - edge.bottom) / 2
+        return CGSize(width: min(max(o.width, -mx), mx), height: y)
     }
 
     private func panGesture(_ size: CGSize) -> some Gesture {
         DragGesture(minimumDistance: 6)
-            .onChanged { drag = $0.translation }
+            .onChanged { drag = $0.translation; touched = true }
             .onEnded { v in
                 let s = clampScale(scale, size)
                 offset = clampOffset(CGSize(width: offset.width + v.translation.width,
@@ -238,7 +239,7 @@ struct MapCanvas: View {
 
     private func zoomGesture(_ size: CGSize) -> some Gesture {
         MagnifyGesture()
-            .onChanged { pinch = $0.magnification }
+            .onChanged { pinch = $0.magnification; touched = true }
             .onEnded { v in
                 scale = clampScale(scale * v.magnification, size)
                 pinch = 1
@@ -247,6 +248,7 @@ struct MapCanvas: View {
     }
 
     private func zoom(by factor: CGFloat) {
+        touched = true
         withAnimation(Motion.calm) {
             let ratio = clampScale(scale * factor, box) / max(scale, 0.01)
             scale = clampScale(scale * factor, box)
@@ -258,7 +260,17 @@ struct MapCanvas: View {
     private func centerOnce(_ size: CGSize) {
         guard !centered, size.width > 0, size.height > 0 else { return }
         centered = true
-        guard let id = centerOn, let mark = marks.first(where: { $0.id == id }) else { return }
+        recenter(size)
+    }
+
+    /// The focused mark to the middle of the open part of the map, or the picture's middle there. Again when
+    /// the parts over the map change size, until he moves the map himself.
+    private func recenter(_ size: CGSize) {
+        guard !touched, size.width > 0, size.height > 0 else { return }
+        guard let id = centerOn, let mark = marks.first(where: { $0.id == id }) else {
+            offset = clampOffset(CGSize(width: 0, height: (edge.top - edge.bottom) / 2), clampScale(scale, size), size)
+            return
+        }
         bringToMiddle(CGFloat(mark.pin.x), CGFloat(mark.pin.y), scale: clampScale(centerZoom, size), size)
     }
 
@@ -266,6 +278,7 @@ struct MapCanvas: View {
     private func bringToMiddle(_ x: CGFloat, _ y: CGFloat, scale s: CGFloat, _ size: CGSize) {
         let c = cover(size)
         scale = s
-        offset = clampOffset(CGSize(width: -(x - 0.5) * c.width * s, height: -(y - 0.5) * c.height * s), s, size)
+        offset = clampOffset(CGSize(width: -(x - 0.5) * c.width * s,
+                                    height: -(y - 0.5) * c.height * s + (edge.top - edge.bottom) / 2), s, size)
     }
 }

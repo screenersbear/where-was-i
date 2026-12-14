@@ -37,6 +37,8 @@ public struct GameProgress: Codable, Hashable {
     public var counts: [String: Int]?
     /// In a replay, the chapter he has loaded with Chapter Select. nil means after the credits.
     public var replayChapter: Int?
+    /// In a replay, the main story part he's on in the chapter he loaded. nil means its first part.
+    public var replayStep: String?
     /// His first-run place, kept while he replays so switching back puts him where he was.
     public var firstRun: FirstRunPlace?
     /// The difficulty he plays on, from the pack's own list. nil until he picks.
@@ -73,6 +75,7 @@ public struct GameProgress: Codable, Hashable {
         guard isReplay else { return }
         mode = nil
         replayChapter = nil
+        replayStep = nil
         if let place = firstRun {
             done = done.subtracting(storySteps).union(place.done)
             active = place.active.intersection(storySteps).union(active.subtracting(storySteps)).subtracting(done)

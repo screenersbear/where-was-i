@@ -68,9 +68,14 @@ public extension Pack {
     /// The map a quest or step is pinned on.
     func mapFor(_ id: String) -> RegionMap? { pin(for: id).flatMap { regionMap($0.map) } }
 
-    /// The number the log gives an entry: its place in the story, or among its region's quests of its kind.
+    /// The number the log gives an entry: its part in its chapter (its place in the story when the game has no
+    /// chapters), or among its region's quests of its kind.
     func logNumber(_ id: String) -> Int {
-        if let i = steps.sorted(by: { $0.order < $1.order }).firstIndex(where: { $0.id == id }) { return i + 1 }
+        if let step = step(id) {
+            // A chapter's main story counts its own parts, as "Part 2 of 3" does.
+            let line = steps.filter { $0.chapter == step.chapter }.sorted { $0.order < $1.order }
+            return (line.firstIndex { $0.id == id } ?? 0) + 1
+        }
         guard let q = quest(id) else { return 0 }
         // Counted among its region's quests on the same log tab, so two cards on one tab never share a number.
         let kinds = logLayout.tabs.first(where: { $0.show.contains(q.kind) })?.show ?? [q.kind]

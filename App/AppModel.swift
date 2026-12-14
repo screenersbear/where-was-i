@@ -123,8 +123,8 @@ final class AppModel: ObservableObject {
     func place(_ id: String, finished: Bool, pack: Pack) {
         let p = progress(pack.id)
         // In a replay the story stays finished: "I'm here" on a story step loads that step's chapter.
-        if p.isReplay, let chapter = pack.step(id)?.chapter {
-            setReplayChapter(chapter, pack: pack)
+        if p.isReplay, pack.step(id)?.chapter != nil {
+            setPart(id, pack: pack)
             return
         }
         let engine = Engine(pack: pack)
@@ -165,11 +165,48 @@ final class AppModel: ObservableObject {
         Feedback.success()
     }
 
+    /// "I'm on this part" of the main story, in a game with chapters. A replay keeps the story finished and loads
+    /// that part of its chapter. A first run moves his place to it, backwards too: the parts before it count as done,
+    /// the ones from it on as not yet. Side quests he ticked stay ticked.
+    func setPart(_ id: String, pack: Pack) {
+        guard let step = pack.step(id), step.chapter != nil else { return }
+        let p = progress(pack.id)
+        if p.isReplay {
+            update(pack.id) { q in
+                q.replayChapter = step.chapter
+                q.replayStep = id
+            }
+            Feedback.success()
+            return
+        }
+        let engine = Engine(pack: pack)
+        applySpot(engine.place(id, finished: false, into: p.answers ?? SpotAnswers(day: p.day)), time: p.time, pack: pack)
+        update(pack.id) { q in
+            q.done.formUnion(p.done.filter { pack.quest($0) != nil })
+            for s in pack.steps where s.chapter != nil {
+                if s.order < step.order { q.done.insert(s.id) } else { q.done.remove(s.id) }
+            }
+            q.active = q.active.filter { pack.step($0) == nil }
+            q.active.insert(id)
+        }
+        Feedback.success()
+    }
+
     /// First playthrough or replay. Switching keeps everything he has told the app.
     func setReplay(_ on: Bool, pack: Pack) {
         let story = Set(pack.steps.map(\.id))
         update(pack.id) { p in
-            if on { p.startReplay(storySteps: story) } else { p.endReplay(storySteps: story) }
+            if on {
+                // A new playthrough starts at the first chapter, not after the credits, so its story isn't all done.
+                let fresh = !p.isReplay
+                p.startReplay(storySteps: story)
+                if fresh, p.replayChapter == nil, let first = pack.chapters?.first?.number {
+                    p.replayChapter = first
+                    p.replayStep = nil
+                }
+            } else {
+                p.endReplay(storySteps: story)
+            }
         }
         Feedback.success()
     }
@@ -180,6 +217,7 @@ final class AppModel: ObservableObject {
         let story = Set(pack.steps.map(\.id))
         update(pack.id) { p in
             p.startReplay(storySteps: story)
+            if p.replayChapter != chapter { p.replayStep = nil }
             p.replayChapter = chapter
         }
         Feedback.success()
@@ -191,6 +229,7 @@ final class AppModel: ObservableObject {
         update(pack.id) { p in
             p.startReplay(storySteps: story)
             p.replayChapter = chapter
+            p.replayStep = nil
             p.done = story.union(done)
             p.counts = counts
         }
