@@ -41,6 +41,8 @@ public struct Pack: Codable, Identifiable, Hashable {
     public func quest(_ id: String) -> Quest? { quests.first { $0.id == id } }
     public func title(of id: String) -> String { step(id)?.title ?? quest(id)?.title ?? id }
     public func chapter(_ number: Int) -> Chapter? { chapters?.first { $0.number == number } }
+    /// "Chapter 3", or the game's own name for it, like "Epilogue Part 1".
+    public func chapterName(_ number: Int) -> String { chapter(number)?.label ?? "Chapter \(number)" }
 }
 
 public struct LogLayout: Codable, Hashable {
@@ -61,6 +63,8 @@ public struct Chapter: Codable, Hashable, Identifiable {
     public var title: String
     public var area: String
     public var openAreas: [String]
+    /// What the game calls it when that isn't "Chapter N", like "Epilogue Part 1".
+    public var label: String?
     public var id: Int { number }
 }
 
@@ -76,6 +80,8 @@ public struct PackTheme: Codable, Hashable {
     public var motif: String?
     /// The book's spine colour on the shelf; the ground colour when left out.
     public var spine: String?
+    /// Whose menus the log copies: "lr", "rebirth" or "rdr2". Left out, it keeps the plain guide-book look.
+    public var look: String?
 }
 
 /// For games with a countdown, like Lightning Returns' doomsday clock.
@@ -158,6 +164,8 @@ public struct Step: Codable, Hashable, Identifiable {
     public var recap: String?
     public var final: Bool
     public var differ: Bool
+    /// What closes for good once he starts this step, said before he starts it.
+    public var warning: String?
 }
 
 /// A side quest or a Canvas of Prayers request.
@@ -192,6 +200,9 @@ public struct Quest: Codable, Hashable, Identifiable {
     public var questSteps: [QuestStep]?
     /// How many guides agree on `hours` (when the quest giver is around); 1 means only one guide gives it.
     public var hoursSources: Int?
+    /// Why it can be missed, in plain words, and the last point it can be done.
+    public var missableReason: String?
+    public var until: String?
 
     public var isSideQuest: Bool { kind == "side" || kind == "canvas" }
 }

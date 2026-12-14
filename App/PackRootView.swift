@@ -20,7 +20,7 @@ struct PackRootView: View {
     }
 
     var body: some View {
-        let style = PackStyle(loaded.pack.theme)
+        let style = PackStyle(LookPreview.apply(loaded.pack.theme))
         NavigationStack(path: $path) {
             PackHomeView(loaded: loaded, path: $path)
                 .navigationDestination(for: Route.self) { route in
@@ -43,7 +43,7 @@ struct PackRootView: View {
         .tint(style.accent)
         .environment(\.packStyle, style)
         .environment(\.openRoute, OpenRouteAction { path.append($0) })
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(style.scheme)
         .onAppear {
             // A tab on the shelf's front book opens its part straight away.
             if let start = model.startRoute { path = [start]; model.startRoute = nil }
@@ -56,6 +56,7 @@ struct PackRootView: View {
         }
         .sheet(isPresented: $askDifficulty) {
             DifficultyAsk(loaded: loaded).environment(\.packStyle, style).environmentObject(model).presentationDetents([.medium])
+                .preferredColorScheme(style.scheme)
         }
     }
 }
@@ -92,7 +93,7 @@ struct PackPage: ViewModifier {
                         .allowsHitTesting(false).accessibilityHidden(true)
                 }
             }
-            .background(style.ground.ignoresSafeArea())
+            .background { ZStack { style.ground; LookBackdrop() }.ignoresSafeArea().accessibilityHidden(true) }
             .toolbarBackground(style.ground, for: .navigationBar)
             .toolbarBackgroundVisibility(.visible, for: .navigationBar)
             .toolbar {

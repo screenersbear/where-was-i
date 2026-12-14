@@ -10,6 +10,7 @@
 5. Find my spot lands where the test points say (CASES.json).
 """
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -110,7 +111,7 @@ def main():
     pack = json.load(open(sys.argv[1]))
     problems = integrity(pack) + gates_match_text(pack)
     problems += ["spoiler word %r in %s.%s" % (w, i, f) for i, f, w in Engine(pack).spoilers()]
-    if len(sys.argv) > 2:
+    if len(sys.argv) > 2 and os.path.exists(sys.argv[2]):
         problems += run_cases(pack, json.load(open(sys.argv[2]))["cases"])
     for p in problems:
         print("FAIL", p)

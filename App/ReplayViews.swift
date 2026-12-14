@@ -29,7 +29,7 @@ struct ReplayHome: View {
             Card {
                 Eyebrow(text: "Replaying")
                 if let n = progress.replayChapter, let chapter = pack.chapter(n) {
-                    Text("Chapter \(n): \(chapter.title)").font(style.title(24)).foregroundStyle(style.ink)
+                    Text("\(pack.chapterName(n)): \(chapter.title)").font(style.title(24)).foregroundStyle(style.ink)
                 } else {
                     Text("After the credits").font(style.title(24)).foregroundStyle(style.ink)
                 }

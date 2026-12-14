@@ -100,7 +100,7 @@ extension Search {
                 if let hard = quest.hard { parts.append("On Hard: \(hard)") }
             }
             if has("miss", "missable", "missed", "lose", "close", "closes") {
-                parts.append(quest.missable ? "Yes, it can close for good, so do it soon." : "It doesn't close for good.")
+                parts.append(quest.missable ? (quest.missableReason.map { "Yes. \($0)" } ?? "Yes, it can close for good, so do it soon.") : "It doesn't close for good.")
             }
             if parts.isEmpty || has("how", "next", "steps", "step", "walkthrough") {
                 parts.append(quest.directions.isEmpty ? "The guide has no steps for this one." : quest.directions.joined(separator: " "))

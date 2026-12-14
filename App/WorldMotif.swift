@@ -155,7 +155,7 @@ struct ChapterHero: View {
             HStack(alignment: .lastTextBaseline, spacing: 14) {
                 Text("\(chapter)").font(style.title(72)).monospacedDigit().foregroundStyle(style.accent)
                 VStack(alignment: .leading, spacing: 2) {
-                    Eyebrow(text: "Chapter \(chapter) of \(chapters.count)", rule: false)
+                    Eyebrow(text: pack.chapter(chapter)?.label ?? "Chapter \(chapter) of \(chapters.count)", rule: false)
                     Text(pack.chapter(chapter)?.title ?? "").font(style.title(22)).foregroundStyle(style.ink)
                         .lineLimit(2).minimumScaleFactor(0.8)
                 }

@@ -26,7 +26,7 @@ struct FindSpotView: View {
                     chapterCard
                     if let chain = chain(for: chapter) {
                         Card {
-                            Eyebrow(text: "Chapter \(chapter) · \(chain.name)")
+                            Eyebrow(text: "\(pack.chapterName(chapter)) · \(chain.name)")
                             scenes(chain)
                         }
                     }

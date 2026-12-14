@@ -26,6 +26,7 @@ struct StepDetailView: View {
                         if !step.meet.isEmpty { FactRow(label: "You'll meet", value: step.meet.joined(separator: ", ")) }
                         if let boss = step.boss { FactRow(label: "Fight", value: boss) }
                     }
+                    if let warning = step.warning, !progress.done.contains(step.id) { PointOfNoReturn(text: warning) }
                     Directions(lines: step.directions)
                     PageAsk(loaded: loaded, id: step.id)
                     if step.differ { SourcesDiffer() }
@@ -64,7 +65,10 @@ struct QuestDetailView: View {
                     if let reason = engine.lockReason(q, progress) {
                         Label("Not yet: \(engine.describe(reason))", systemImage: "lock").foregroundStyle(style.accent2)
                     }
-                    if q.chapterOnly == true {
+                    if q.missable, let why = q.missableReason {
+                        Label("Missable. \(why)", systemImage: "exclamationmark.circle").foregroundStyle(style.accent2)
+                            .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("missable-reason")
+                    } else if q.chapterOnly == true {
                         Label("Tied to one chapter. Replay it with Chapter Select.", systemImage: "exclamationmark.circle")
                             .foregroundStyle(style.accent2)
                     } else if q.missable {

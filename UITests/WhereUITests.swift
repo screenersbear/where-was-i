@@ -50,6 +50,7 @@ final class WhereUITests: XCTestCase {
 
         app.buttons["done-next"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Night Crossing"].waitForExistence(timeout: 5), "done should move to the next step")
+        XCTAssertTrue(app.descendants(matching: .any)["point-of-no-return"].exists, "warned before a step that closes things")
         snap("05-done-whats-next")
 
         XCTAssertFalse(app.buttons["flag-button"].exists, "flags were taken out")

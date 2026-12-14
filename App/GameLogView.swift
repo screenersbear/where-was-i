@@ -68,7 +68,7 @@ struct GameLog: View {
             .environment(\.packStyle, style)
             .environmentObject(model)
             .presentationDetents([.medium, .large])
-            .preferredColorScheme(.dark)
+            .preferredColorScheme(style.scheme)
         }
     }
 
@@ -81,12 +81,7 @@ struct GameLog: View {
                 ForEach(options, id: \.0) { option in
                     let on = option.0 == selection
                     Button { Feedback.tap(); withAnimation(Motion.calm) { pick(option.0) } } label: {
-                        Text(small ? option.1 : option.1.uppercased())
-                            .font(small ? .callout.weight(.medium) : .system(size: 13, weight: .bold))
-                            .tracking(small ? 0 : 1.2)
-                            .padding(.horizontal, 14).frame(minHeight: 44)
-                            .foregroundStyle(on ? style.ground : style.ink)
-                            .background(on ? (small ? style.ink : style.accent) : style.panel, in: GuideShape())
+                        LookTabLabel(text: option.1, on: on, small: small)
                     }
                     .buttonStyle(PressStyle())
                     .accessibilityIdentifier("\(id)-\(option.0)")
@@ -144,11 +139,13 @@ struct GameLog: View {
         HStack(alignment: .top, spacing: 8) {
             Button { Feedback.tap(); openRoute(e.isStory ? .step(e.id) : .quest(e.id)) } label: {
                 HStack(alignment: .top, spacing: 12) {
-                    Rectangle().fill(rule(e)).frame(width: 3).frame(minHeight: 34)
+                    LookMarker(state: e.state, plainRule: rule(e))
                     details(e, progress: progress)
                     Spacer(minLength: 0)
                 }
                 .padding(.vertical, 10)
+                .padding(.leading, style.lookKind == .plain ? 0 : 8)
+                .background(LookRowBackground(state: e.state))
                 .contentShape(Rectangle())
             }
             .buttonStyle(PressStyle())
@@ -167,16 +164,17 @@ struct GameLog: View {
                 Color.clear.frame(width: 48, height: 44).accessibilityHidden(true)   // keeps rows lined up
             }
         }
-        .ruled(style.ink)
+        .padding(.vertical, style.lookKind == .plain ? 0 : 3)
+        .modifier(PlainRule(on: style.lookKind == .plain, color: style.ink))
     }
 
     private func details(_ e: LogEntry, progress: GameProgress) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(e.title).font(style.title(17))
+                Text(style.capsTitles ? e.title.uppercased() : e.title).font(style.rowTitle(17))
                     .foregroundStyle(e.state == .done || e.state == .later ? style.dim : style.ink)
                     .multilineTextAlignment(.leading)
-                tag(e)
+                LookTag(state: e.state, isStory: e.isStory)
             }
             if !e.whereText.isEmpty {
                 Text(e.whereText.uppercased()).font(.system(size: 10, weight: .semibold)).tracking(1)
@@ -207,19 +205,13 @@ struct GameLog: View {
         case .later, .done: return style.dim.opacity(0.4)
         }
     }
+}
 
-    @ViewBuilder
-    private func tag(_ e: LogEntry) -> some View {
-        switch e.state {
-        case .started:
-            Text(e.isStory ? "ON IT" : "STARTED").font(.system(size: 9, weight: .bold)).tracking(1.2)
-                .foregroundStyle(style.ground).padding(.horizontal, 5).padding(.vertical, 2)
-                .background(style.accent, in: GuideShape(radius: 2))
-        case .done:
-            Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(style.accent)
-                .accessibilityLabel("Done")
-        case .open, .later:
-            EmptyView()
-        }
+/// The thin printed rule under each entry, for packs with the plain guide-book look.
+struct PlainRule: ViewModifier {
+    let on: Bool
+    let color: Color
+    func body(content: Content) -> some View {
+        if on { content.ruled(color) } else { content }
     }
 }

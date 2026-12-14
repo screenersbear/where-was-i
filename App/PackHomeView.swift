@@ -103,6 +103,7 @@ struct PackHomeView: View {
                 .foregroundStyle(style.dim)
             if let hours = step.hours { HoursLine(hours: hours, time: progress.time) }
             if let first = step.directions.first { Text(first).foregroundStyle(style.ink) }
+            if let warning = step.warning { PointOfNoReturn(text: warning) }
             VStack(spacing: 12) {
                 PackButton(title: "Done, what's next", icon: "checkmark", filled: true) {
                     model.markDone(step.id, pack: loaded.pack)

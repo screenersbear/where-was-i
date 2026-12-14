@@ -46,6 +46,9 @@ struct PackStyle {
     var accentDepth: Color
     var display: String
     var motif: String?
+    var look: String?
+    /// Light games (Rebirth's frosted menus) get light system controls; the rest stay dark.
+    var scheme: ColorScheme
 
     init(_ theme: PackTheme) {
         ground = Color(hex: theme.ground)
@@ -59,12 +62,16 @@ struct PackStyle {
         accentDepth = Color(hex: theme.accent, darker: 0.45)
         display = theme.display
         motif = theme.motif
+        look = theme.look
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        UIColor(ground).getRed(&r, green: &g, blue: &b, alpha: &a)
+        scheme = (0.2126 * r + 0.7152 * g + 0.0722 * b) > 0.5 ? .light : .dark
     }
 
     init() {
         ground = .paper; panel = .white; ink = .ink; dim = .ink.opacity(0.6)
         accent = .ink; accent2 = .ink; spine = .ink; depth = Color(hex: "#E1E1DC"); accentDepth = .ink
-        display = "Georgia"; motif = nil
+        display = "Georgia"; motif = nil; look = nil; scheme = .light
     }
 
     func title(_ size: CGFloat) -> Font { .custom(display, size: size, relativeTo: .title) }

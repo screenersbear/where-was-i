@@ -163,8 +163,8 @@ public struct Engine {
         switch reason {
         case .after(let id): return "After \(pack.title(of: id))"
         case .fromDay(let day): return "From Day \(day)"
-        case .fromChapter(let chapter): return "From Chapter \(chapter)"
-        case .notOpenIn(let chapter): return "Not reachable in Chapter \(chapter)"
+        case .fromChapter(let chapter): return "From " + pack.chapterName(chapter)
+        case .notOpenIn(let chapter): return "Not reachable in " + pack.chapterName(chapter)
         case .onlyIn(let chapter): return "Only in Chapter \(chapter). Replay it with Chapter Select."
         case .needs(let stat, let level):
             let label = pack.stats.first { $0.id == stat }?.label ?? stat

@@ -63,3 +63,24 @@ struct OneGuide: View {
         Text("Only one guide gives this time").font(.caption).foregroundStyle(style.dim)
     }
 }
+
+/// Said before a story step that closes things for good: what to finish first.
+struct PointOfNoReturn: View {
+    @Environment(\.packStyle) private var style
+    let text: String
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(style.accent2)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Before you start this").font(.caption.weight(.bold)).tracking(1).foregroundStyle(style.accent2)
+                Text(text).foregroundStyle(style.ink).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(GuideShape().stroke(style.accent2.opacity(0.6), lineWidth: 1))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("point-of-no-return")
+    }
+}
