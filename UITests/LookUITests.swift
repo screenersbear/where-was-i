@@ -77,4 +77,19 @@ final class LookUITests: XCTestCase {
 
     func testRebirthLook() throws { chapterLook("rebirth", number: 37) }
     func testRedDeadLook() throws { chapterLook("rdr2", number: 40) }
+
+    /// A boss page dressed in Lightning Returns' and Red Dead's looks, so full pages match the menus.
+    func testBossPageInEachLook() throws {
+        for (look, shot) in [("lr", "46-look-lr-boss"), ("rdr2", "47-look-rdr2-boss")] {
+            app.terminate()
+            app.launchArguments = ["-uiTest", "-seedDemoProgress", "-demoLook", look]
+            app.launch()
+            XCTAssertTrue(app.staticTexts["pack-title"].waitForExistence(timeout: 10))
+            app.buttons["bosses-and-builds"].tap()
+            XCTAssertTrue(app.buttons["guide-g-reed-snapper"].waitForExistence(timeout: 5))
+            app.buttons["guide-g-reed-snapper"].tap()
+            XCTAssertTrue(app.staticTexts["guide-title"].waitForExistence(timeout: 5))
+            snap(shot)
+        }
+    }
 }
