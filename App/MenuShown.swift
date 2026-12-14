@@ -122,26 +122,44 @@ struct PointedBar: Shape {
     }
 }
 
-/// The chapter chip or title, which opens the chapter switch once there is one. Without it, plain.
+/// The chapter chip or title at the top. A tap opens the chapter he's in, its story parts with his own picked;
+/// the small button beside it opens the chapter switch, to change chapter or part. Without either, plain.
 struct ChapterTap<Label: View>: View {
-    let action: (() -> Void)?
+    /// Opens his chapter's story.
+    let open: (() -> Void)?
+    /// Opens the chapter switch.
+    let change: (() -> Void)?
     @ViewBuilder var label: Label
 
     var body: some View {
-        if let action {
-            Button { Feedback.tap(); action() } label: {
-                HStack(spacing: 6) {
-                    label
-                    Image(systemName: "chevron.down").font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(.white.opacity(0.85)).accessibilityHidden(true)
+        HStack(spacing: 4) {
+            if let open {
+                Button { Feedback.tap(); open() } label: {
+                    HStack(spacing: 6) {
+                        label
+                        Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(.white.opacity(0.85)).accessibilityHidden(true)
+                    }
+                    .contentShape(Rectangle())
                 }
-                .contentShape(Rectangle())
-            }
                 .buttonStyle(PressStyle())
-                .accessibilityHint("Change the chapter")
+                .accessibilityHint("Opens this chapter's story")
+                .accessibilityIdentifier("open-chapter")
+            } else {
+                label
+            }
+            if let change {
+                Button { Feedback.tap(); change() } label: {
+                    Image(systemName: "arrow.left.arrow.right").font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(.white.opacity(0.85))
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(PressStyle())
+                .accessibilityLabel("Change chapter")
+                .accessibilityHint("Change the chapter or part you're on")
                 .accessibilityIdentifier("open-chapter-switch")
-        } else {
-            label
+            }
         }
     }
 }

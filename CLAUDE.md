@@ -28,6 +28,7 @@ Cloud sessions are the backup for when the Mac is off.
 - The main story is tracked by chapter and part in every playthrough, and side quests open from that place.
 - The card showing his current chapter is the way in: a tap opens that chapter's main story parts in the
   log, with his part picked, and Done on its panel moves him to the next part.
+  The chapter name at the top of the menu does the same; changing chapter is the small button beside it.
 - The story log is one line a chapter: the chapter he's in starts open, finished chapters and ones ahead
   start folded, and any heading folds or opens with a tap. Games without chapters fold finished arcs.
 - A second tap on an open quest card closes it; a third opens it again.

@@ -38,6 +38,9 @@ struct TornEdge: Shape {
 struct RDRHeader: View {
     let loaded: LoadedPack
     let progress: GameProgress
+    /// Opens his chapter's story.
+    var onOpen: (() -> Void)? = nil
+    /// Opens the chapter switch.
     var onChapter: (() -> Void)? = nil
 
     var body: some View {
@@ -53,7 +56,7 @@ struct RDRHeader: View {
                 Spacer(minLength: 0)
             }
             if let chapter {
-                ChapterTap(action: onChapter) {
+                ChapterTap(open: onOpen, change: onChapter) {
                     HStack(alignment: .lastTextBaseline, spacing: 12) {
                         Text(pack.chapterName(chapter).uppercased()).font(RD.title(34)).foregroundStyle(.white)
                             .lineLimit(1).minimumScaleFactor(0.7)
