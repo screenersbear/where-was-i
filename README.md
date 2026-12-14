@@ -15,6 +15,19 @@ Replaying is for a game you've finished: tell it which chapter you loaded with C
 you've already done (side quests, plus counts for things like towers), and it lists only what you missed,
 by region, with which chapter to load. Spoilers are relaxed there, since you know the story.
 
+## Quest map
+
+Packs can carry region maps and pins (`Core/Sources/WhereCore/Maps.swift`). The map page shows a region's
+map with a mark for each pinned quest or story step, in the colour of its state in the log (done, started,
+open now, later); story steps further on stay off the map, as they stay out of the log. In pack.json:
+
+    "maps": [{"id": "town-1", "area": "town", "title": "Ember Town", "file": "maps/town.png", "w": 1000, "h": 1000}],
+    "pins": [{"map": "town-1", "id": "q-lost-cat", "x": 0.30, "y": 0.44, "sure": "place", "note": "Beside the well."}]
+
+`x` and `y` run 0 to 1 across and down the picture; `sure` is `place` for an exact spot or `area` for roughly
+there (drawn as a faint ring). `tools/check_pack.py` checks both. The demo maps are drawn by
+`tools/make_demo_maps.py`; real map pictures stay in the private packs repo.
+
 ## Put it on your iPhone
 
 1. Plug the iPhone into the Mac and unlock it.

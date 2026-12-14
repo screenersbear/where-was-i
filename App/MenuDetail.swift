@@ -105,6 +105,8 @@ struct MenuInfo {
 /// The picked entry's information panel, in the game's own panel.
 struct MenuDetail: View {
     @Environment(\.packStyle) private var style
+    @Environment(\.mapLinks) private var mapLinks
+    @Environment(\.openRoute) private var openRoute
     let info: MenuInfo
     let isNext: Bool
     let boss: GuidePage?
@@ -139,6 +141,10 @@ struct MenuDetail: View {
             if let boss {
                 MenuActionButton(title: "How to beat \(boss.title)", icon: "shield") { guide(boss.id) }
                     .accessibilityIdentifier("menu-boss")
+            }
+            if mapLinks.pinned.contains(e.id) {
+                MenuActionButton(title: "Show on map", icon: "map") { openRoute(.map(e.id)) }
+                    .accessibilityIdentifier("show-on-map")
             }
             HStack(spacing: 8) {
                 MenuActionButton(title: e.isStory ? "Where is that?" : "Full page", icon: "doc.text", action: open)

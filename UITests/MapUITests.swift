@@ -1,0 +1,88 @@
+import XCTest
+
+/// The quest map on the made-up demo book, in the plain look and each game's look: open it, pick a mark,
+/// and reach it from a quest with Show on map.
+final class MapUITests: XCTestCase {
+    var app: XCUIApplication!
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        app = XCUIApplication()
+    }
+
+    func snap(_ name: String) {
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    private func any(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
+
+    /// Opens the map from home, checks the marks follow the log, picks the reed flute and snaps it.
+    private func openMapAndPick(look: String?, shot: String) {
+        app.terminate()
+        app.launchArguments = ["-uiTest", "-seedDemoProgress"] + (look.map { ["-demoLook", $0] } ?? [])
+        app.launch()
+        XCTAssertTrue(app.staticTexts["pack-title"].waitForExistence(timeout: 10))
+        let open = app.buttons["open-map"]
+        XCTAssertTrue(open.waitForExistence(timeout: 5), "the menu has a Map item when the pack has maps")
+        open.tap()
+        XCTAssertTrue(any("quest-map").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["pin-river-2"].waitForExistence(timeout: 5), "opens on the region he's in")
+        XCTAssertFalse(app.buttons["pin-river-3"].exists, "a story step further on stays off the map")
+        let flute = app.buttons["pin-q-reed-flute"]
+        XCTAssertTrue(flute.exists)
+        flute.tap()
+        XCTAssertTrue(flute.isSelected, "the picked mark shows as picked")
+        XCTAssertTrue(any("map-panel").exists)
+        XCTAssertTrue(app.buttons["map-open-quest"].isEnabled)
+        XCTAssertTrue(app.buttons["map-ask"].isEnabled)
+        snap(shot)
+    }
+
+    func testMapPlain() throws {
+        openMapAndPick(look: nil, shot: "50-map-plain")
+        // Open quest, then back to the map with Show on map: it opens with that quest picked.
+        app.buttons["map-open-quest"].tap()
+        let show = app.buttons["show-on-map"]
+        XCTAssertTrue(show.waitForExistence(timeout: 5), "a pinned quest's page offers Show on map")
+        show.tap()
+        XCTAssertTrue(app.buttons["pin-q-reed-flute"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["pin-q-reed-flute"].isSelected)
+    }
+
+    func testMapLightningReturns() throws {
+        openMapAndPick(look: "lr", shot: "51-map-lr")
+        // From the quest menu's panel: Show on map picks that quest.
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.buttons["log-tab-side"].tap()
+        let flute = app.buttons["log-q-reed-flute"]
+        XCTAssertTrue(flute.waitForExistence(timeout: 5))
+        flute.tap()
+        let show = app.buttons["show-on-map"]
+        XCTAssertTrue(show.waitForExistence(timeout: 5), "the quest's panel offers Show on map")
+        show.tap()
+        XCTAssertTrue(app.buttons["pin-q-reed-flute"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["pin-q-reed-flute"].isSelected)
+        snap("54-map-show-on-map-lr")
+    }
+
+    func testMapRebirth() throws {
+        openMapAndPick(look: "rebirth", shot: "52-map-rebirth")
+        // The river map comes in two parts.
+        let part = app.buttons["map-part-river-2"]
+        XCTAssertTrue(part.exists)
+        part.tap()
+        XCTAssertTrue(part.isSelected)
+        XCTAssertTrue(app.buttons["pin-river-2"].waitForNonExistence(timeout: 5))
+    }
+
+    func testMapRedDead() throws {
+        openMapAndPick(look: "rdr2", shot: "53-map-rdr2")
+        let waypoint = app.buttons["map-waypoint"]
+        XCTAssertTrue(waypoint.exists)
+        waypoint.tap()
+        XCTAssertEqual(app.buttons["map-waypoint"].label, "Clear waypoint", "Set waypoint is a real button")
+    }
+}

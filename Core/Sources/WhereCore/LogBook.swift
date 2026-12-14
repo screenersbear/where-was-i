@@ -139,7 +139,7 @@ public extension Engine {
         return progress.day > to
     }
 
-    private func entry(_ step: Step, _ progress: GameProgress, state: LogState) -> LogEntry {
+    func entry(_ step: Step, _ progress: GameProgress, state: LogState) -> LogEntry {
         let area = pack.area(step.area)?.name ?? step.area
         return LogEntry(id: step.id, title: step.title, isStory: true, kind: "story", area: step.area, state: state,
                         whereText: [area, step.place].compactMap { $0 }.joined(separator: " · "),
@@ -147,7 +147,7 @@ public extension Engine {
                         needs: nil, missable: nil, hours: state == .done ? nil : step.hours)
     }
 
-    private func entry(_ quest: Quest, _ progress: GameProgress) -> LogEntry {
+    func entry(_ quest: Quest, _ progress: GameProgress) -> LogEntry {
         let area = pack.area(quest.area)?.name ?? quest.area
         let lock = lockReason(quest, progress)
         var reason = lock.map(describe)

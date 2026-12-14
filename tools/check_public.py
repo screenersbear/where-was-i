@@ -3,7 +3,7 @@
 
 Checks every file git tracks. Prints each problem and exits 1 if any.
 - Packs/ holds only the made-up demo packs (real packs live in the private where-was-i-packs repo).
-- No pictures, video or sound anywhere, except the app icon that tools/make_icon.py draws.
+- No pictures, video or sound anywhere, except the app icon and the demo maps that our own tools draw.
 - No game-world names or guide sites that would only come from copied guide text.
 - Nothing that looks like a key or token.
 """
@@ -18,7 +18,9 @@ GUIDE = re.compile(r"Luxerion|Yusnaan|Wildlands|Dead Dunes|Chocolina|Ruffian|gam
 SECRET = re.compile(r"gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY|"
                      r"AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|sk-[A-Za-z0-9]{20,}")
 TEXT_ALLOWED = {"README.md", "tools/check_public.py"}
-OUR_OWN_ART = {"App/Assets.xcassets/AppIcon.appiconset/Icon-1024.png"}  # drawn by tools/make_icon.py
+OUR_OWN_ART = {"App/Assets.xcassets/AppIcon.appiconset/Icon-1024.png",  # drawn by tools/make_icon.py
+               # the made-up demo book's region maps, drawn by tools/make_demo_maps.py
+               "Packs/demo/maps/town.png", "Packs/demo/maps/valley.png", "Packs/demo/maps/south.png"}
 
 files = subprocess.run(["git", "ls-files"], capture_output=True, text=True, check=True).stdout.split()
 problems = []

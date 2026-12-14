@@ -205,9 +205,9 @@ struct MenuBar: View {
                             .frame(width: 22, height: 22)
                             .background(Circle().fill(glyph))
                         Text(style.capsTitles ? item.label.uppercased() : item.label)
-                            .font(labelFont).foregroundStyle(labelInk).lineLimit(1)
+                            .font(labelFont).foregroundStyle(labelInk).lineLimit(1).minimumScaleFactor(0.8)
                     }
-                    .frame(minWidth: 56, maxWidth: style.lookKind == .rdr2 ? nil : .infinity, minHeight: 52)
+                    .frame(minWidth: items.count > 6 ? 46 : 56, maxWidth: style.lookKind == .rdr2 ? nil : .infinity, minHeight: 52)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(PressStyle())

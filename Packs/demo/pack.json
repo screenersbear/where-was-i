@@ -131,5 +131,27 @@
   {"id": "g-lantern", "kind": "gear", "title": "Lantern upgrades",
    "sections": [{"title": "Upgrade path", "lines": ["Tin lantern: from the general store.", "Brass lantern: bring 3 river reeds to the smith.", "Glass lantern: after the lanterns chain."]}],
    "keywords": ["lantern", "upgrade"], "sources": 1}
+ ],
+ "maps": [
+  {"id": "town-1", "area": "town", "title": "Ember Town", "file": "maps/town.png", "w": 1000, "h": 1000},
+  {"id": "river-1", "area": "river", "title": "Upper river", "file": "maps/valley.png", "w": 1600, "h": 1000},
+  {"id": "river-2", "area": "river", "title": "Lower river", "file": "maps/south.png", "w": 1200, "h": 1000},
+  {"id": "hills-1", "area": "hills", "title": "Lantern Hills", "file": "maps/valley.png", "w": 1600, "h": 1000}
+ ],
+ "pins": [
+  {"map": "town-1", "id": "town-0", "x": 0.28, "y": 0.62, "sure": "place", "note": "The inn by the west road."},
+  {"map": "town-1", "id": "lantern-a", "x": 0.44, "y": 0.44, "sure": "place", "note": "The blue lamp post at the square's corner."},
+  {"map": "town-1", "id": "lantern-b", "x": 0.66, "y": 0.28, "sure": "place", "note": "Top of the bell tower."},
+  {"map": "town-1", "id": "lantern-final", "x": 0.52, "y": 0.55, "sure": "area", "note": "Anywhere in the market square."},
+  {"map": "town-1", "id": "q-lost-cat", "x": 0.30, "y": 0.44, "sure": "place", "note": "Beside the well."},
+  {"map": "town-1", "id": "q-night-market", "x": 0.73, "y": 0.70, "sure": "area", "note": "Somewhere down the back alley."},
+  {"map": "river-1", "id": "river-1", "x": 0.35, "y": 0.18, "sure": "place", "note": "The end of the north dock."},
+  {"map": "river-1", "id": "q-reed-flute", "x": 0.27, "y": 0.12, "sure": "place", "note": "The ferryman waits on the west bank."},
+  {"map": "river-1", "id": "river-2", "x": 0.46, "y": 0.33, "sure": "area", "note": "Somewhere in the reed beds."},
+  {"map": "river-1", "id": "q-island-bell", "x": 0.37, "y": 0.475, "sure": "place", "note": "The bell in the middle of the island."},
+  {"map": "river-2", "id": "river-3", "x": 0.57, "y": 0.71, "sure": "place", "note": "The south landing."},
+  {"map": "hills-1", "id": "hills-1", "x": 0.72, "y": 0.35, "sure": "place", "note": "The windmill on the first hill."},
+  {"map": "hills-1", "id": "hills-2", "x": 0.86, "y": 0.66, "sure": "place", "note": "The old watchtower."},
+  {"map": "hills-1", "id": "q-kite", "x": 0.66, "y": 0.48, "sure": "area", "note": "The open slope below the windmill."}
  ]
 }
