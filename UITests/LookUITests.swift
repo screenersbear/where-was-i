@@ -223,6 +223,26 @@ final class LookUITests: XCTestCase {
         partThree.tap()
         XCTAssertTrue(opener.waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["part-label"].firstMatch.label, "Part 3 of 3")
+        // The chapter card opens the chapter's main story: its parts, his own picked, earlier chapters done
+        // and folded, later ones folded; Done on his part moves him on.
+        let card = app.buttons["chapter-card"]
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        card.tap()
+        let two = app.buttons["group-story-ch2"]
+        XCTAssertTrue(two.waitForExistence(timeout: 5))
+        XCTAssertEqual(two.value as? String, "Open", "the chapter he's replaying is open")
+        XCTAssertEqual(app.buttons["group-story-ch1"].value as? String, "Folded")
+        XCTAssertEqual(app.buttons["group-story-ch3"].value as? String, "Folded", "chapters ahead start folded")
+        XCTAssertTrue(app.buttons["log-c2-3"].isSelected, "the cursor is on the part he's on")
+        XCTAssertTrue(app.buttons["log-c2-2"].exists, "the chapter's other parts are listed to tap through")
+        let next = app.buttons["done-next"]
+        XCTAssertTrue(next.waitForExistence(timeout: 5), "his part's panel moves him on")
+        snap("59-replay-chapter-story")
+        next.tap()
+        XCTAssertTrue(app.buttons["group-story-ch3"].waitForExistence(timeout: 5))
+        let three = app.buttons["log-c3-1"]
+        XCTAssertTrue(three.waitForExistence(timeout: 5), "the next part is chapter 3's first")
+        XCTAssertTrue(three.isSelected)
         app.terminate()
     }
 

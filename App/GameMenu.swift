@@ -18,7 +18,7 @@ struct GameMenuHome: View {
     @State private var shut: String?
     /// Chapters and regions he folded or opened. Without an entry here a finished one is folded.
     @State private var folds: [String: Bool] = [:]
-    @State private var asking: LogEntry?
+    @State var asking: LogEntry?
     @State private var switching = false
     /// Whether the strip of extras under the header is open. nil until he taps it: open on a first visit,
     /// closed once he has progress.
@@ -37,7 +37,7 @@ struct GameMenuHome: View {
         pack.hasMaps ? { path.append(.map(nil)) } : nil
     }
     /// Show one entry on the quest map, from the hint bar and the panel. nil leaves the button out.
-    private func showOnMap(_ e: LogEntry) -> (() -> Void)? {
+    func showOnMap(_ e: LogEntry) -> (() -> Void)? {
         Engine(pack: pack).showsOnMap(e.id, model.progress(pack.id)) ? { path.append(.map(e.id)) } : nil
     }
     /// A small tag after an entry's title, in its row (short, on one line) and its panel (the whole sentence).
@@ -52,12 +52,13 @@ struct GameMenuHome: View {
         let engine = Engine(pack: pack)
         let shown = MenuShown(pack: pack, progress: progress, engine: engine, tab: tab, region: region, selected: selected)
         let strip = style.lookKind == .rebirth ? RebirthSlot.strip(pack: pack, progress: progress, engine: engine) : []
+        ScrollViewReader { scroller in
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 MenuHeader(loaded: loaded, progress: progress, onChapter: chapterSwitch)
                 extras(shown, progress, engine)
                 if progress.isReplay {
-                    ReplayHome(loaded: loaded, path: $path)
+                    ReplayHome(loaded: loaded, path: $path, onChapter: { showChapter(progress, engine, scroller) })
                 } else if progress.isEmpty {
                     MenuStart { path.append(.findSpot) }
                 } else {
@@ -75,6 +76,7 @@ struct GameMenuHome: View {
             .padding(.horizontal, 14)
             .padding(.top, 10)
             .padding(.bottom, 28)
+        }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             // Rebirth's one tab strip, pinned at the top: Story, Quests, Map, Intel (and Games), the same on every screen.
@@ -153,7 +155,7 @@ struct GameMenuHome: View {
             }
             ForEach(shown.groups) { group in
                 let headed = !shown.paged || shown.groups.count > 1
-                let folded = headed && (folds[group.id] ?? group.finished)
+                let folded = headed && (folds[group.id] ?? group.startsFolded)
                 VStack(alignment: .leading, spacing: style.lookKind == .lr ? 0 : 6) {
                     if headed {
                         Button {
@@ -166,6 +168,7 @@ struct GameMenuHome: View {
                         }
                         .buttonStyle(PressStyle())
                         .accessibilityIdentifier("group-\(group.id)")
+                        .id("group-\(group.id)")
                         .accessibilityValue(folded ? "Folded" : "Open")
                     }
                     if lrColumns && group.id == firstGroup { MenuColumns(story: current.show.contains("story")) }
@@ -211,11 +214,11 @@ struct GameMenuHome: View {
         .accessibilityValue(open ? "Open" : "")
         if open {
             MenuDetail(info: MenuInfo(e, pack: pack, progress: progress, engine: engine),
-                       isNext: shown.next == e.id,
+                       isNext: progress.isReplay && e.isStory ? e.state == .started : shown.next == e.id,
                        boss: bossPage(e, progress, engine),
                        guide: { id in path.append(.guide(id)) },
                        open: { path.append(e.isStory ? .step(e.id) : .quest(e.id)) },
-                       done: { model.markDone(e.id, pack: pack) },
+                       done: { finish(e, progress, engine) },
                        showOnMap: showOnMap(e),
                        timing: timingTag(e))
             .id(e.id)
@@ -235,50 +238,34 @@ struct GameMenuHome: View {
         return g
     }
 
-    // MARK: The hints along the bottom, about the entry the cursor is on
+    // MARK: His chapter
 
-    private func hints(_ shown: MenuShown) -> [MenuHint] {
-        var list: [MenuHint] = []
-        if style.lookKind == .lr, let tab = shown.tab {
-            // Lightning Returns keeps the tab's tally at the left; it opens all progress.
-            let name = MenuTab.short(tab.title)
-            list.append(MenuHint(id: "Side quests and progress", label: "\(name) \(shown.count.done) / \(shown.count.total)",
-                                 full: "\(name), \(shown.count.done) of \(shown.count.total) done. All progress",
-                                 glyph: "circle", lead: true, action: { path.append(.sideQuests) }))
+    /// The chapter card's tap: the Story tab with the chapter he's in open, the cursor on his part, scrolled to it.
+    private func showChapter(_ progress: GameProgress, _ engine: Engine, _ scroller: ScrollViewProxy) {
+        guard let story = pack.logLayout.tabs.first(where: { $0.show.contains("story") }),
+              let n = engine.currentChapter(progress) else { return }
+        let group = "story-ch\(n)"
+        Feedback.tap()
+        withAnimation(Motion.calm) {
+            tab = story.id
+            folds[group] = false
+            selected = engine.storyStep(progress)?.id
+            shut = nil
         }
-        if let e = shown.picked, e.state != .later {
-            list.append(MenuHint(id: "menu-ask", label: "Ask", full: "Ask about \(e.title)", glyph: "triangle",
-                                 action: { asking = e }))
-        } else {
-            list.append(MenuHint(id: "menu-ask", label: "Ask", full: "Ask a question", glyph: "triangle",
-                                 action: { path.append(.ask) }))
+        DispatchQueue.main.async {
+            withAnimation(Motion.calm) { scroller.scrollTo("group-\(group)", anchor: .top) }
         }
-        if let e = shown.picked, let map = showOnMap(e) {
-            list.append(MenuHint(id: "menu-map", label: "Show on map", full: "Show \(e.title) on the map",
-                                 glyph: style.lookKind == .rdr2 ? "square" : "circle", action: map))
-        }
-        if style.lookKind == .rdr2 {
-            list.append(MenuHint(id: "menu-back", label: "Back", full: "Back to the shelf", glyph: "circle",
-                                 action: { model.backToShelf() }))
-        }
-        return list
     }
 
-    private func askSheet(_ entry: LogEntry) -> some View {
-        NavigationStack {
-            ScrollView { PageAsk(loaded: loaded, id: entry.id).padding(20) }
-                .background(style.ground.ignoresSafeArea())
-                .navigationTitle(entry.title)
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { Feedback.tap(); asking = nil }.frame(minHeight: 44)
-                    }
-                }
+    /// Done on an entry's panel. In a replay a story part moves him on to the next part, as the chapter's
+    /// parts do; anything else is marked done.
+    private func finish(_ e: LogEntry, _ progress: GameProgress, _ engine: Engine) {
+        if progress.isReplay && e.isStory, let next = engine.partAfter(e.id) {
+            model.setPart(next, pack: pack)
+            selected = next
+            shut = nil
+        } else {
+            model.markDone(e.id, pack: pack)
         }
-        .environment(\.packStyle, style)
-        .environmentObject(model)
-        .presentationDetents([.medium, .large])
-        .preferredColorScheme(style.scheme)
     }
 }

@@ -38,6 +38,14 @@ public struct LogGroup: Identifiable, Hashable {
     /// Everything in it is done and nothing further on is hidden: a finished chapter or region, which the
     /// log folds away until he opens it.
     public var finished: Bool { !entries.isEmpty && hidden == 0 && entries.allSatisfy { $0.state == .done } }
+    /// In chapter games, the story chapter this group is (nil for anything else).
+    public var chapter: Int? = nil
+    /// Whether this is the chapter he's in now.
+    public var current = false
+
+    /// How the log first shows it: a finished group folded, and in chapter games every chapter but the one
+    /// he's in, so the story list is one line a chapter with his own chapter open.
+    public var startsFolded: Bool { finished || (chapter != nil && !current) }
 }
 
 public extension Pack {
@@ -107,20 +115,34 @@ public extension Engine {
             if stepsFor[key.id] == nil { keys.append(key) }
             stepsFor[key.id, default: []].append(step)
         }
+        // A replay tracks its own story: parts before the one he loaded are done, the rest still to play,
+        // whatever the first run finished. After the credits (no chapter loaded) the whole story is done.
+        let here = progress.isReplay ? storyStep(progress) : nil
+        let nowChapter = byChapter ? currentChapter(progress) : nil
         var groups: [LogGroup] = []
         for key in keys {
             let steps = stepsFor[key.id] ?? []
             var entries: [LogEntry] = []
             var hidden = 0
             for step in steps {
-                let state: LogState = progress.done.contains(step.id) ? .done
-                    : progress.active.contains(step.id) ? .started : open.contains(step.id) ? .open : .later
+                let state: LogState
+                if let here {
+                    state = step.order < here.order ? .done : step.id == here.id ? .started : .later
+                } else {
+                    state = progress.done.contains(step.id) ? .done
+                        : progress.active.contains(step.id) ? .started : open.contains(step.id) ? .open : .later
+                }
                 if state == .later && !showAll { hidden += 1; continue }
                 entries.append(entry(step, progress, state: state))
             }
             // A chapter or chain he hasn't reached stays out entirely, title and all.
             if entries.isEmpty { continue }
-            groups.append(LogGroup(id: "story-\(key.id)", title: key.title, entries: entries, hidden: hidden))
+            var group = LogGroup(id: "story-\(key.id)", title: key.title, entries: entries, hidden: hidden)
+            if byChapter, let n = steps.first?.chapter {
+                group.chapter = n
+                group.current = n == nowChapter
+            }
+            groups.append(group)
         }
         return groups
     }

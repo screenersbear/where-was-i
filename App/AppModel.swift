@@ -196,7 +196,17 @@ final class AppModel: ObservableObject {
     func setReplay(_ on: Bool, pack: Pack) {
         let story = Set(pack.steps.map(\.id))
         update(pack.id) { p in
-            if on { p.startReplay(storySteps: story) } else { p.endReplay(storySteps: story) }
+            if on {
+                // A new playthrough starts at the first chapter, not after the credits, so its story isn't all done.
+                let fresh = !p.isReplay
+                p.startReplay(storySteps: story)
+                if fresh, p.replayChapter == nil, let first = pack.chapters?.first?.number {
+                    p.replayChapter = first
+                    p.replayStep = nil
+                }
+            } else {
+                p.endReplay(storySteps: story)
+            }
         }
         Feedback.success()
     }

@@ -9,6 +9,12 @@ public extension Engine {
         pack.steps.filter { $0.chapter == chapter }.sorted { $0.order < $1.order }
     }
 
+    /// The main story part after this one, into the next chapter when this is a chapter's last (nil at the end).
+    func partAfter(_ id: String) -> String? {
+        guard let step = pack.step(id), step.chapter != nil else { return nil }
+        return pack.steps.filter { $0.chapter != nil && $0.order > step.order }.min { $0.order < $1.order }?.id
+    }
+
     /// The story part he's on. First run: the step he's on, else the first story step not done (nil once the
     /// story is finished). Replay: the part he set in the chapter he loaded, its first part when he hasn't
     /// said (nil after the credits). Games without chapters have no parts: nil.
