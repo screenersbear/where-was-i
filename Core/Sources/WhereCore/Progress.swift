@@ -41,6 +41,8 @@ public struct GameProgress: Codable, Hashable {
     public var firstRun: FirstRunPlace?
     /// The difficulty he plays on, from the pack's own list. nil until he picks.
     public var difficulty: String?
+    /// Quests he has opened in the log, so the rest can carry the game's NEW tag. nil until he opens one.
+    public var opened: Set<String>?
 
     public init(day: Int = 1, time: String? = nil, done: Set<String> = [], active: Set<String> = [],
                 stats: [String: String] = [:], answers: SpotAnswers? = nil, updatedAt: Date = Date()) {

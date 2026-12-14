@@ -95,6 +95,17 @@ final class AppModel: ObservableObject {
         save()
     }
 
+    /// He opened a quest in the log, so it loses its NEW tag. Leaves updatedAt alone: opening isn't progress.
+    func markOpened(_ id: String, packID: String) {
+        var p = progress(packID)
+        var seen = p.opened ?? []
+        guard !seen.contains(id) else { return }
+        seen.insert(id)
+        p.opened = seen
+        saved.games[packID] = p
+        save()
+    }
+
     /// Find my spot's answers become his progress.
     func applySpot(_ answers: SpotAnswers, time: String?, pack: Pack) {
         let spot = Engine(pack: pack).findSpot(answers)
