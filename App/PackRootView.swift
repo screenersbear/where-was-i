@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum Route: Hashable {
-    case findSpot, step(String), quest(String), sideQuests, ask, stats, replayCheck, missed
+    case findSpot, step(String), quest(String), sideQuests, ask, stats, replayCheck, missed, howItWorks
 }
 
 /// Inside one game: its own colours and a stack of pages.
@@ -9,6 +9,15 @@ struct PackRootView: View {
     @EnvironmentObject var model: AppModel
     let loaded: LoadedPack
     @State private var path: [Route] = []
+    @State private var askDifficulty = false
+
+    /// The first time he opens a game with difficulties, it asks which one he plays on.
+    /// Screen tests only see the question when they ask for it.
+    private var shouldAsk: Bool {
+        let args = ProcessInfo.processInfo.arguments
+        if args.contains("-uiTest") && !args.contains("-askDifficulty") { return false }
+        return loaded.pack.difficulties != nil && model.progress(loaded.pack.id).difficulty == nil
+    }
 
     var body: some View {
         let style = PackStyle(loaded.pack.theme)
@@ -25,6 +34,7 @@ struct PackRootView: View {
                         case .stats: StatsView(loaded: loaded)
                         case .replayCheck: ReplayCheckView(loaded: loaded, path: $path)
                         case .missed: MissedView(loaded: loaded)
+                        case .howItWorks: HowItWorksView(loaded: loaded)
                         }
                     }
                     .packPage(loaded: loaded, page: route.pageName(loaded.pack))
@@ -37,6 +47,15 @@ struct PackRootView: View {
         .onAppear {
             // A tab on the shelf's front book opens its part straight away.
             if let start = model.startRoute { path = [start]; model.startRoute = nil }
+            // Rebirth used to keep the difficulty as one of his stats; carry it over.
+            if let levels = loaded.pack.difficulties, model.progress(loaded.pack.id).difficulty == nil,
+               let old = model.progress(loaded.pack.id).stats["difficulty"], levels.contains(old) {
+                model.update(loaded.pack.id) { $0.difficulty = old }
+            }
+            if shouldAsk { askDifficulty = true }
+        }
+        .sheet(isPresented: $askDifficulty) {
+            DifficultyAsk(loaded: loaded).environment(\.packStyle, style).environmentObject(model).presentationDetents([.medium])
         }
     }
 }
@@ -51,6 +70,7 @@ extension Route {
         case .stats: return "Stats"
         case .replayCheck: return "What I've done"
         case .missed: return "What I missed"
+        case .howItWorks: return "How the game works"
         }
     }
 }

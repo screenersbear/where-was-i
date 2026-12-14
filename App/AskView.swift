@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Ask by typing or speaking. The answer comes from the pack and stays on screen until he asks again;
-/// Apple's on-device wording only shows under it when he taps. A quest name he typed can place him.
+/// Ask by typing or speaking. The guide finds the passages that fit (how the game works, quests, their steps,
+/// the story) and the phone's own model answers from them in a sentence or two, with the guide's words under it.
+/// A quest or story step shows its buttons only when that page is the answer. The answer stays until he asks again.
 struct AskView: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.packStyle) private var style
@@ -11,6 +12,9 @@ struct AskView: View {
     @State private var question = ""
     @State private var answer: String?
     @State private var top: Search.Hit?
+    @State private var notes: [Search.Hit] = []
+    @State private var worded: String?
+    @State private var wording = false
     @State private var asked = ""
     @State private var next: String?
     @FocusState private var typing: Bool
@@ -40,8 +44,18 @@ struct AskView: View {
                 PackButton(title: "Ask", icon: "magnifyingglass", filled: true, action: ask)
                 if let answer {
                     Card {
-                        AnswerBlock(text: answer, question: asked, notes: top.map { [$0] } ?? [], pack: loaded.pack)
-                        if let top, top.kind != .fact {
+                        if let worded {
+                            Text(worded).foregroundStyle(style.ink).fixedSize(horizontal: false, vertical: true)
+                                .textSelection(.enabled).accessibilityIdentifier("answer-worded")
+                            Eyebrow(text: "From the guide")
+                        } else if wording {
+                            Label("Putting it in a sentence...", systemImage: "text.bubble")
+                                .font(.footnote).foregroundStyle(style.dim)
+                        }
+                        Text(answer).foregroundStyle(worded == nil ? style.ink : style.dim)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .textSelection(.enabled).accessibilityIdentifier("answer")
+                        if let top {
                             PackButton(title: "I'm on this", icon: "location") { placeHere(top) }
                                 .accessibilityIdentifier("ask-place")
                             PackButton(title: "Open its page", icon: "book") { openHit(top) }
@@ -78,12 +92,21 @@ struct AskView: View {
         Feedback.tap()
         typing = false
         let pack = loaded.pack
-        let hits = Search.run(q, in: pack)
+        let found = Guide.answer(q, in: pack, difficulty: model.progress(pack.id).difficulty)
         asked = q
         next = nil
-        top = hits.first
-        answer = hits.first.map { Search.scriptedAnswer($0, in: pack) }
-            ?? "I couldn't find that in this guide. Try other words, or tell Claude it's missing."
+        worded = nil
+        top = found?.link
+        notes = found?.notes ?? []
+        answer = found?.text ?? "I couldn't find that in this guide. Try other words, or tell Claude it's missing."
+        // The phone's own model writes a short answer from the passages the guide found; the guide's words stay under it.
+        guard found != nil, OnDeviceAI.available else { return }
+        wording = true
+        Task {
+            let text = await OnDeviceAI.answer(question: q, notes: notes, pack: pack)
+            wording = false
+            if asked == q { worded = text }
+        }
     }
 
     /// A quest or story step he typed is where he is now: everything the guide puts before it counts as done.

@@ -6,6 +6,7 @@
  "cover": null, "coverPage": null,
  "clock": {"startDays": 3, "maxDays": 5, "extraDay": null, "dayStarts": "06:00"},
  "features": ["clock", "hours"],
+ "difficulties": ["Easy", "Normal", "Hard"],
  "startDone": ["town-0"],
  "stats": [
   {"id": "level", "label": "Level", "kind": "number", "help": "On the pause menu."},
@@ -88,11 +89,23 @@
   {"id": "q-kite", "kind": "side", "area": "hills", "title": "Kite Day", "giver": "The miller's son",
    "place": "Windmill", "hours": {"from": "08:00", "to": "16:00"}, "days": {"from": 1, "to": 3}, "requires": [],
    "needs": [], "requiresText": "Days 1 to 3 only.", "chain": null, "chainNote": null, "stars": 1, "fight": null,
-   "directions": ["Find the kite caught on the watchtower wall."], "reward": "A kite", "missable": true, "differ": false}
+   "directions": ["Find the kite caught on the watchtower wall."], "reward": "A kite and Strength +2", "missable": true, "differ": false}
  ],
  "facts": [
   {"id": "f-day", "topic": "days", "text": "A new day starts at 06:00 at the inn."},
-  {"id": "f-boat", "topic": "travel", "text": "Once the rowboat is mended you can row anywhere on the river."}
+  {"id": "f-boat", "topic": "travel", "text": "Once the rowboat is mended you can row anywhere on the river."},
+  {"id": "f-stronger", "topic": "getting-stronger", "title": "How do I get stronger?",
+   "text": "There's no experience in this game. Your Strength only goes up when you finish a quest, so every quest you finish makes you a little stronger.",
+   "keywords": ["stronger", "level", "stats", "strength", "power"]},
+  {"id": "f-more-time", "topic": "time", "title": "How do I get more time?",
+   "text": "The calendar starts with 3 days. Each story step you finish can add a day, up to 5.",
+   "keywords": ["time", "days", "clock", "extend", "calendar"]},
+  {"id": "f-potions", "topic": "money-and-shops", "title": "Where do I buy potions?",
+   "text": "The general store in Ember Town sells Potions from 08:00 to 20:00.",
+   "keywords": ["potion", "buy", "shop", "store", "heal"]},
+  {"id": "f-hard-potions", "topic": "difficulty", "title": "What changes on Hard?",
+   "text": "On Hard, Potions heal half as much and enemies hit twice as hard.",
+   "keywords": ["hard", "difficulty", "potion"], "difficulty": ["Hard"]}
  ],
  "spoilerWords": ["the mayor was", "in the end", "betrays"],
  "log": {"tabs": [{"id": "story", "title": "Main quests", "show": ["story"]}, {"id": "side", "title": "Side quests", "show": ["side"]}]}

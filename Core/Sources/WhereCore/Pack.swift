@@ -26,6 +26,10 @@ public struct Pack: Codable, Identifiable, Hashable {
     /// How the game's own log is laid out (tabs, and whether it goes region by region).
     /// Packs without one get a log built from what they hold.
     public var log: LogLayout?
+    /// The game's own difficulty choices, asked once when the pack is first opened. nil means the game has none.
+    public var difficulties: [String]?
+    /// Why the pack doesn't ask, when the game has no difficulty setting worth asking about.
+    public var difficultyNote: String?
 
     public static func load(from url: URL) throws -> Pack {
         try JSONDecoder().decode(Pack.self, from: Data(contentsOf: url))
@@ -205,4 +209,28 @@ public struct Fact: Codable, Hashable, Identifiable {
     public var id: String
     public var topic: String
     public var text: String
+    /// The plain question it answers, like "How do I get stronger?". Facts with one show in How the game works.
+    public var title: String?
+    /// Words a player might type for it.
+    public var keywords: [String]?
+    /// Only true on these difficulties. nil means every difficulty.
+    public var difficulty: [String]?
+    /// 1 when only one guide says it.
+    public var sources: Int?
+
+    public init(id: String, topic: String, text: String, title: String? = nil, keywords: [String]? = nil,
+                difficulty: [String]? = nil) {
+        self.id = id
+        self.topic = topic
+        self.text = text
+        self.title = title
+        self.keywords = keywords
+        self.difficulty = difficulty
+    }
+
+    /// Whether it holds for the difficulty he plays on (unknown counts as all).
+    public func applies(to level: String?) -> Bool {
+        guard let difficulty, let level else { return true }
+        return difficulty.contains(level)
+    }
 }

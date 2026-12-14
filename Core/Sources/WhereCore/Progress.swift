@@ -39,6 +39,8 @@ public struct GameProgress: Codable, Hashable {
     public var replayChapter: Int?
     /// His first-run place, kept while he replays so switching back puts him where he was.
     public var firstRun: FirstRunPlace?
+    /// The difficulty he plays on, from the pack's own list. nil until he picks.
+    public var difficulty: String?
 
     public init(day: Int = 1, time: String? = nil, done: Set<String> = [], active: Set<String> = [],
                 stats: [String: String] = [:], answers: SpotAnswers? = nil, updatedAt: Date = Date()) {

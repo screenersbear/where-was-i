@@ -18,9 +18,11 @@ enum OnDeviceAI {
         guard available else { return nil }
         let facts = notes.map { "- \($0.title): \($0.text)" }.joined(separator: "\n")
         let rules = """
-        You help a player find their way in \(pack.fullTitle). Answer in at most two short sentences, \
-        using only the notes. Say where to go and who they will meet. Never say what happens in the story \
-        or what anyone says. If the notes don't answer the question, say you don't know.
+        You help a player of \(pack.fullTitle). Answer the question directly in at most three short sentences, \
+        using only the notes, which come from the guide. When the notes explain how the game works, explain that \
+        and don't name a quest. When they say where something is, say where to go. Keep every time, number and \
+        name exactly as the notes write them. Never say what happens in the story or what anyone says. \
+        If the notes don't answer the question, say the guide doesn't cover it.
         """
         do {
             let session = LanguageModelSession(instructions: rules)

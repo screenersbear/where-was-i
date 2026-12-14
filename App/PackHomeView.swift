@@ -130,6 +130,10 @@ struct PackHomeView: View {
         }
         rows.append(("All progress", "Tick off what you've done, area by area", "Side quests and progress", .sideQuests))
         rows.append(("Ask a question", "By voice or typing", "Ask a question", .ask))
+        if loaded.pack.facts.contains(where: { $0.title != nil }) || loaded.pack.difficulties != nil {
+            let level = progress.difficulty.map { "Set for \($0)" } ?? "Getting stronger, time, shops, fights"
+            rows.append(("How the game works", level, "how-it-works", .howItWorks))
+        }
         rows.append(("My stats", "Kept for the next time", "My stats", .stats))
         return VStack(alignment: .leading, spacing: 0) {
             Eyebrow(text: "Contents").padding(.bottom, 4)

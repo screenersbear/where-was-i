@@ -57,6 +57,17 @@ def integrity(pack):
                 problems.append("%s step %d is in unknown area %s" % (rec["id"], n, st["area"]))
         if not rec.get("title"):
             problems.append("%s has no title" % rec["id"])
+    levels = pack.get("difficulties")
+    fact_ids = set()
+    for f in pack.get("facts", []):
+        if f["id"] in fact_ids:
+            problems.append("fact %s is listed twice" % f["id"])
+        fact_ids.add(f["id"])
+        if not f.get("text"):
+            problems.append("fact %s has no text" % f["id"])
+        for level in f.get("difficulty") or []:
+            if not levels or level not in levels:
+                problems.append("fact %s is for difficulty %s, which the pack doesn't offer" % (f["id"], level))
     for sid in pack.get("startDone", []):
         if sid not in known:
             problems.append("startDone names unknown %s" % sid)
