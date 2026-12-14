@@ -87,6 +87,34 @@ def integrity(pack):
     return problems
 
 
+def guides(pack):
+    """Boss, build and gear pages: each points at a real step, quest and area, has something to read, and
+    keeps clear of the pack's spoiler words."""
+    problems, seen = [], set()
+    steps = {s["id"] for s in pack["steps"]}
+    quests = {q["id"] for q in pack["quests"]}
+    areas = {a["id"] for a in pack.get("areas", [])}
+    words = [w.lower() for w in pack.get("spoilerWords") or []]
+    for g in pack.get("guides") or []:
+        gid = g.get("id")
+        if gid in seen:
+            problems.append("guide %s is listed twice" % gid)
+        seen.add(gid)
+        if g.get("kind") not in ("boss", "build", "gear"):
+            problems.append("guide %s has kind %r" % (gid, g.get("kind")))
+        for key, ids in (("step", steps), ("quest", quests), ("area", areas)):
+            if g.get(key) and g[key] not in ids:
+                problems.append("guide %s names unknown %s %s" % (gid, key, g[key]))
+        sections = g.get("sections") or []
+        if not g.get("title") or not sections or any(not s.get("lines") for s in sections):
+            problems.append("guide %s has an empty title or section" % gid)
+        text = " ".join([g.get("title", "")] + [s["title"] + " " + " ".join(s["lines"]) for s in sections]).lower()
+        for w in words:
+            if re.search(r"(?<!\w)" + re.escape(w) + r"(?!\w)", text):
+                problems.append("spoiler word %r in guide %s" % (w, gid))
+    return problems
+
+
 def gates_match_text(pack):
     """The guide wrote "After main quest 3-2" or "After ... 'Some Quest'": the pack must gate on it."""
     parts = {s["part"]: s["id"] for s in pack["steps"] if s.get("part")}
@@ -109,14 +137,15 @@ def gates_match_text(pack):
 
 def main():
     pack = json.load(open(sys.argv[1]))
-    problems = integrity(pack) + gates_match_text(pack)
+    problems = integrity(pack) + gates_match_text(pack) + guides(pack)
     problems += ["spoiler word %r in %s.%s" % (w, i, f) for i, f, w in Engine(pack).spoilers()]
     if len(sys.argv) > 2 and os.path.exists(sys.argv[2]):
         problems += run_cases(pack, json.load(open(sys.argv[2]))["cases"])
     for p in problems:
         print("FAIL", p)
     counts = (len(pack["steps"]), len(pack["quests"]), len(pack.get("facts", [])))
-    print("%s: %d steps, %d quests, %d facts, %d problems" % ((pack["title"],) + counts + (len(problems),)))
+    extra = ", %d boss, build and gear pages" % len(pack["guides"]) if pack.get("guides") else ""
+    print("%s: %d steps, %d quests, %d facts%s, %d problems" % ((pack["title"],) + counts + (extra, len(problems))))
     sys.exit(1 if problems else 0)
 
 

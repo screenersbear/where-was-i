@@ -103,6 +103,10 @@ struct GuidePageView: View {
                         .accessibilityIdentifier("guide-section-\(i + 1)")
                     }
                     if g.sources == 1 { OneGuide() }
+                    ForEach(pack.sameFight(as: g)) { other in
+                        PackButton(title: "Same fight: \(other.title)", icon: "arrow.right") { openRoute(.guide(other.id)) }
+                            .accessibilityIdentifier("same-fight-\(other.id)")
+                    }
                     if let step = g.step, pack.step(step) != nil {
                         PackButton(title: "Where is this fight?", icon: "map") { openRoute(.step(step)) }
                     } else if let quest = g.quest, pack.quest(quest) != nil {

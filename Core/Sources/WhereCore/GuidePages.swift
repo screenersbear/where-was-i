@@ -48,6 +48,11 @@ public extension Pack {
     /// The boss page for a story step, if the fight has one.
     func bossGuide(forStep id: String) -> GuidePage? { guides?.first { $0.kind == "boss" && $0.step == id } }
     func bossGuide(forQuest id: String) -> GuidePage? { guides?.first { $0.kind == "boss" && $0.quest == id } }
+    /// Other boss pages on the same story step, when one step holds back-to-back fights.
+    func sameFight(as page: GuidePage) -> [GuidePage] {
+        guard let step = page.step else { return [] }
+        return (guides ?? []).filter { $0.kind == "boss" && $0.step == step && $0.id != page.id }
+    }
 }
 
 public extension Engine {
@@ -63,7 +68,7 @@ public extension Engine {
             let reached = ordered.last { progress.done.contains($0.id) || progress.active.contains($0.id) }
             return (reached?.order ?? -1) >= s.order
         }
-        if let chapter = page.chapter, let now = currentChapter(progress) { return chapter <= now }
+        if let chapter = page.chapter { return chapter <= (currentChapter(progress) ?? 1) }
         return true
     }
 
