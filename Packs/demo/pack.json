@@ -609,6 +609,65 @@
    "reward": "A kite and Strength +2",
    "missable": true,
    "differ": false
+  },
+  {
+   "id": "cv-lamp-oil",
+   "kind": "canvas",
+   "area": "town",
+   "title": "Oil for the Lamps",
+   "giver": null,
+   "place": "Notice board",
+   "hours": null,
+   "days": null,
+   "requires": [
+    {
+     "id": "town-0",
+     "state": "done"
+    }
+   ],
+   "needs": [],
+   "requiresText": "After waking in Ember Town.",
+   "chain": null,
+   "chainNote": null,
+   "stars": 1,
+   "fight": null,
+   "directions": [
+    "Bring three jars of lamp oil to the notice board by the inn."
+   ],
+   "reward": "A lantern wick",
+   "missable": false,
+   "differ": false
+  },
+  {
+   "id": "cv-river-stones",
+   "kind": "canvas",
+   "area": "river",
+   "title": "Smooth River Stones",
+   "giver": null,
+   "place": "Notice board",
+   "hours": {
+    "from": "06:00",
+    "to": "18:00"
+   },
+   "days": null,
+   "requires": [
+    {
+     "id": "river-1",
+     "state": "done"
+    }
+   ],
+   "needs": [],
+   "requiresText": "After main quest 1-1, in daylight.",
+   "chain": null,
+   "chainNote": null,
+   "stars": 2,
+   "fight": null,
+   "directions": [
+    "Pick five smooth stones from the shallows and hand them in at the notice board."
+   ],
+   "reward": "A pebble charm",
+   "missable": false,
+   "differ": false
   }
  ],
  "facts": [
@@ -695,6 +754,13 @@
     "title": "Side quests",
     "show": [
      "side"
+    ]
+   },
+   {
+    "id": "canvas",
+    "title": "Canvas of Prayers",
+    "show": [
+     "canvas"
     ]
    }
   ]

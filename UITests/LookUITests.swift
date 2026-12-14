@@ -45,6 +45,53 @@ final class LookUITests: XCTestCase {
         app.terminate()
     }
 
+    /// Lightning Returns' top row, as on the board: the way back at the left, the Day plate, days left and the
+    /// ring clock at the right, the region's name over the column heads; then the Canvas of Prayers tab.
+    func testLightningReturnsHeaderAndCanvas() throws {
+        app.launchArguments = ["-uiTest", "-seedDemoProgress", "-demoLook", "lr"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["pack-title"].waitForExistence(timeout: 10))
+        XCTAssertTrue(any("doomsday-clock").waitForExistence(timeout: 5), "the Day plate and ring clock sit at the top right")
+        XCTAssertTrue(app.buttons["back-to-shelf"].exists, "the way back to the shelf stays at the top left")
+        app.buttons["log-tab-side"].tap()
+        XCTAssertTrue(app.buttons["log-q-reed-flute"].waitForExistence(timeout: 5))
+        snap("62-lr-header")
+        let canvas = app.buttons["log-tab-canvas"]
+        XCTAssertTrue(canvas.waitForExistence(timeout: 5), "a book with Canvas of Prayers quests has a Canvas tab")
+        canvas.tap()
+        XCTAssertTrue(app.buttons["log-tab-canvas"].isSelected)
+        XCTAssertTrue(app.buttons["log-cv-lamp-oil"].waitForExistence(timeout: 5), "the tab lists the Canvas quests")
+        snap("63-lr-canvas")
+        app.terminate()
+    }
+
+    /// Rebirth's one tab strip at the top: Story, Quests, Map, the same on every tab and on the map, where
+    /// another tab goes back to the log on that tab.
+    func testRebirthTabStrip() throws {
+        app.launchArguments = ["-uiTest", "-seedDemoProgress", "-demoLook", "rebirth"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["pack-title"].waitForExistence(timeout: 10))
+        let story = app.buttons["log-tab-story"]
+        XCTAssertTrue(story.waitForExistence(timeout: 5))
+        XCTAssertTrue(story.label.hasPrefix("Story"), story.label)
+        XCTAssertTrue(app.buttons["log-tab-side"].exists)
+        XCTAssertTrue(app.buttons["log-tab-map"].exists, "Map sits in the strip")
+        app.buttons["log-tab-side"].tap()
+        XCTAssertTrue(app.buttons["log-tab-side"].isSelected)
+        XCTAssertTrue(app.buttons["log-tab-story"].exists && app.buttons["log-tab-map"].exists, "the strip stays the same")
+        XCTAssertTrue(app.buttons["log-q-reed-flute"].waitForExistence(timeout: 5))
+        snap("64-rebirth-tabs")
+        app.buttons["log-tab-map"].tap()
+        XCTAssertTrue(any("quest-map").waitForExistence(timeout: 5))
+        let back = app.buttons["map-tab-story"]
+        XCTAssertTrue(back.waitForExistence(timeout: 5), "the map has the same strip")
+        XCTAssertTrue(app.buttons["map-tab-map"].isSelected)
+        back.tap()
+        XCTAssertTrue(app.buttons["log-tab-story"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["log-tab-story"].isSelected, "the map's strip goes back to the log on that tab")
+        app.terminate()
+    }
+
     /// The chapter demo book in Rebirth's or Red Dead's look: placed in chapter 2 with Find my spot, then
     /// the story list and a region's quests with the picked quest's panel open.
     private func chapterLook(_ look: String, number: Int, log: String) {

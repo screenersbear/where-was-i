@@ -8,22 +8,28 @@ struct PackHomeView: View {
     @Environment(\.packStyle) private var style
     let loaded: LoadedPack
     @Binding var path: [Route]
+    /// The quest menu's tab, kept by the book so Rebirth's map can switch it.
+    @Binding var logTab: String
     @State private var showAllRecap = false
 
     var body: some View {
         Group {
             // A pack dressed as its game gets the game's own quest menu; the rest keep the guide page.
-            if style.lookKind != .plain { GameMenuHome(loaded: loaded, path: $path) } else { guideHome }
+            if style.lookKind != .plain { GameMenuHome(loaded: loaded, path: $path, tab: $logTab) } else { guideHome }
         }
         .packPage(loaded: loaded, page: "Home")
+        // Lightning Returns draws its own top row (the way back at the left, the doomsday clock at the right).
+        .toolbar(style.lookKind == .lr ? Visibility.hidden : Visibility.automatic, for: .navigationBar)
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button { Feedback.tap(); model.backToShelf() } label: {
-                    Label("Shelf", systemImage: "books.vertical").labelStyle(.titleAndIcon)
-                        .font(.system(size: 15, weight: .regular))
-                        .frame(minHeight: 44)
+            if style.lookKind != .lr {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button { Feedback.tap(); model.backToShelf() } label: {
+                        Label("Shelf", systemImage: "books.vertical").labelStyle(.titleAndIcon)
+                            .font(.system(size: 15, weight: .regular))
+                            .frame(minHeight: 44)
+                    }
+                    .accessibilityIdentifier("back-to-shelf")
                 }
-                .accessibilityIdentifier("back-to-shelf")
             }
         }
     }

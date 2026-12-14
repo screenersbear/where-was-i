@@ -26,28 +26,25 @@ enum MapInk {
     }
 }
 
-/// One mark on the map, drawn in the game's own style. Selection makes it bigger, ringed and named.
+/// One mark on the map, drawn in the game's own style. Real maps are game pictures with place names printed
+/// on them, so an unpicked mark covers as little as it can: a place is a small solid mark with a thin edge,
+/// a rough area is only a thin dashed ring with a faint wash and a small number, so the map reads through it.
+/// The picked mark is drawn large, ringed and named. The button round it keeps a 44 point target either way.
 struct MapPinMark: View {
     @Environment(\.packStyle) private var style
     let mark: MapMark
     let selected: Bool
     let waypoint: Bool
+    /// Full size and without the area ring, as in the list under the map.
+    var full = false
 
     private var state: LogState { mark.entry.state }
+    private var small: Bool { !selected && !full }
 
     var body: some View {
-        icon
-            .scaleEffect(selected ? 1.3 : (mark.pin.isArea ? 0.85 : 1))
+        face
             .background {
                 if selected { halo.allowsHitTesting(false) }
-            }
-            .background {
-                if mark.pin.isArea {
-                    Circle().fill(MapInk.ring(style).opacity(0.14))
-                        .overlay(Circle().stroke(MapInk.ring(style).opacity(0.55), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
-                        .frame(width: 76, height: 76)
-                        .allowsHitTesting(false)
-                }
             }
             .overlay(alignment: .topTrailing) {
                 if waypoint {
@@ -58,6 +55,65 @@ struct MapPinMark: View {
             .frame(width: 44, height: 44)
             .animation(Motion.calm, value: selected)
     }
+
+    @ViewBuilder
+    private var face: some View {
+        if mark.pin.isArea && small {
+            areaRing
+        } else {
+            icon
+                .scaleEffect(selected ? 1.3 : (small ? 0.7 : 1))
+                .background {
+                    if mark.pin.isArea && selected {
+                        Circle().stroke(MapInk.ring(style).opacity(0.8), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                            .frame(width: 58, height: 58)
+                            .allowsHitTesting(false)
+                    }
+                }
+        }
+    }
+
+    /// A rough area: a thin dashed ring on a faint wash, with a small number or mark in its own colour.
+    /// A thin light (or dark) edge under the dashes keeps it readable on any part of a picture.
+    private var areaRing: some View {
+        let ink = areaInk
+        return ZStack {
+            Circle().fill(ink.opacity(0.14))
+            Circle().stroke(areaHalo.opacity(0.55), lineWidth: 3)
+            Circle().stroke(ink, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+            areaFace(ink)
+                .shadow(color: areaHalo, radius: 0.8)
+                .shadow(color: areaHalo, radius: 0.8)
+        }
+        .frame(width: 30, height: 30)
+    }
+
+    @ViewBuilder
+    private func areaFace(_ ink: Color) -> some View {
+        switch style.lookKind {
+        case .rebirth:
+            MapNumber(mark: mark, size: 10, ink: ink)
+        case .lr:
+            Rectangle().strokeBorder(ink, lineWidth: 1.2).frame(width: 8, height: 8).rotationEffect(.degrees(45))
+        case .rdr2:
+            Text(mark.entry.isStory ? String(mark.entry.title.prefix(1)).uppercased() : "?").font(RD.title(10)).foregroundStyle(ink)
+        case .plain:
+            Circle().fill(ink).frame(width: 6, height: 6)
+        }
+    }
+
+    /// The area ring's colour, by look and by where it stands in the log.
+    private var areaInk: Color {
+        switch style.lookKind {
+        case .lr: return state == .done || state == .later ? LR.dim : (mark.entry.isStory ? MapInk.gold : .white)
+        case .rebirth: return state == .done ? MapInk.rbDone : state == .later ? MapInk.rbLater : RB.blue
+        case .rdr2: return state == .done ? MapInk.rdDone : MapInk.rdBrown
+        case .plain: return state == .done ? style.accent2 : state == .later ? style.dim : style.accent
+        }
+    }
+
+    /// The edge under the area ring: dark under Lightning Returns' light lines, light under the others' dark ones.
+    private var areaHalo: Color { style.lookKind == .lr ? .black : .white }
 
     @ViewBuilder
     private var icon: some View {
@@ -155,14 +211,15 @@ struct MapPinMark: View {
 struct MapNumber: View {
     let mark: MapMark
     let size: CGFloat
+    var ink: Color = .white
 
     var body: some View {
         if mark.number == 0 {
             Image(systemName: mark.entry.isStory ? "book.fill" : RB.thumb(mark.entry.kind).icon)
-                .font(.system(size: size - 1, weight: .bold)).foregroundStyle(.white)
+                .font(.system(size: size - 1, weight: .bold)).foregroundStyle(ink)
                 .accessibilityHidden(true)
         } else {
-            Text("\(mark.number)").font(RB.font(size, "Bold")).foregroundStyle(.white)
+            Text("\(mark.number)").font(RB.font(size, "Bold")).foregroundStyle(ink)
         }
     }
 }

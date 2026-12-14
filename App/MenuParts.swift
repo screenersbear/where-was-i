@@ -23,14 +23,13 @@ struct MenuTabs: View {
     @Environment(\.packStyle) private var style
     let tabs: [MenuTab]
     let selection: String
-    /// The quest map, as Rebirth's Map tab. nil leaves it out.
-    var onMap: (() -> Void)? = nil
     let pick: (String) -> Void
 
     var body: some View {
         switch style.lookKind {
         case .lr: LRTabs(tabs: tabs, selection: selection, pick: pick)
-        case .rebirth: RebirthTabs(tabs: tabs, selection: selection, onMap: onMap, pick: pick)
+        // Rebirth's tabs are one strip pinned at the top of the page (RebirthTopTabs in RebirthStrip.swift).
+        case .rebirth: EmptyView()
         default: RDRTabs(tabs: tabs, selection: selection, pick: pick)
         }
     }

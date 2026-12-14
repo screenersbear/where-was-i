@@ -10,6 +10,8 @@ struct QuestMapView: View {
     let loaded: LoadedPack
     let focus: String?
     @Binding var path: [Route]
+    /// The quest menu's tab: Rebirth's tab strip here switches it and goes back to the log.
+    @Binding var logTab: String
 
     @State private var area = ""
     @State private var mapID = ""
@@ -34,6 +36,16 @@ struct QuestMapView: View {
         let regionMarks = parts.flatMap { engine.marks(on: $0.id, progress) }
         let crowdMarks = crowd.compactMap { id in marks.first { $0.id == id } }
         VStack(spacing: 0) {
+            if style.lookKind == .rebirth {
+                // The same strip as the log's, with Map lit; another tab goes back to the log on that tab.
+                RebirthTopTabs(slots: RebirthSlot.strip(pack: pack, progress: progress, engine: engine),
+                               selection: RebirthSlot.mapID, idPrefix: "map-tab") { slot in
+                    guard slot.id != RebirthSlot.mapID else { return }
+                    logTab = slot.id
+                    path.removeAll()
+                }
+                .padding(.horizontal, 10).padding(.vertical, 6)
+            }
             MapHeader(areas: areas, area: area, parts: parts, mapID: map?.id ?? "",
                       done: regionMarks.filter { $0.entry.state == .done }.count, total: regionMarks.count,
                       pickArea: { id in

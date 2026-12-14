@@ -9,7 +9,7 @@ struct MapClusterMark: View {
 
     var body: some View {
         ZStack {
-            disc.offset(x: 4, y: -4).opacity(0.6)
+            disc.offset(x: 3, y: -3).opacity(0.6)
             disc.overlay {
                 Text(count > 99 ? "99+" : "\(count)").font(font).foregroundStyle(ink)
                     .lineLimit(1).minimumScaleFactor(0.6).padding(4)
@@ -22,7 +22,7 @@ struct MapClusterMark: View {
     private var disc: some View {
         Circle().fill(fill)
             .overlay(Circle().strokeBorder(edge, lineWidth: 2))
-            .frame(width: 32, height: 32)
+            .frame(width: 28, height: 28)
     }
 
     private var fill: Color {
@@ -110,7 +110,7 @@ struct MapCrowdList: View {
     private func row(_ mark: MapMark) -> some View {
         Button { Feedback.tap(); pick(mark.id) } label: {
             HStack(spacing: 10) {
-                MapPinMark(mark: mark, selected: false, waypoint: false)
+                MapPinMark(mark: mark, selected: false, waypoint: false, full: true)
                 Text(mark.entry.title).font(rowFont).foregroundStyle(ink).lineLimit(2).multilineTextAlignment(.leading)
                 Spacer(minLength: 6)
                 Text(Self.word(mark.entry.state)).font(noteFont).foregroundStyle(dim).lineLimit(1)

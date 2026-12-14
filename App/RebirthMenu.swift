@@ -65,60 +65,6 @@ struct RebirthHeader: View {
     }
 }
 
-/// The black tab bar pointed at both ends; the tab you're on is white with a green glow under it.
-/// Rebirth's names are short ("Story", "Intel"), and the quest map sits third, as the game's Map tab does.
-struct RebirthTabs: View {
-    let tabs: [MenuTab]
-    let selection: String
-    var onMap: (() -> Void)? = nil
-    let pick: (String) -> Void
-
-    var body: some View {
-        HStack(spacing: 0) {
-            ForEach(Array(tabs.enumerated()), id: \.element.id) { i, t in
-                tab(t)
-                if i == min(1, tabs.count - 1), let onMap { mapTab(onMap) }
-            }
-        }
-        .padding(.horizontal, 14)
-        .background(PointedBar().fill(Color(hex: "#151515")))
-    }
-
-    private func tab(_ t: MenuTab) -> some View {
-        let on = t.id == selection
-        // Intel glows gold, as the game's Intel menu does; the rest glow green.
-        let glow = t.id == "world" || t.id == "intel" ? Color(hex: "#E2B44C") : Look.rebirthGlow
-        return Button { Feedback.tap(); pick(t.id) } label: {
-            Text(MenuTab.short(t.title, dropLead: true)).font(RB.font(15, on ? "Bold" : "Medium"))
-                .foregroundStyle(on ? .white : Color(hex: "#C9CBCD"))
-                .lineLimit(1).minimumScaleFactor(0.75)
-                .frame(maxWidth: .infinity, minHeight: 46)
-                .background {
-                    if on {
-                        Ellipse().fill(RadialGradient(colors: [glow.opacity(0.75), glow.opacity(0)], center: .center,
-                                                      startRadius: 0, endRadius: 34))
-                            .frame(width: 70, height: 26).offset(y: 16)
-                    }
-                }
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(PressStyle())
-        .accessibilityLabel("\(t.title), \(t.count.done) of \(t.count.total) done")
-        .accessibilityIdentifier("log-tab-\(t.id)")
-        .accessibilityAddTraits(on ? .isSelected : [])
-    }
-
-    private func mapTab(_ open: @escaping () -> Void) -> some View {
-        Button { Feedback.tap(); open() } label: {
-            Text("Map").font(RB.font(15, "Medium")).foregroundStyle(Color(hex: "#C9CBCD"))
-                .frame(maxWidth: .infinity, minHeight: 46).contentShape(Rectangle())
-        }
-        .buttonStyle(PressStyle())
-        .accessibilityLabel("Quest map")
-        .accessibilityIdentifier("log-tab-map")
-    }
-}
-
 /// The region band: a round map mark, the region's name on a blue band, then the region dots with arrows
 /// and how many of its quests are done.
 struct RebirthRegionBand: View {

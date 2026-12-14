@@ -28,6 +28,8 @@ struct KinkRail: Shape {
     }
 }
 
+/// The top of Lightning Returns' quest menu, as on the board: the way back to the shelf at the left, the
+/// book's name beside it, and the doomsday clock at the right (the Day plate, days left and the ring clock).
 struct LRHeader: View {
     @EnvironmentObject var model: AppModel
     let loaded: LoadedPack
@@ -35,14 +37,23 @@ struct LRHeader: View {
 
     var body: some View {
         let pack = loaded.pack
-        HStack(alignment: .center) {
+        HStack(alignment: .center, spacing: 6) {
+            Button { Feedback.tap(); model.backToShelf() } label: {
+                Image(systemName: "chevron.left").font(.system(size: 21, weight: .regular)).foregroundStyle(LR.row)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(PressStyle())
+            .padding(.leading, -10)
+            .accessibilityLabel("Back to the shelf")
+            .accessibilityIdentifier("back-to-shelf")
             VStack(alignment: .leading, spacing: 3) {
                 Text(pack.platform.uppercased()).font(LR.wide(9, .bold)).tracking(1.5).foregroundStyle(LR.dim)
-                Text(pack.title).font(.custom("AvenirNext-MediumItalic", size: 17)).foregroundStyle(.white)
+                Text(pack.title).font(.custom("AvenirNext-MediumItalic", size: 15)).foregroundStyle(.white)
                     .lineLimit(2).minimumScaleFactor(0.7)
                     .accessibilityIdentifier("pack-title")
             }
-            Spacer(minLength: 8)
+            Spacer(minLength: 6)
             if pack.has("clock"), !progress.isEmpty { hud(pack) }
         }
     }
@@ -66,21 +77,11 @@ struct LRHeader: View {
             HStack(spacing: 10) {
                 VStack(alignment: .trailing, spacing: 0) {
                     Text("Day \(progress.day)").font(.custom("AvenirNext-Medium", size: 28)).foregroundStyle(Color(hex: "#F2EEE6"))
+                        .lineLimit(1).fixedSize()
                     Text(String(format: "%02d Days Left", left)).font(.custom("AvenirNext-Medium", size: 13)).tracking(0.5)
-                        .foregroundStyle(Color(hex: "#D6C49A"))
+                        .foregroundStyle(Color(hex: "#D6C49A")).lineLimit(1).fixedSize()
                 }
-                ZStack {
-                    Circle().fill(Color(hex: "#0E141B"))
-                    Circle().strokeBorder(Color(hex: "#D4D0C3"), lineWidth: 2)
-                    Circle().trim(from: 0, to: dayFraction).stroke(LR.teal.opacity(0.8), style: StrokeStyle(lineWidth: 2))
-                        .rotationEffect(.degrees(-90)).padding(5)
-                    Capsule().fill(Color(hex: "#E0B85A")).frame(width: 2, height: 16).offset(y: -8)
-                        .rotationEffect(.degrees(Double(dayFraction) * 360))
-                    Text(progress.time ?? "SET").font(.custom("AvenirNext-DemiBold", size: 13)).monospacedDigit()
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 3).background(Color(hex: "#0E141B").opacity(0.8))
-                }
-                .frame(width: 60, height: 60)
+                LRClockRing(day: progress.day, maxDays: maxDays, time: progress.time)
             }
             .contentShape(Rectangle())
         }
@@ -88,14 +89,54 @@ struct LRHeader: View {
         .accessibilityIdentifier("doomsday-clock")
     }
 
-    private var dayFraction: CGFloat {
-        guard let t = progress.time, let h = Double(t.prefix(2)) else { return 0 }
-        let start = 6.0   // the in-game day turns over at 6:00
-        return CGFloat(((h - start + 24).truncatingRemainder(dividingBy: 24)) / 24)
-    }
-
     private func setDay(_ d: Int) { Feedback.tap(); model.update(loaded.pack.id) { $0.day = d } }
     private func setTime(_ t: String?) { Feedback.tap(); model.update(loaded.pack.id) { $0.time = t } }
+}
+
+/// The ring clock beside the Day plate. With the time he gave, the ring fills through the in-game day (which
+/// turns over at 6:00) with a gold hand and the time in the middle. Without one it doesn't make a time up:
+/// the ring fills by the days gone out of the clock's days, with a tick for each day and "9/13" in the middle.
+struct LRClockRing: View {
+    let day: Int
+    let maxDays: Int
+    let time: String?
+
+    var body: some View {
+        let days = max(maxDays, 1)
+        ZStack {
+            Circle().fill(Color(hex: "#0E141B"))
+            Circle().strokeBorder(Color(hex: "#D4D0C3"), lineWidth: 2)
+            if time == nil {
+                ForEach(0..<days, id: \.self) { i in
+                    Rectangle().fill(Color(hex: "#D4D0C3").opacity(0.7)).frame(width: 1, height: 4)
+                        .frame(maxHeight: .infinity, alignment: .top).padding(.top, 4)
+                        .rotationEffect(.degrees(Double(i) / Double(days) * 360))
+                }
+            }
+            Circle().trim(from: 0, to: fill).stroke(LR.teal.opacity(0.85), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                .rotationEffect(.degrees(-90)).padding(7)
+            if time != nil {
+                Capsule().fill(Color(hex: "#E0B85A")).frame(width: 2, height: 16)
+                    .offset(y: -8)
+                    .frame(width: 60, height: 60)
+                    .rotationEffect(.degrees(Double(fill) * 360))
+            }
+            Text(time ?? "\(day)/\(days)").font(.custom("AvenirNext-DemiBold", size: 13)).monospacedDigit()
+                .foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+                .padding(.horizontal, 3).background(Color(hex: "#0E141B").opacity(0.8))
+        }
+        .frame(width: 60, height: 60)
+        .accessibilityHidden(true)
+    }
+
+    /// How far round the ring is lit: through the day when the time is known, else through the clock's days.
+    private var fill: CGFloat {
+        if let t = time, let h = Double(t.prefix(2)) {
+            let start = 6.0   // the in-game day turns over at 6:00
+            return CGFloat(((h - start + 24).truncatingRemainder(dividingBy: 24)) / 24)
+        }
+        return CGFloat(min(max(Double(day) / Double(max(maxDays, 1)), 0), 1))
+    }
 }
 
 /// The HELP line, the menu's name at the right, then the tabs in thin wide italics, the one picked underlined.

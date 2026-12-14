@@ -10,7 +10,8 @@ struct GameMenuHome: View {
     @Environment(\.packStyle) private var style
     let loaded: LoadedPack
     @Binding var path: [Route]
-    @State private var tab = ""
+    /// The tab he's on, kept by the book (PackRootView) so Rebirth's tab strip on the map can switch it.
+    @Binding var tab: String
     @State private var region = ""
     @State private var selected: String?
     @State private var asking: LogEntry?
@@ -43,6 +44,7 @@ struct GameMenuHome: View {
         let progress = model.progress(pack.id)
         let engine = Engine(pack: pack)
         let shown = MenuShown(pack: pack, progress: progress, engine: engine, tab: tab, region: region, selected: selected)
+        let strip = style.lookKind == .rebirth ? RebirthSlot.strip(pack: pack, progress: progress, engine: engine) : []
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 MenuHeader(loaded: loaded, progress: progress, onChapter: chapterSwitch)
@@ -75,6 +77,20 @@ struct GameMenuHome: View {
             .padding(.top, 10)
             .padding(.bottom, 28)
         }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            // Rebirth's one tab strip, pinned at the top: Story, Quests, Map, Intel (and Games), the same on every screen.
+            if !strip.isEmpty {
+                RebirthTopTabs(slots: strip, selection: shown.tab?.id ?? "") { slot in
+                    if slot.id == RebirthSlot.mapID {
+                        openMap?()
+                    } else {
+                        withAnimation(Motion.calm) { tab = slot.id; selected = nil }
+                    }
+                }
+                .padding(.horizontal, 10).padding(.vertical, 6)
+                .background(style.ground)
+            }
+        }
         .safeAreaInset(edge: .bottom, spacing: 0) { MenuHints(hints: hints(shown)) }
         .onChange(of: progress.updatedAt) { region = "" }
         .sheet(item: $asking) { entry in askSheet(entry) }
@@ -96,16 +112,22 @@ struct GameMenuHome: View {
                 MenuTab(id: t.id, title: t.title, count: MenuShown.tally(engine.log(t, progress)))
             }
             let kind = MenuTab.short(current.title, dropLead: style.lookKind == .rebirth)
-            MenuTabs(tabs: tabs, selection: current.id, onMap: openMap, pick: { pick in
-                withAnimation(Motion.calm) { tab = pick; selected = nil }
-            })
+            // Rebirth's tabs are the strip pinned at the top of the page.
+            if style.lookKind != .rebirth {
+                MenuTabs(tabs: tabs, selection: current.id, pick: { pick in
+                    withAnimation(Motion.calm) { tab = pick; selected = nil }
+                })
+            }
             if shown.paged {
                 RegionPager(areas: shown.areas, picked: shown.region, kind: kind, count: shown.count, pick: { id in
                     withAnimation(Motion.calm) { region = id; selected = nil }
                 })
             }
             MenuSummary(loaded: loaded, progress: progress, count: shown.count)
-            MenuColumns(story: current.show.contains("story"))
+            // Lightning Returns puts the region's name over its column heads, as on the board.
+            let lrColumns = style.lookKind == .lr
+            if !lrColumns || shown.groups.isEmpty { MenuColumns(story: current.show.contains("story")) }
+            let firstGroup = shown.groups.first?.id
             if shown.groups.isEmpty {
                 Text("Nothing here yet.").foregroundStyle(style.dim).padding(.vertical, 12)
             }
@@ -115,6 +137,7 @@ struct GameMenuHome: View {
                         MenuGroupHeader(title: group.title, kind: kind, done: group.entries.filter { $0.state == .done }.count,
                                         total: group.entries.count + group.hidden)
                     }
+                    if lrColumns && group.id == firstGroup { MenuColumns(story: current.show.contains("story")) }
                     if progress.isReplay, let parts = TimingBucket.split(group.entries) {
                         // A replay splits the list by when each quest can be done.
                         ForEach(parts) { part in

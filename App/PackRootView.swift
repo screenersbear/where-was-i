@@ -12,6 +12,8 @@ struct PackRootView: View {
     let loaded: LoadedPack
     @State private var path: [Route] = []
     @State private var askDifficulty = false
+    /// The quest menu's tab, here so Rebirth's tab strip on the map can switch it.
+    @State private var logTab = ""
 
     /// The first time he opens a game with difficulties, it asks which one he plays on.
     /// Screen tests only see the question when they ask for it.
@@ -24,7 +26,7 @@ struct PackRootView: View {
     var body: some View {
         let style = PackStyle(LookPreview.apply(loaded.pack.theme))
         NavigationStack(path: $path) {
-            PackHomeView(loaded: loaded, path: $path)
+            PackHomeView(loaded: loaded, path: $path, logTab: $logTab)
                 .navigationDestination(for: Route.self) { route in
                     Group {
                         switch route {
@@ -39,7 +41,7 @@ struct PackRootView: View {
                         case .howItWorks: HowItWorksView(loaded: loaded)
                         case .guides: GuidesView(loaded: loaded)
                         case .guide(let id): GuidePageView(loaded: loaded, id: id)
-                        case .map(let id): QuestMapView(loaded: loaded, focus: id, path: $path)
+                        case .map(let id): QuestMapView(loaded: loaded, focus: id, path: $path, logTab: $logTab)
                         case .hints: HintsView(loaded: loaded)
                         }
                     }
