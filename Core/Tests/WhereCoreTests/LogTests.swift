@@ -131,6 +131,8 @@ final class LogTests: XCTestCase {
         XCTAssertEqual(groups.first { $0.id == "story-ch1" }?.startsFolded, true)
         XCTAssertEqual(groups.first { $0.id == "story-ch3" }?.startsFolded, true, "chapters ahead start folded")
         XCTAssertEqual(e.partAfter("c2-3"), "c3-1", "the last part of a chapter leads into the next")
+        XCTAssertEqual(chapters.logNumber("c2-1"), 1, "a story card's number is its part, as Part 1 of 3 says")
+        XCTAssertEqual(chapters.logNumber("c2-3"), 3)
         p.replayChapter = nil
         XCTAssertTrue(e.log(tab, p).flatMap(\.entries).allSatisfy { $0.state == .done }, "after the credits it's all done")
     }
