@@ -19,13 +19,22 @@ final class MapUITests: XCTestCase {
 
     private func any(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
 
+    /// Opens the folded strip under a game menu's header (the guide's pages, the playthrough switch,
+    /// Previously and the hints), if it's closed.
+    private func openExtras() {
+        let strip = app.buttons["menu-extras"]
+        if strip.waitForExistence(timeout: 3), (strip.value as? String) != "Open" { strip.tap() }
+    }
+
     /// Opens the map from home, checks the marks follow the log, picks the reed flute and snaps it.
     private func openMapAndPick(look: String?, shot: String) {
         app.terminate()
         app.launchArguments = ["-uiTest", "-seedDemoProgress"] + (look.map { ["-demoLook", $0] } ?? [])
         app.launch()
         XCTAssertTrue(app.staticTexts["pack-title"].waitForExistence(timeout: 10))
-        // Rebirth keeps its map as a tab beside Story and Quests, like the game; the others list it with the pages.
+        // Rebirth keeps its map as a tab beside Story and Quests, like the game; the others list it with the pages,
+        // which a game's look folds into the strip under its header.
+        if look == "lr" || look == "rdr2" { openExtras() }
         let open = app.buttons[look == "rebirth" ? "log-tab-map" : "open-map"]
         XCTAssertTrue(open.waitForExistence(timeout: 5), "the menu has a Map item when the pack has maps")
         open.tap()

@@ -3,6 +3,9 @@
 Run: python3 tools/make_demo_maps.py  (needs Pillow). Writes Packs/demo/maps/{town,valley,south}.png.
 The spots below are the same 0..1 positions the demo pack's pins use, so a pin sits on what it names.
 Place names sit well clear of the pins (about 60 px or more), so a pin and its tick never cover a name.
+Everything is drawn at S times the base sizes below (the pack's map w/h match), so the map stays sharp when
+zoomed in. Names are near-black with a light edge: after Lightning Returns' toning (grey, inverted, 60%)
+they still read at 4.5:1 or better. Nothing on the ground is drawn as a dot or square that could pass for a mark.
 """
 import math
 import os
@@ -14,6 +17,9 @@ OUT = os.path.join(os.path.dirname(__file__), "..", "Packs", "demo", "maps")
 LAND, LAND2 = (222, 226, 204), (208, 216, 188)
 WATER, WATER_EDGE = (150, 186, 203), (104, 146, 168)
 ROAD, INK = (170, 158, 136), (70, 66, 58)
+NAME = (28, 26, 22)        # place names: darker than the line work, for contrast in every look
+STONE = (176, 168, 150)
+S = 2.5                    # drawn this many times the base sizes
 ROOF, WOOD, HILL = (176, 120, 96), (139, 104, 70), (150, 132, 96)
 TREE = (126, 156, 110)
 
@@ -25,14 +31,39 @@ def font(size):
         return ImageFont.load_default()
 
 
-def label(d, xy, text, size=26):
-    x, y = xy
-    d.text((x, y), text, fill=INK, font=font(size), anchor="mm", stroke_width=3, stroke_fill=LAND)
+class Scaled:
+    """An ImageDraw that takes base coordinates and sizes and draws them S times larger."""
+
+    def __init__(self, draw):
+        self.d = draw
+
+    def _xy(self, xy):
+        return [v * S for v in xy] if not isinstance(xy[0], (tuple, list)) else [(x * S, y * S) for x, y in xy]
+
+    def line(self, xy, fill=None, width=1, joint=None):
+        self.d.line(self._xy(xy), fill=fill, width=max(1, round(width * S)), joint=joint)
+
+    def ellipse(self, xy, fill=None, outline=None, width=1):
+        self.d.ellipse(self._xy(xy), fill=fill, outline=outline, width=max(1, round(width * S)))
+
+    def rectangle(self, xy, fill=None, outline=None, width=1):
+        self.d.rectangle(self._xy(xy), fill=fill, outline=outline, width=max(1, round(width * S)))
+
+    def polygon(self, xy, fill=None, outline=None, width=1):
+        self.d.polygon(self._xy(xy), fill=fill, outline=outline, width=max(1, round(width * S)))
+
+    def text(self, xy, text, size):
+        self.d.text((xy[0] * S, xy[1] * S), text, fill=NAME, font=font(round(size * S)), anchor="mm",
+                    stroke_width=round(4 * S), stroke_fill=LAND)
+
+
+def label(d, xy, text, size=30):
+    d.text(xy, text, size)
 
 
 def ground(w, h, seed):
-    img = Image.new("RGB", (w, h), LAND)
-    d = ImageDraw.Draw(img)
+    img = Image.new("RGB", (round(w * S), round(h * S)), LAND)
+    d = Scaled(ImageDraw.Draw(img))
     rnd = random.Random(seed)
     for _ in range(140):   # soft patches of meadow
         x, y, r = rnd.uniform(0, w), rnd.uniform(0, h), rnd.uniform(20, 70)
@@ -74,8 +105,10 @@ def town():
     for x in (220, 500, 780):
         d.line((x, 60, x, 940), fill=ROAD, width=26)
     d.rectangle((400, 400, 600, 600), fill=(226, 214, 186), outline=INK, width=3)   # market square
-    d.ellipse((488, 488, 512, 512), fill=(120, 150, 190), outline=INK)            # fountain
-    d.rectangle((432, 432, 448, 448), fill=(80, 120, 200), outline=INK)            # blue lantern post
+    d.ellipse((462, 462, 538, 538), fill=STONE, outline=INK, width=2)              # fountain: a stone basin
+    d.ellipse((474, 474, 526, 526), fill=WATER, outline=WATER_EDGE, width=2)       # with water in it
+    d.line((440, 474, 440, 420), fill=INK, width=4)                                 # the blue lantern's post
+    d.polygon([(433, 420), (447, 420), (444, 408), (436, 408)], fill=(80, 120, 200), outline=INK)
     for x, y in [(300, 160), (360, 330), (640, 160), (860, 360), (140, 380), (330, 860), (620, 860), (880, 860)]:
         house(d, x, y)
     house(d, 280, 620, 40, (150, 96, 80))                                          # the inn
@@ -87,8 +120,8 @@ def town():
     label(d, (500, 380), "Market square")
     label(d, (280, 690), "Inn")
     label(d, (660, 200), "Bell tower")
-    label(d, (300, 500), "Well", 22)
-    label(d, (770, 800), "Back alley", 22)
+    label(d, (300, 500), "Well", 26)
+    label(d, (770, 800), "Back alley", 26)
     return img
 
 
@@ -118,7 +151,7 @@ def valley():
     trees(d, rnd, (40, 60, 380, 520), 40)
     label(d, (560, 255), "North dock")
     label(d, (740, 400), "Reed beds")
-    label(d, (590, 565), "Island", 22)
+    label(d, (590, 565), "Island", 26)
     label(d, (1152, 272), "Windmill")
     label(d, (1376, 735), "Watchtower")
     return img

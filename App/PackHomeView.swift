@@ -18,10 +18,11 @@ struct PackHomeView: View {
             if style.lookKind != .plain { GameMenuHome(loaded: loaded, path: $path, tab: $logTab) } else { guideHome }
         }
         .packPage(loaded: loaded, page: "Home")
-        // Lightning Returns draws its own top row (the way back at the left, the doomsday clock at the right).
-        .toolbar(style.lookKind == .lr ? Visibility.hidden : Visibility.automatic, for: .navigationBar)
+        // A game's menu draws its own top row with the way back in it (Lightning Returns' chevron beside the
+        // doomsday clock, Rebirth's and Red Dead's shelf button beside the title), so no tall bar above it.
+        .toolbar(style.lookKind != .plain ? Visibility.hidden : Visibility.automatic, for: .navigationBar)
         .toolbar {
-            if style.lookKind != .lr {
+            if style.lookKind == .plain {
                 ToolbarItem(placement: .topBarLeading) {
                     Button { Feedback.tap(); model.backToShelf() } label: {
                         Label("Shelf", systemImage: "books.vertical").labelStyle(.titleAndIcon)

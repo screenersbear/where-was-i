@@ -40,6 +40,8 @@ struct PackButton: View {
     let title: String
     var icon: String?
     var filled = false
+    /// Can't be used yet: drawn as an outline with a faint edge, its words still full strength so they read.
+    var dimmed = false
     let action: () -> Void
 
     var body: some View {
@@ -51,6 +53,8 @@ struct PackButton: View {
         }
     }
 
+    private var solid: Bool { filled && !dimmed }
+
     private var printed: some View {
         Button(action: { Feedback.tap(); action() }) {
             HStack(spacing: 10) {
@@ -61,12 +65,12 @@ struct PackButton: View {
             }
             .padding(.horizontal, 14)
             .frame(minHeight: 50)
-            .foregroundStyle(filled ? style.ground : style.ink)
+            .foregroundStyle(solid ? style.ground : style.ink)
             .contentShape(GuideShape())
         }
-        .buttonStyle(PrintedButtonStyle(fill: filled ? style.accent : style.ground,
-                                        depth: filled ? style.accentDepth : style.depth,
-                                        stroke: filled ? nil : style.accent.opacity(0.7)))
+        .buttonStyle(PrintedButtonStyle(fill: solid ? style.accent : style.ground,
+                                        depth: solid ? style.accentDepth : style.depth,
+                                        stroke: solid ? nil : style.accent.opacity(dimmed ? 0.3 : 0.7)))
         .accessibilityLabel(title)
     }
 }
@@ -103,17 +107,30 @@ struct Eyebrow: View {
     var rule = true
 
     var body: some View {
-        HStack(spacing: 10) {
-            Text(text.uppercased()).font(style.lookKind == .plain ? .system(size: 11, weight: .bold) : LookText.headFont(style))
-                .tracking(style.lookKind == .plain ? 1.6 : 1.1)
-                .foregroundStyle(style.lookKind == .plain ? style.accent : LookText.headInk(style))
-                .fixedSize(horizontal: false, vertical: true)
-            if rule {
-                Rectangle().fill((style.lookKind == .plain ? style.accent : LookText.headInk(style)).opacity(0.3))
-                    .frame(height: 1).frame(minWidth: 12)
+        // On one line with the rule beside it; when the words need two lines, the rule goes under them
+        // rather than sitting between the lines.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                label.lineLimit(1).fixedSize()
+                if rule { line.frame(minWidth: 12) }
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                label.fixedSize(horizontal: false, vertical: true)
+                if rule { line }
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    private var label: some View {
+        Text(text.uppercased()).font(style.lookKind == .plain ? .system(size: 11, weight: .bold) : LookText.headFont(style))
+            .tracking(style.lookKind == .plain ? 1.6 : 1.1)
+            .foregroundStyle(style.lookKind == .plain ? style.accent : LookText.headInk(style))
+    }
+
+    private var line: some View {
+        Rectangle().fill((style.lookKind == .plain ? style.accent : LookText.headInk(style)).opacity(0.3))
+            .frame(height: 1)
     }
 }
 

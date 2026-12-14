@@ -44,8 +44,14 @@ struct RDRHeader: View {
         let pack = loaded.pack
         let chapter = progress.isEmpty ? nil : Engine(pack: pack).currentChapter(progress)
         VStack(alignment: .leading, spacing: 4) {
-            Text("\(pack.title) · \(pack.platform)".uppercased()).font(RD.cond(12)).tracking(1.2).foregroundStyle(RD.dim)
-                .accessibilityIdentifier("pack-title")
+            // The way back to the shelf sits in the same row as the book's name, not in a bar of its own.
+            HStack(spacing: 10) {
+                ShelfButton().padding(.leading, -4)
+                Text("\(pack.title) · \(pack.platform)".uppercased()).font(RD.cond(12)).tracking(1.2).foregroundStyle(RD.dim)
+                    .lineLimit(1).minimumScaleFactor(0.8)
+                    .accessibilityIdentifier("pack-title")
+                Spacer(minLength: 0)
+            }
             if let chapter {
                 ChapterTap(action: onChapter) {
                     HStack(alignment: .lastTextBaseline, spacing: 12) {

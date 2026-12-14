@@ -7,13 +7,19 @@ struct RegionArrow: View {
     let back: Bool
     let ink: Color
     var size: CGFloat = 15
+    /// Draw a faint round plate under the arrow, so the whole 44 point target reads as a button.
+    var plate = false
     let pick: (String) -> Void
 
     var body: some View {
         let ok = areas.indices.contains(to)
         Button { if ok { Feedback.tap(); pick(areas[to].id) } } label: {
             Image(systemName: back ? "chevron.left" : "chevron.right").font(.system(size: size, weight: .bold))
-                .foregroundStyle(ink).frame(width: 44, height: 44).opacity(ok ? 1 : 0.3)
+                .foregroundStyle(ink)
+                .frame(width: 44, height: 44)
+                .background { if plate { Circle().fill(ink.opacity(0.08)).padding(3) } }
+                .opacity(ok ? 1 : 0.3)
+                .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())
@@ -102,4 +108,18 @@ struct MenuBar: View {
                 .overlay(alignment: .bottom) { Rectangle().fill(RD.rule.opacity(0.6)).frame(height: 1) }
         }
     }
+}
+
+struct MenuTab: Identifiable {
+    let id: String
+    let title: String
+    let count: (done: Int, total: Int)
+}
+
+struct MenuBarItem: Identifiable {
+    let label: String
+    let full: String
+    let icon: String
+    let id: String
+    let route: Route
 }

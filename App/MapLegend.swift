@@ -4,6 +4,10 @@ import SwiftUI
 struct MapLegend: View {
     @Environment(\.packStyle) private var style
     let marks: [MapMark]
+    /// Some marks are drawn as one group with a count: say what that mark means.
+    var crowded = false
+    /// The waypoint flag is on a mark.
+    var waypoint = false
 
     var body: some View {
         let rough = marks.contains { $0.pin.isArea }
@@ -15,6 +19,12 @@ struct MapLegend: View {
                 item("Side quest") { lrDiamond(Color.black.opacity(0.7)) }
                 if marks.contains(where: { !$0.entry.isStory && $0.entry.kind != "side" }) {
                     item("Other") { Circle().strokeBorder(.white, lineWidth: 1.5).frame(width: 11, height: 11) }
+                }
+                if marks.contains(where: { $0.entry.state == .done }) {
+                    item("Done") {
+                        Image(systemName: "checkmark").font(.system(size: 10, weight: .heavy)).foregroundStyle(LR.teal)
+                            .frame(width: 12, height: 12)
+                    }
                 }
             case .rebirth:
                 if marks.contains(where: { $0.entry.isStory }) {
@@ -38,7 +48,16 @@ struct MapLegend: View {
             }
             if rough {
                 item("Roughly here") {
-                    Circle().stroke(MapInk.ring(style), style: StrokeStyle(lineWidth: 1.5, dash: [3, 2])).frame(width: 13, height: 13)
+                    Circle().stroke(roughInk, style: StrokeStyle(lineWidth: 1.5, dash: [3, 2])).frame(width: 13, height: 13)
+                }
+            }
+            if crowded {
+                item("Several here") { groupMark }
+            }
+            if waypoint {
+                item("Waypoint") {
+                    Image(systemName: "flag.fill").font(.system(size: 10, weight: .bold)).foregroundStyle(Look.rdrRed)
+                        .frame(width: 12, height: 12)
                 }
             }
         }
@@ -53,6 +72,25 @@ struct MapLegend: View {
         }
         .padding(.horizontal, style.lookKind == .rebirth ? 8 : 0).padding(.vertical, style.lookKind == .rebirth ? 4 : 0)
         .background { if style.lookKind == .rebirth { Capsule().fill(.white.opacity(0.92)) } }
+    }
+
+    /// The dashed ring's colour on the strip. Red Dead's map brown would vanish on its black strip, so it
+    /// takes the parchment tan there.
+    private var roughInk: Color { style.lookKind == .rdr2 ? MapInk.parchment : MapInk.ring(style) }
+
+    /// A small copy of the group mark: a ringed disc with a count, in the same colours as on the map.
+    private var groupMark: some View {
+        let look: (fill: Color, edge: Color, ink: Color)
+        switch style.lookKind {
+        case .lr: look = (Color.black.opacity(0.85), .white, .white)
+        case .rebirth: look = (Color(hex: "#1A1A1A"), MapInk.rbGold, .white)
+        case .rdr2: look = (Color(hex: "#1B1A19"), MapInk.rdYellow, MapInk.rdYellow)
+        case .plain: look = (style.ink, style.panel, style.ground)
+        }
+        return Text("2").font(.system(size: 8, weight: .heavy)).foregroundStyle(look.ink)
+            .frame(width: 15, height: 15)
+            .background(Circle().fill(look.fill))
+            .overlay(Circle().strokeBorder(look.edge, lineWidth: 1.2))
     }
 
     private func lrDiamond(_ fill: Color) -> some View {

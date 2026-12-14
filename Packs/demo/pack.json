@@ -877,32 +877,32 @@
    "area": "town",
    "title": "Ember Town",
    "file": "maps/town.png",
-   "w": 1000,
-   "h": 1000
+   "w": 2500,
+   "h": 2500
   },
   {
    "id": "river-1",
    "area": "river",
    "title": "Upper river",
    "file": "maps/valley.png",
-   "w": 1600,
-   "h": 1000
+   "w": 4000,
+   "h": 2500
   },
   {
    "id": "river-2",
    "area": "river",
    "title": "Lower river",
    "file": "maps/south.png",
-   "w": 1200,
-   "h": 1000
+   "w": 3000,
+   "h": 2500
   },
   {
    "id": "hills-1",
    "area": "hills",
    "title": "Lantern Hills",
    "file": "maps/valley.png",
-   "w": 1600,
-   "h": 1000
+   "w": 4000,
+   "h": 2500
   }
  ],
  "pins": [

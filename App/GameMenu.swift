@@ -16,6 +16,9 @@ struct GameMenuHome: View {
     @State private var selected: String?
     @State private var asking: LogEntry?
     @State private var switching = false
+    /// Whether the strip of extras under the header is open. nil until he taps it: open on a first visit,
+    /// closed once he has progress.
+    @State private var extrasOpen: Bool?
 
     private var pack: Pack { loaded.pack }
 
@@ -48,24 +51,16 @@ struct GameMenuHome: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 MenuHeader(loaded: loaded, progress: progress, onChapter: chapterSwitch)
-                MenuBar(items: pageItems(progress)) { route in Feedback.tap(); path.append(route) }
-                if pack.has("replay") { ModeSwitch(loaded: loaded) }
+                extras(shown, progress, engine)
                 if progress.isReplay {
                     ReplayHome(loaded: loaded, path: $path)
                 } else if progress.isEmpty {
                     MenuStart { path.append(.findSpot) }
                 } else {
-                    if let last = engine.previouslyOn(progress).first { MenuRecap(text: last.recap ?? last.title) }
                     let next = engine.nextUp(progress)
                     let choices = engine.otherStarts(progress)
                     if let step = next.first, !choices.isEmpty {
                         AreaChoiceCard(loaded: loaded, starts: [step] + choices, progress: progress, path: $path)
-                    }
-                }
-                if !progress.isEmpty {
-                    // One line until tapped, so the hints never push the quest list down the page.
-                    DontMissCard(loaded: loaded, area: shown.region.isEmpty ? nil : shown.region, folded: true) {
-                        path.append(.hints)
                     }
                 }
                 questMenu(shown, progress, engine)
@@ -93,6 +88,7 @@ struct GameMenuHome: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { MenuHints(hints: hints(shown)) }
         .onChange(of: progress.updatedAt) { region = "" }
+        .onChange(of: progress.isEmpty) { extrasOpen = nil }   // back to its default: closed once he has progress
         .sheet(item: $asking) { entry in askSheet(entry) }
         .sheet(isPresented: $switching) {
             ChapterSwitch(loaded: loaded)
@@ -100,6 +96,26 @@ struct GameMenuHome: View {
                 .environmentObject(model)
                 .presentationDetents([.large])
                 .preferredColorScheme(style.scheme)
+        }
+    }
+
+    // MARK: The folded strip under the header
+
+    /// The guide's other pages, the playthrough switch, "Previously" and the don't-miss hints, folded into one
+    /// line under the header so the quest list starts high, as in the game. Open until he has progress.
+    private func extras(_ shown: MenuShown, _ progress: GameProgress, _ engine: Engine) -> some View {
+        let area = shown.region.isEmpty ? nil : shown.region
+        let last = progress.isEmpty ? nil : engine.previouslyOn(progress).first
+        let recap = last.map { $0.recap ?? $0.title }
+        let hints = progress.isEmpty ? 0 : engine.hints(progress, area: area).count
+        let open = Binding<Bool>(get: { extrasOpen ?? progress.isEmpty }, set: { extrasOpen = $0 })
+        return MenuExtras(recap: progress.isReplay ? nil : recap, hints: hints, open: open) {
+            MenuBar(items: pageItems(progress)) { route in Feedback.tap(); path.append(route) }
+            if pack.has("replay") { ModeSwitch(loaded: loaded) }
+            if !progress.isReplay, let recap { MenuRecap(text: recap) }
+            if !progress.isEmpty {
+                DontMissCard(loaded: loaded, area: area, folded: true) { path.append(.hints) }
+            }
         }
     }
 
@@ -271,18 +287,4 @@ struct GameMenuHome: View {
         .presentationDetents([.medium, .large])
         .preferredColorScheme(style.scheme)
     }
-}
-
-struct MenuTab: Identifiable {
-    let id: String
-    let title: String
-    let count: (done: Int, total: Int)
-}
-
-struct MenuBarItem: Identifiable {
-    let label: String
-    let full: String
-    let icon: String
-    let id: String
-    let route: Route
 }

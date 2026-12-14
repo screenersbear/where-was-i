@@ -136,12 +136,12 @@ struct MapPanel: View {
             }
             .foregroundStyle(.white)
             .padding(.horizontal, 20).frame(minHeight: 44)
-            .background(AngledTab().fill(Color(hex: "#151515")))
+            // Not yet usable: a lighter grey plate, the white words still well over 4.5:1 on it.
+            .background(AngledTab().fill(Color(hex: info == nil ? "#5A5C61" : "#151515")))
             .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())
         .disabled(info == nil)
-        .opacity(info == nil ? 0.45 : 1)
         .accessibilityIdentifier(id)
     }
 
@@ -194,10 +194,11 @@ struct MapPanel: View {
                 Text(hint).foregroundStyle(style.ink)
             }
             HStack(spacing: 10) {
-                PackButton(title: "Ask", icon: "magnifyingglass", action: ask)
-                    .disabled(info == nil).opacity(info == nil ? 0.45 : 1).accessibilityIdentifier("map-ask")
-                PackButton(title: "Open quest", icon: "doc.text", filled: true, action: open)
-                    .disabled(info == nil).opacity(info == nil ? 0.45 : 1).accessibilityIdentifier("map-open-quest")
+                // Before a mark is picked both are outlines with a faint edge, their words still easy to read.
+                PackButton(title: "Ask", icon: "magnifyingglass", dimmed: info == nil, action: ask)
+                    .disabled(info == nil).accessibilityIdentifier("map-ask")
+                PackButton(title: "Open quest", icon: "doc.text", filled: true, dimmed: info == nil, action: open)
+                    .disabled(info == nil).accessibilityIdentifier("map-open-quest")
             }
         }
         .padding(16)
@@ -237,7 +238,7 @@ struct MapPanel: View {
         }
         .buttonStyle(PressStyle())
         .disabled(info == nil)
-        .opacity(info == nil ? 0.45 : 1)
+        .opacity(info == nil ? 0.72 : 1)   // dimmed, but the words stay above 4.5:1 on the dark panel
         .accessibilityLabel(title)
         .accessibilityIdentifier(id)
     }

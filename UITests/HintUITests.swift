@@ -49,6 +49,11 @@ final class HintUITests: XCTestCase {
         app.launchArguments = ["-uiTest", "-seedDemoProgress", "-demoLook", "rebirth"]
         app.launch()
         XCTAssertTrue(app.staticTexts["pack-title"].waitForExistence(timeout: 10))
+        // The hints sit in the strip under the header, folded into one line until it's opened.
+        let extras = app.buttons["menu-extras"]
+        XCTAssertTrue(extras.waitForExistence(timeout: 5))
+        XCTAssertTrue(extras.label.contains("Don't miss"), extras.label)
+        extras.tap()
         let card = app.descendants(matching: .any)["dont-miss"]
         reveal(card)
         XCTAssertTrue(card.exists, "the game look shows the hints for the region on screen")

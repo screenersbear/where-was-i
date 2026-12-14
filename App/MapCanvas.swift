@@ -27,6 +27,8 @@ struct MapCanvas: View {
     @State private var drag: CGSize = .zero
     @State private var box: CGSize = .zero
     @State private var centered = false
+    /// Whether any marks are drawn as a group at the current zoom, for the legend.
+    @State private var crowded = false
 
     private static let maxScale: CGFloat = 4
     /// Marks closer than this, in points, are drawn as one group.
@@ -40,14 +42,22 @@ struct MapCanvas: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if style.lookKind == .rdr2 { MapStrip(marks: marks) { zoom(by: $0) } }
+            if style.lookKind == .rdr2 { strip }
             GeometryReader { geo in
                 mapLayer(geo.size)
             }
             .overlay { MapFrame().allowsHitTesting(false) }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("map-canvas")
-            if style.lookKind != .rdr2 { MapStrip(marks: marks) { zoom(by: $0) } }
+            if style.lookKind != .rdr2 { strip }
+        }
+    }
+
+    /// The legend and zoom buttons. The legend names every kind of mark showing, the group mark and the
+    /// waypoint flag included.
+    private var strip: some View {
+        MapStrip(marks: marks, crowded: crowded, waypoint: waypoint.map { w in marks.contains { $0.id == w } } ?? false) {
+            zoom(by: $0)
         }
     }
 
@@ -85,9 +95,11 @@ struct MapCanvas: View {
                     .zIndex(mark.id == selected ? 1 : 0)
             }
             if let picked = marks.first(where: { $0.id == selected }) {
+                let others = otherPoints(picked.id, lone: lone, crowds: crowds, l.origin, l.shown)
                 MapNameTag(title: picked.entry.title)
                     .fixedSize()
-                    .position(tagPoint(picked, l, size))
+                    .position(MapTagPlace.point(for: pinPoint(picked, l.origin, l.shown),
+                                                width: MapNameTag.width(picked.entry.title), others: others, in: size))
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
                     .zIndex(2)
@@ -97,6 +109,7 @@ struct MapCanvas: View {
         .clipped()
         .contentShape(Rectangle())
         .gesture(SimultaneousGesture(panGesture(size), zoomGesture(size)))
+        .onChange(of: crowds.isEmpty, initial: true) { _, none in crowded = !none }
         .onAppear { box = size; centerOnce(size) }
         .onChange(of: size) { _, new in box = new; centerOnce(new) }
     }
@@ -107,21 +120,21 @@ struct MapCanvas: View {
         return marks.map { mark -> (id: String, x: Double, y: Double) in (id: mark.id, x: mark.pin.x * w, y: mark.pin.y * h) }
     }
 
-    private func pinPoint(_ mark: MapMark, _ origin: CGPoint, _ shown: CGSize) -> CGPoint {
-        CGPoint(x: origin.x + CGFloat(mark.pin.x) * shown.width, y: origin.y + CGFloat(mark.pin.y) * shown.height)
+    /// Where every other mark and group sits on screen, for keeping the picked mark's name clear of them.
+    private func otherPoints(_ picked: String, lone: Set<String>, crowds: [MapCluster], _ origin: CGPoint,
+                             _ shown: CGSize) -> [CGPoint] {
+        var points: [CGPoint] = []
+        for mark in marks where lone.contains(mark.id) && mark.id != picked {
+            points.append(pinPoint(mark, origin, shown))
+        }
+        for group in crowds {
+            points.append(CGPoint(x: origin.x + CGFloat(group.x), y: origin.y + CGFloat(group.y)))
+        }
+        return points
     }
 
-    /// Where the picked mark's name goes: above the mark, clear of it and its tick, or below it when the
-    /// top edge is too close; slid sideways and up or down so the whole plate stays inside the map.
-    private func tagPoint(_ mark: MapMark, _ l: (origin: CGPoint, shown: CGSize), _ size: CGSize) -> CGPoint {
-        let p = pinPoint(mark, l.origin, l.shown)
-        let half: CGFloat = 11, clear: CGFloat = 30
-        let width = MapNameTag.width(mark.entry.title)
-        var y = p.y - clear - half
-        if y - half < 4 { y = p.y + clear + half }
-        y = min(max(y, half + 4), max(half + 4, size.height - half - 4))
-        let x = min(max(p.x, width / 2 + 4), max(width / 2 + 4, size.width - width / 2 - 4))
-        return CGPoint(x: x, y: y)
+    private func pinPoint(_ mark: MapMark, _ origin: CGPoint, _ shown: CGSize) -> CGPoint {
+        CGPoint(x: origin.x + CGFloat(mark.pin.x) * shown.width, y: origin.y + CGFloat(mark.pin.y) * shown.height)
     }
 
     private func pinButton(_ mark: MapMark) -> some View {

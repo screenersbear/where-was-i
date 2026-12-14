@@ -19,6 +19,13 @@ final class LookUITests: XCTestCase {
 
     private func any(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
 
+    /// Opens the folded strip under a game menu's header (the guide's pages, the playthrough switch,
+    /// Previously and the hints), if it's closed.
+    private func openExtras() {
+        let strip = app.buttons["menu-extras"]
+        if strip.waitForExistence(timeout: 3), (strip.value as? String) != "Open" { strip.tap() }
+    }
+
     /// Lightning Returns on the demo book's clock days: the quest menu with the doomsday clock, the hand on
     /// the quest he's on and its QUEST INFORMATION panel, then a side quest's panel and its full page.
     func testLightningReturnsLook() throws {
@@ -26,6 +33,11 @@ final class LookUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.staticTexts["pack-title"].waitForExistence(timeout: 10))
         XCTAssertTrue(any("doomsday-clock").waitForExistence(timeout: 5), "the Day plate and clock sit at the top")
+        let extras = app.buttons["menu-extras"]
+        XCTAssertTrue(extras.waitForExistence(timeout: 5), "the pages, Previously and hints fold into one strip")
+        XCTAssertEqual(extras.value as? String, "Closed", "with progress the strip starts closed")
+        XCTAssertFalse(app.buttons["My stats"].exists, "folded, the pages strip keeps the list high")
+        XCTAssertTrue(app.buttons["log-tab-story"].isHittable, "the tabs sit right under the header")
         app.buttons["log-tab-story"].tap()
         XCTAssertTrue(app.buttons["log-river-2"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["log-river-2"].isSelected, "the cursor starts on the step he's on")
@@ -101,6 +113,7 @@ final class LookUITests: XCTestCase {
         XCTAssertTrue(app.buttons["open-guide"].waitForExistence(timeout: 10))
         app.buttons["open-guide"].tap()
         XCTAssertTrue(app.staticTexts["pack-title"].waitForExistence(timeout: 5))
+        openExtras()
         if app.buttons["First playthrough"].exists { app.buttons["First playthrough"].tap() }
         app.buttons["find-my-spot"].tap()
         app.buttons["chapter-2"].tap()
@@ -139,6 +152,7 @@ final class LookUITests: XCTestCase {
         XCTAssertTrue(app.buttons["open-guide"].waitForExistence(timeout: 10))
         app.buttons["open-guide"].tap()
         XCTAssertTrue(app.staticTexts["pack-title"].waitForExistence(timeout: 5))
+        openExtras()
         if app.buttons["First playthrough"].exists { app.buttons["First playthrough"].tap() }
         app.buttons["find-my-spot"].tap()
         app.buttons["chapter-2"].tap()
@@ -183,6 +197,7 @@ final class LookUITests: XCTestCase {
             app.launchArguments = ["-uiTest", "-seedDemoProgress", "-demoLook", look]
             app.launch()
             XCTAssertTrue(app.staticTexts["pack-title"].waitForExistence(timeout: 10))
+            openExtras()
             app.buttons["bosses-and-builds"].tap()
             XCTAssertTrue(app.buttons["guide-g-reed-snapper"].waitForExistence(timeout: 5))
             app.buttons["guide-g-reed-snapper"].tap()

@@ -5,11 +5,15 @@ import SwiftUI
 struct MapStrip: View {
     @Environment(\.packStyle) private var style
     let marks: [MapMark]
+    /// Some marks are drawn as one group with a count at this zoom.
+    var crowded = false
+    /// A waypoint flag is on one of the marks.
+    var waypoint = false
     let zoom: (CGFloat) -> Void
 
     var body: some View {
         HStack(spacing: 8) {
-            MapLegend(marks: marks).padding(.vertical, 8)
+            MapLegend(marks: marks, crowded: crowded, waypoint: waypoint).padding(.vertical, 8)
                 .frame(maxWidth: .infinity, alignment: .leading)
             zoomButton("minus.magnifyingglass", label: "Zoom out", id: "map-zoom-out") { zoom(1 / 1.6) }
             zoomButton("plus.magnifyingglass", label: "Zoom in", id: "map-zoom-in") { zoom(1.6) }

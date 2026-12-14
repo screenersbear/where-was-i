@@ -42,6 +42,7 @@ struct RebirthHeader: View {
         let pack = loaded.pack
         let chapter = Engine(pack: pack).currentChapter(progress)
         HStack(alignment: .center, spacing: 10) {
+            ShelfButton().padding(.leading, -4)
             VStack(alignment: .leading, spacing: 2) {
                 Text(pack.platform.uppercased()).font(RB.font(10, "Bold")).tracking(1.2).foregroundStyle(RB.dim)
                 Text(pack.title).font(RB.font(22, "Bold")).foregroundStyle(RB.ink).lineLimit(2).minimumScaleFactor(0.7)
@@ -97,9 +98,10 @@ struct RebirthRegionBand: View {
                     .accessibilityIdentifier("log-region-\(picked)")
                     .accessibilityAddTraits(.isSelected)
                 HStack(spacing: 0) {
-                    RegionArrow(areas: areas, to: i - 1, back: true, ink: RB.ink, size: 11, pick: pick)
-                    RegionDots(areas: areas, picked: picked, ink: RB.ink, on: RB.chip)
-                    RegionArrow(areas: areas, to: i + 1, back: false, ink: RB.ink, size: 11, pick: pick)
+                    // Each arrow is a full 44 point target with a faint round plate, not just the small chevron.
+                    RegionArrow(areas: areas, to: i - 1, back: true, ink: RB.ink, size: 14, plate: true, pick: pick)
+                    RegionDots(areas: areas, picked: picked, ink: RB.ink, on: RB.chip).padding(.horizontal, 2)
+                    RegionArrow(areas: areas, to: i + 1, back: false, ink: RB.ink, size: 14, plate: true, pick: pick)
                     Text("\(kind) \(count.done) of \(count.total) done").font(RB.font(14, "Medium")).foregroundStyle(RB.ink)
                         .lineLimit(1).minimumScaleFactor(0.8)
                     Spacer(minLength: 0)
