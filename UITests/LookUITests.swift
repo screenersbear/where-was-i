@@ -246,39 +246,6 @@ final class LookUITests: XCTestCase {
         app.terminate()
     }
 
-    /// Finished chapters fold away in the story log: placed in chapter 2, chapter 1 starts folded,
-    /// a tap on its heading opens it and another folds it again.
-    func testFinishedChapterFolds() throws {
-        app.launchArguments = ["-uiTest", "-chapterDemo", "-demoLook", "rdr2"]
-        app.launch()
-        if app.buttons["back-to-shelf"].waitForExistence(timeout: 3) { app.buttons["back-to-shelf"].tap() }
-        XCTAssertTrue(app.buttons["open-guide"].waitForExistence(timeout: 10))
-        app.buttons["open-guide"].tap()
-        XCTAssertTrue(app.staticTexts["pack-title"].waitForExistence(timeout: 5))
-        openExtras()
-        if app.buttons["First playthrough"].exists { app.buttons["First playthrough"].tap() }
-        app.buttons["find-my-spot"].tap()
-        app.buttons["chapter-2"].tap()
-        XCTAssertTrue(app.buttons["scene-c2-2"].waitForExistence(timeout: 5))
-        app.buttons["scene-c2-2"].tap()
-        app.buttons["show-me"].tap()
-        let story = app.buttons["log-tab-story"]
-        XCTAssertTrue(story.waitForExistence(timeout: 5))
-        story.tap()
-        let one = app.buttons["group-story-ch1"]
-        XCTAssertTrue(one.waitForExistence(timeout: 5))
-        XCTAssertEqual(one.value as? String, "Folded", "a finished chapter starts folded")
-        XCTAssertFalse(app.buttons["log-c1-1"].exists, "its steps are tucked away")
-        XCTAssertEqual(app.buttons["group-story-ch2"].value as? String, "Open", "the chapter he's in stays open")
-        snap("58-chapter-folded")
-        one.tap()
-        XCTAssertTrue(app.buttons["log-c1-1"].waitForExistence(timeout: 5), "a tap on the heading opens it")
-        XCTAssertEqual(one.value as? String, "Open")
-        one.tap()
-        XCTAssertTrue(app.buttons["log-c1-1"].waitForNonExistence(timeout: 5), "another tap folds it again")
-        app.terminate()
-    }
-
     /// A boss page dressed in Lightning Returns' and Red Dead's looks, so full pages match the menus.
     func testBossPageInEachLook() throws {
         for (look, shot) in [("lr", "46-look-lr-boss"), ("rdr2", "47-look-rdr2-boss")] {

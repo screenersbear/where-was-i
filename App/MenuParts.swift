@@ -8,13 +8,16 @@ struct MenuHeader: View {
     @Environment(\.packStyle) private var style
     let loaded: LoadedPack
     let progress: GameProgress
+    /// Opens his chapter's story, from the chapter's name.
+    var onOpen: (() -> Void)? = nil
+    /// Opens the chapter switch, from the small button beside it.
     var onChapter: (() -> Void)? = nil
 
     var body: some View {
         switch style.lookKind {
         case .lr: LRHeader(loaded: loaded, progress: progress)
-        case .rebirth: RebirthHeader(loaded: loaded, progress: progress, onChapter: onChapter)
-        default: RDRHeader(loaded: loaded, progress: progress, onChapter: onChapter)
+        case .rebirth: RebirthHeader(loaded: loaded, progress: progress, onOpen: onOpen, onChapter: onChapter)
+        default: RDRHeader(loaded: loaded, progress: progress, onOpen: onOpen, onChapter: onChapter)
         }
     }
 }

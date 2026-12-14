@@ -28,7 +28,8 @@ struct GameMenuHome: View {
 
     // MARK: Slots for parts that plug in
 
-    /// The chapter switch, opened from Rebirth's chapter chip and Red Dead's chapter title. nil leaves them plain.
+    /// The chapter switch, opened from the small button beside Rebirth's chapter chip and Red Dead's chapter title.
+    /// nil leaves it out.
     private var chapterSwitch: (() -> Void)? {
         pack.chapters == nil ? nil : { switching = true }
     }
@@ -55,7 +56,9 @@ struct GameMenuHome: View {
         ScrollViewReader { scroller in
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                MenuHeader(loaded: loaded, progress: progress, onChapter: chapterSwitch)
+                MenuHeader(loaded: loaded, progress: progress,
+                           onOpen: pack.chapters == nil ? nil : { showChapter(progress, engine, scroller) },
+                           onChapter: chapterSwitch)
                 extras(shown, progress, engine)
                 if progress.isReplay {
                     ReplayHome(loaded: loaded, path: $path, onChapter: { showChapter(progress, engine, scroller) })
@@ -240,7 +243,7 @@ struct GameMenuHome: View {
 
     // MARK: His chapter
 
-    /// The chapter card's tap: the Story tab with the chapter he's in open, the cursor on his part, scrolled to it.
+    /// The chapter card's tap, and the chapter name's at the top: the Story tab with the chapter he's in open, the cursor on his part, scrolled to it.
     private func showChapter(_ progress: GameProgress, _ engine: Engine, _ scroller: ScrollViewProxy) {
         guard let story = pack.logLayout.tabs.first(where: { $0.show.contains("story") }),
               let n = engine.currentChapter(progress) else { return }

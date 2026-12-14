@@ -36,6 +36,9 @@ enum RB {
 struct RebirthHeader: View {
     let loaded: LoadedPack
     let progress: GameProgress
+    /// Opens his chapter's story.
+    var onOpen: (() -> Void)? = nil
+    /// Opens the chapter switch.
     var onChapter: (() -> Void)? = nil
 
     var body: some View {
@@ -51,7 +54,7 @@ struct RebirthHeader: View {
             Spacer(minLength: 6)
             if let chapter, !progress.isEmpty {
                 VStack(alignment: .trailing, spacing: 3) {
-                    ChapterTap(action: onChapter) {
+                    ChapterTap(open: onOpen, change: onChapter) {
                         Text(pack.chapterName(chapter)).font(RB.font(16, "DemiBold")).foregroundStyle(.white)
                             .padding(.leading, 18).padding(.trailing, 14).frame(minHeight: 36)
                             .background(AngledTab().fill(RB.chip))
