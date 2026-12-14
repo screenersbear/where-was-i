@@ -72,7 +72,7 @@ final class MapUITests: XCTestCase {
         app.buttons["log-tab-side"].tap()
         let flute = app.buttons["log-q-reed-flute"]
         XCTAssertTrue(flute.waitForExistence(timeout: 5))
-        flute.tap()
+        flute.openRow()
         let show = app.buttons["show-on-map"]
         XCTAssertTrue(show.waitForExistence(timeout: 5), "the quest's panel offers Show on map")
         show.tap()

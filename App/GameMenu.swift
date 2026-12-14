@@ -7,20 +7,24 @@ import SwiftUI
 /// button hints along the bottom act on the entry the cursor is on.
 struct GameMenuHome: View {
     @EnvironmentObject var model: AppModel
-    @Environment(\.packStyle) private var style
+    @Environment(\.packStyle) var style
     let loaded: LoadedPack
     @Binding var path: [Route]
     /// The tab he's on, kept by the book (PackRootView) so Rebirth's tab strip on the map can switch it.
     @Binding var tab: String
     @State private var region = ""
     @State private var selected: String?
+    /// The entry whose panel he closed with a second tap. The cursor stays on it, as in the game.
+    @State private var shut: String?
+    /// Chapters and regions he folded or opened. Without an entry here a finished one is folded.
+    @State private var folds: [String: Bool] = [:]
     @State private var asking: LogEntry?
     @State private var switching = false
     /// Whether the strip of extras under the header is open. nil until he taps it: open on a first visit,
     /// closed once he has progress.
     @State private var extrasOpen: Bool?
 
-    private var pack: Pack { loaded.pack }
+    var pack: Pack { loaded.pack }
 
     // MARK: Slots for parts that plug in
 
@@ -79,7 +83,7 @@ struct GameMenuHome: View {
                     if slot.id == RebirthSlot.mapID {
                         openMap?()
                     } else {
-                        withAnimation(Motion.calm) { tab = slot.id; selected = nil }
+                        withAnimation(Motion.calm) { tab = slot.id; selected = nil; shut = nil }
                     }
                 }
                 .padding(.horizontal, 10).padding(.vertical, 6)
@@ -131,12 +135,12 @@ struct GameMenuHome: View {
             // Rebirth's tabs are the strip pinned at the top of the page.
             if style.lookKind != .rebirth {
                 MenuTabs(tabs: tabs, selection: current.id, pick: { pick in
-                    withAnimation(Motion.calm) { tab = pick; selected = nil }
+                    withAnimation(Motion.calm) { tab = pick; selected = nil; shut = nil }
                 })
             }
             if shown.paged {
                 RegionPager(areas: shown.areas, picked: shown.region, kind: kind, count: shown.count, pick: { id in
-                    withAnimation(Motion.calm) { region = id; selected = nil }
+                    withAnimation(Motion.calm) { region = id; selected = nil; shut = nil }
                 })
             }
             MenuSummary(loaded: loaded, progress: progress, count: shown.count)
@@ -148,13 +152,26 @@ struct GameMenuHome: View {
                 Text("Nothing here yet.").foregroundStyle(style.dim).padding(.vertical, 12)
             }
             ForEach(shown.groups) { group in
+                let headed = !shown.paged || shown.groups.count > 1
+                let folded = headed && (folds[group.id] ?? group.finished)
                 VStack(alignment: .leading, spacing: style.lookKind == .lr ? 0 : 6) {
-                    if !shown.paged || shown.groups.count > 1 {
-                        MenuGroupHeader(title: group.title, kind: kind, done: group.entries.filter { $0.state == .done }.count,
-                                        total: group.entries.count + group.hidden)
+                    if headed {
+                        Button {
+                            Feedback.tap()
+                            withAnimation(Motion.calm) { folds[group.id] = !folded }
+                        } label: {
+                            MenuGroupHeader(title: group.title, kind: kind, done: group.entries.filter { $0.state == .done }.count,
+                                            total: group.entries.count + group.hidden, folded: folded)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(PressStyle())
+                        .accessibilityIdentifier("group-\(group.id)")
+                        .accessibilityValue(folded ? "Folded" : "Open")
                     }
                     if lrColumns && group.id == firstGroup { MenuColumns(story: current.show.contains("story")) }
-                    if progress.isReplay, let parts = TimingBucket.split(group.entries) {
+                    if folded {
+                        EmptyView()
+                    } else if progress.isReplay, let parts = TimingBucket.split(group.entries) {
                         // A replay splits the list by when each quest can be done.
                         ForEach(parts) { part in
                             TimingHeading(part: part)
@@ -163,7 +180,7 @@ struct GameMenuHome: View {
                     } else {
                         ForEach(group.entries) { e in entryRow(e, shown, progress, engine) }
                     }
-                    if group.hidden > 0 {
+                    if group.hidden > 0 && !folded {
                         Text(group.hidden == 1 ? "1 more step further on, kept hidden."
                              : "\(group.hidden) more steps further on, kept hidden.")
                             .font(.footnote).foregroundStyle(style.dim).padding(.vertical, 6)
@@ -176,10 +193,14 @@ struct GameMenuHome: View {
     @ViewBuilder
     private func entryRow(_ e: LogEntry, _ shown: MenuShown, _ progress: GameProgress, _ engine: Engine) -> some View {
         let on = e.id == shown.picked?.id
+        let open = on && shut != e.id
         Button {
             Feedback.tap()
             model.markOpened(e.id, packID: pack.id)
-            withAnimation(Motion.calm) { selected = e.id }
+            // A second tap on the open entry closes its panel; another tap opens it again.
+            withAnimation(Motion.calm) {
+                if open { shut = e.id } else { selected = e.id; shut = nil }
+            }
         } label: {
             MenuRow(entry: e, selected: on, isNext: shown.next == e.id, isNew: isNew(e, progress),
                     loaded: loaded, timing: timingTag(e, row: true))
@@ -187,7 +208,8 @@ struct GameMenuHome: View {
         .buttonStyle(PressStyle())
         .accessibilityIdentifier("log-\(e.id)")
         .accessibilityAddTraits(on ? .isSelected : [])
-        if on {
+        .accessibilityValue(open ? "Open" : "")
+        if open {
             MenuDetail(info: MenuInfo(e, pack: pack, progress: progress, engine: engine),
                        isNext: shown.next == e.id,
                        boss: bossPage(e, progress, engine),
@@ -240,34 +262,6 @@ struct GameMenuHome: View {
                                  action: { model.backToShelf() }))
         }
         return list
-    }
-
-    // MARK: The strip of the guide's other pages
-
-    private func pageItems(_ progress: GameProgress) -> [MenuBarItem] {
-        var items: [MenuBarItem] = []
-        if progress.isReplay {
-            items.append(MenuBarItem(label: "Done", full: "What I've done", icon: "checklist", id: "replay-check", route: .replayCheck))
-            items.append(MenuBarItem(label: "Missed", full: "Everything I missed", icon: "tray", id: "Everything I missed", route: .missed))
-        } else {
-            items.append(MenuBarItem(label: "My spot", full: "Find my spot", icon: "location.viewfinder", id: "find-my-spot", route: .findSpot))
-        }
-        // Lightning Returns has its tally in the hint bar, which opens the same page.
-        if style.lookKind != .lr {
-            items.append(MenuBarItem(label: "Progress", full: "All progress", icon: "list.bullet", id: "Side quests and progress", route: .sideQuests))
-        }
-        items.append(MenuBarItem(label: "Ask", full: "Ask a question", icon: "magnifyingglass", id: "Ask a question", route: .ask))
-        if pack.hasMaps && style.lookKind != .rebirth {
-            items.append(MenuBarItem(label: "Map", full: "Quest map", icon: "map", id: "open-map", route: .map(nil)))
-        }
-        if !(pack.guides ?? []).isEmpty {
-            items.append(MenuBarItem(label: "Bosses", full: "Bosses and builds", icon: "shield", id: "bosses-and-builds", route: .guides))
-        }
-        if pack.facts.contains(where: { $0.title != nil }) || pack.difficulties != nil {
-            items.append(MenuBarItem(label: "How", full: "How the game works", icon: "book", id: "how-it-works", route: .howItWorks))
-        }
-        items.append(MenuBarItem(label: "Stats", full: "My stats", icon: "chart.bar", id: "My stats", route: .stats))
-        return items
     }
 
     private func askSheet(_ entry: LogEntry) -> some View {

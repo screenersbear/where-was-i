@@ -64,12 +64,28 @@ struct MenuGroupHeader: View {
     let kind: String
     let done: Int
     let total: Int
+    /// Folded or open, for a header that folds its chapter or region away. nil: it doesn't fold.
+    var folded: Bool? = nil
 
     var body: some View {
         switch style.lookKind {
-        case .lr: LRGroupHeader(title: title, kind: kind, done: done, total: total)
-        case .rebirth: RebirthGroupHeader(title: title, done: done, total: total)
-        default: RDRGroupHeader(title: title, done: done, total: total)
+        case .lr: LRGroupHeader(title: title, kind: kind, done: done, total: total, folded: folded)
+        case .rebirth: RebirthGroupHeader(title: title, done: done, total: total, folded: folded)
+        default: RDRGroupHeader(title: title, done: done, total: total, folded: folded)
+        }
+    }
+}
+
+/// The thin chevron on a header that folds: pointing right while folded, down while open.
+struct FoldMark: View {
+    let folded: Bool?
+    let ink: Color
+
+    var body: some View {
+        if let folded {
+            Image(systemName: folded ? "chevron.right" : "chevron.down")
+                .font(.system(size: 12, weight: .medium)).foregroundStyle(ink)
+                .frame(width: 16).accessibilityHidden(true)
         }
     }
 }

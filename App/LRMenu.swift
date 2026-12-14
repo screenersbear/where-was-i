@@ -210,6 +210,7 @@ struct LRGroupHeader: View {
     let kind: String
     let done: Int
     let total: Int
+    var folded: Bool? = nil
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -218,6 +219,7 @@ struct LRGroupHeader: View {
             Text("\(kind) · \(done) of \(total) done").font(.custom("AvenirNext-Regular", size: 13)).foregroundStyle(LR.dim)
                 .lineLimit(1).minimumScaleFactor(0.8)
             Spacer(minLength: 0)
+            FoldMark(folded: folded, ink: LR.dim)
         }
         .padding(.top, 10).padding(.bottom, 2)
         .accessibilityElement(children: .combine)

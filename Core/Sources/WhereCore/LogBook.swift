@@ -34,6 +34,10 @@ public struct LogGroup: Identifiable, Hashable {
     public var entries: [LogEntry]
     /// Story steps further on, counted but not named.
     public var hidden: Int
+
+    /// Everything in it is done and nothing further on is hidden: a finished chapter or region, which the
+    /// log folds away until he opens it.
+    public var finished: Bool { !entries.isEmpty && hidden == 0 && entries.allSatisfy { $0.state == .done } }
 }
 
 public extension Pack {

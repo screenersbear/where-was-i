@@ -102,4 +102,14 @@ final class LogTests: XCTestCase {
         XCTAssertTrue(groups.allSatisfy { $0.id.hasSuffix(area) })
         XCTAssertEqual(chapters.logLayout.regions, true)
     }
+
+    func testFinishedChapterFoldsAndTheOneHesInDoesNot() {
+        let e = Engine(pack: chapters)
+        let tab = chapters.logLayout.tabs.first { $0.show.contains("story") }!
+        let groups = e.log(tab, GameProgress(day: 1, done: ["c1-1", "c1-2"], active: ["c2-1"]))
+        XCTAssertEqual(groups.first { $0.id == "story-ch1" }?.finished, true, "every step of chapter 1 is done")
+        XCTAssertEqual(groups.first { $0.id == "story-ch2" }?.finished, false, "chapter 2 is under way")
+        let half = e.log(tab, GameProgress(day: 1, done: ["c1-1"], active: ["c1-2"]))
+        XCTAssertEqual(half.first { $0.id == "story-ch1" }?.finished, false)
+    }
 }

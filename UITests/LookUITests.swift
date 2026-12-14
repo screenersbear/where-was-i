@@ -2,6 +2,14 @@ import XCTest
 
 /// Each game's look on the made-up demo book: the log's tabs and entries dressed like Lightning Returns',
 /// Rebirth's and Red Dead Redemption 2's own menus. A reviewer sets these next to the game screenshots.
+extension XCUIElement {
+    /// Opens a log entry's panel. A tap on the entry whose panel is already open closes it, so tap again then.
+    func openRow() {
+        tap()
+        if (value as? String) != "Open" { tap() }
+    }
+}
+
 final class LookUITests: XCTestCase {
     var app: XCUIApplication!
 
@@ -54,7 +62,7 @@ final class LookUITests: XCTestCase {
         XCTAssertTrue(flute.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["menu-ask"].exists, "the hint bar along the bottom asks about the picked quest")
         snap("54-lr-log")
-        flute.tap()
+        flute.openRow()
         XCTAssertTrue(any("menu-objective-3").waitForExistence(timeout: 5), "the panel lists the quest's objectives")
         snap("35-look-lr-side")
         app.buttons["menu-open"].tap()
@@ -141,10 +149,15 @@ final class LookUITests: XCTestCase {
         XCTAssertTrue(goat.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["menu-ask"].exists, "the hint bar along the bottom asks about the picked quest")
         snap(log)
-        goat.tap()
+        goat.openRow()
         XCTAssertTrue(goat.isSelected)
         XCTAssertTrue(app.buttons["menu-open"].waitForExistence(timeout: 5))
         snap("\(number + 1)-look-\(look)-quests")
+        goat.tap()
+        XCTAssertTrue(app.buttons["menu-open"].waitForNonExistence(timeout: 5), "a second tap on the open quest closes it")
+        XCTAssertTrue(goat.isSelected, "closed, the quest stays picked")
+        goat.tap()
+        XCTAssertTrue(app.buttons["menu-open"].waitForExistence(timeout: 5), "a third tap opens it again")
         app.buttons["log-tab-world"].tap()
         XCTAssertTrue(app.buttons["log-tab-world"].isSelected)
         snap("\(number + 2)-look-\(look)-world")
@@ -210,6 +223,39 @@ final class LookUITests: XCTestCase {
         partThree.tap()
         XCTAssertTrue(opener.waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["part-label"].firstMatch.label, "Part 3 of 3")
+        app.terminate()
+    }
+
+    /// Finished chapters fold away in the story log: placed in chapter 2, chapter 1 starts folded,
+    /// a tap on its heading opens it and another folds it again.
+    func testFinishedChapterFolds() throws {
+        app.launchArguments = ["-uiTest", "-chapterDemo", "-demoLook", "rdr2"]
+        app.launch()
+        if app.buttons["back-to-shelf"].waitForExistence(timeout: 3) { app.buttons["back-to-shelf"].tap() }
+        XCTAssertTrue(app.buttons["open-guide"].waitForExistence(timeout: 10))
+        app.buttons["open-guide"].tap()
+        XCTAssertTrue(app.staticTexts["pack-title"].waitForExistence(timeout: 5))
+        openExtras()
+        if app.buttons["First playthrough"].exists { app.buttons["First playthrough"].tap() }
+        app.buttons["find-my-spot"].tap()
+        app.buttons["chapter-2"].tap()
+        XCTAssertTrue(app.buttons["scene-c2-2"].waitForExistence(timeout: 5))
+        app.buttons["scene-c2-2"].tap()
+        app.buttons["show-me"].tap()
+        let story = app.buttons["log-tab-story"]
+        XCTAssertTrue(story.waitForExistence(timeout: 5))
+        story.tap()
+        let one = app.buttons["group-story-ch1"]
+        XCTAssertTrue(one.waitForExistence(timeout: 5))
+        XCTAssertEqual(one.value as? String, "Folded", "a finished chapter starts folded")
+        XCTAssertFalse(app.buttons["log-c1-1"].exists, "its steps are tucked away")
+        XCTAssertEqual(app.buttons["group-story-ch2"].value as? String, "Open", "the chapter he's in stays open")
+        snap("58-chapter-folded")
+        one.tap()
+        XCTAssertTrue(app.buttons["log-c1-1"].waitForExistence(timeout: 5), "a tap on the heading opens it")
+        XCTAssertEqual(one.value as? String, "Open")
+        one.tap()
+        XCTAssertTrue(app.buttons["log-c1-1"].waitForNonExistence(timeout: 5), "another tap folds it again")
         app.terminate()
     }
 

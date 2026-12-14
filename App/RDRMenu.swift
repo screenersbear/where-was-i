@@ -186,6 +186,7 @@ struct RDRGroupHeader: View {
     let title: String
     let done: Int
     let total: Int
+    var folded: Bool? = nil
 
     var body: some View {
         VStack(spacing: 4) {
@@ -193,6 +194,7 @@ struct RDRGroupHeader: View {
                 Text(title.uppercased()).font(RD.cond(15, "Bold")).tracking(0.8).foregroundStyle(RD.white)
                 Spacer()
                 Text("\(done) of \(total)".uppercased()).font(RD.cond(14)).foregroundStyle(RD.dim)
+                FoldMark(folded: folded, ink: RD.dim)
             }
             Rectangle().fill(RD.rule).frame(height: 1)
         }
