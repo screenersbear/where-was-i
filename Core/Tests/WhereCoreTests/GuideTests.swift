@@ -34,4 +34,23 @@ final class GuideTests: XCTestCase {
         XCTAssertEqual(Guide.stem("potions"), "potion")
         XCTAssertEqual(Guide.stem("days"), "day")
     }
+
+    func testBossPagesAnswerWhatItIsWeakTo() {
+        let answer = Guide.answer("What is the reed snapper weak to?", in: pack)
+        XCTAssertEqual(answer?.page, "g-reed-snapper")
+        XCTAssertTrue(answer?.text.contains("Fire") == true, answer?.text ?? "nil")
+        let phases = Guide.answer("how do I beat the reed snapper phase 2", in: pack)
+        XCTAssertEqual(phases?.page, "g-reed-snapper")
+    }
+
+    func testBossesAheadStayHiddenOnAFirstRun() {
+        let engine = Engine(pack: pack)
+        let early = GameProgress(done: ["town-0", "river-1"], active: ["river-2"])
+        XCTAssertTrue(engine.shows(pack.guide("g-reed-snapper")!, early))
+        XCTAssertFalse(engine.shows(pack.guide("g-tower-crow")!, early), "a boss further on would spoil the story")
+        let hidden = engine.hiddenGuides(early)
+        XCTAssertTrue(hidden.contains("g-tower-crow"))
+        XCTAssertFalse(Guide.find("tower crow", in: pack, hidden: hidden).contains { $0.kind == .guide })
+        XCTAssertEqual(pack.bossGuide(forStep: "river-2")?.id, "g-reed-snapper")
+    }
 }

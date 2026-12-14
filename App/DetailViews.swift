@@ -27,6 +27,10 @@ struct StepDetailView: View {
                         if let boss = step.boss { FactRow(label: "Fight", value: boss) }
                     }
                     if let warning = step.warning, !progress.done.contains(step.id) { PointOfNoReturn(text: warning) }
+                    if let g = pack.bossGuide(forStep: step.id), Engine(pack: pack).shows(g, progress) {
+                        PackButton(title: "How to beat \(g.title)", icon: "shield") { path.append(.guide(g.id)) }
+                            .accessibilityIdentifier("boss-guide")
+                    }
                     Directions(lines: step.directions)
                     PageAsk(loaded: loaded, id: step.id)
                     if step.differ { SourcesDiffer() }
@@ -104,6 +108,9 @@ struct QuestDetailView: View {
                             Eyebrow(text: "Ties into")
                             Text(note).foregroundStyle(style.ink)
                         }
+                    }
+                    if let g = pack.bossGuide(forQuest: q.id) {
+                        BossGuideLink(guide: g)
                     }
                     if let steps = q.questSteps, !steps.isEmpty {
                         QuestSteps(steps: steps, time: progress.time)

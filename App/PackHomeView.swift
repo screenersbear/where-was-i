@@ -143,6 +143,9 @@ struct PackHomeView: View {
             let level = progress.difficulty.map { "Set for \($0)" } ?? "Getting stronger, time, shops, fights"
             rows.append(("How the game works", level, "how-it-works", .howItWorks))
         }
+        if !(loaded.pack.guides ?? []).isEmpty {
+            rows.append(("Bosses and builds", "How to beat each fight, what to equip", "bosses-and-builds", .guides))
+        }
         rows.append(("My stats", "Kept for the next time", "My stats", .stats))
         return VStack(alignment: .leading, spacing: 0) {
             Eyebrow(text: "Contents").padding(.bottom, 4)

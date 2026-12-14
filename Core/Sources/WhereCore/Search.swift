@@ -3,7 +3,7 @@ import Foundation
 /// Finds what a typed or spoken question is about, inside the pack. Works fully offline.
 public struct Search {
     public struct Hit: Hashable {
-        public enum Kind: Hashable { case step, quest, fact }
+        public enum Kind: Hashable { case step, quest, fact, guide }
         public var kind: Kind
         public var id: String
         public var title: String
@@ -50,7 +50,7 @@ public struct Search {
     /// The plain answer the app gives without any AI: where it is and the first direction.
     public static func scriptedAnswer(_ hit: Hit, in pack: Pack) -> String {
         switch hit.kind {
-        case .fact:
+        case .fact, .guide:
             return hit.text
         case .step:
             guard let s = pack.step(hit.id) else { return hit.title }

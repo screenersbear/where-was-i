@@ -94,6 +94,8 @@ struct GameMenuHome: View {
                         if e.id == pick {
                             MenuDetail(info: MenuInfo(e, pack: pack, progress: progress, engine: engine),
                                        isNext: engine.nextUp(progress).first?.id == e.id,
+                                       boss: bossPage(e, progress, engine),
+                                       guide: { id in path.append(.guide(id)) },
                                        open: { path.append(e.isStory ? .step(e.id) : .quest(e.id)) },
                                        ask: { asking = e },
                                        done: { model.markDone(e.id, pack: pack) })
@@ -108,6 +110,13 @@ struct GameMenuHome: View {
                 }
             }
         }
+    }
+
+    /// The boss page for this entry's fight, once a first run may show it.
+    private func bossPage(_ e: LogEntry, _ progress: GameProgress, _ engine: Engine) -> GuidePage? {
+        guard let g = e.isStory ? pack.bossGuide(forStep: e.id) : pack.bossGuide(forQuest: e.id),
+              engine.shows(g, progress) else { return nil }
+        return g
     }
 
     private func count(_ groups: [LogGroup]) -> (done: Int, total: Int) {
@@ -144,6 +153,9 @@ struct GameMenuHome: View {
         }
         items.append(MenuBarItem(label: "Progress", full: "All progress", icon: "list.bullet", id: "Side quests and progress", route: .sideQuests))
         items.append(MenuBarItem(label: "Ask", full: "Ask a question", icon: "magnifyingglass", id: "Ask a question", route: .ask))
+        if !(pack.guides ?? []).isEmpty {
+            items.append(MenuBarItem(label: "Bosses", full: "Bosses and builds", icon: "shield", id: "bosses-and-builds", route: .guides))
+        }
         if pack.facts.contains(where: { $0.title != nil }) || pack.difficulties != nil {
             items.append(MenuBarItem(label: "How", full: "How the game works", icon: "book", id: "how-it-works", route: .howItWorks))
         }

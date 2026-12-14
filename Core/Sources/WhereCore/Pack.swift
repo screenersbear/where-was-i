@@ -28,6 +28,8 @@ public struct Pack: Codable, Identifiable, Hashable {
     public var log: LogLayout?
     /// The game's own difficulty choices, asked once when the pack is first opened. nil means the game has none.
     public var difficulties: [String]?
+    /// In-depth pages: boss fights, character builds, gear and upgrade paths.
+    public var guides: [GuidePage]?
     /// Why the pack doesn't ask, when the game has no difficulty setting worth asking about.
     public var difficultyNote: String?
 

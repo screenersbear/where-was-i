@@ -12,6 +12,7 @@ struct AskView: View {
     @State private var question = ""
     @State private var answer: String?
     @State private var top: Search.Hit?
+    @State private var page: String?
     @State private var notes: [Search.Hit] = []
     @State private var worded: String?
     @State private var wording = false
@@ -70,6 +71,10 @@ struct AskView: View {
                             PackButton(title: "Open its page", icon: "book") { openHit(top) }
                             PackButton(title: "Done, what's next", icon: "checkmark") { doneThenNext(top) }
                         }
+                        if let page, let g = loaded.pack.guide(page) {
+                            PackButton(title: "Open \(g.title)", icon: "book") { path.append(.guide(page)) }
+                                .accessibilityIdentifier("ask-open-guide")
+                        }
                     }
                     if let next {
                         Card {
@@ -101,11 +106,14 @@ struct AskView: View {
         Feedback.tap()
         typing = false
         let pack = loaded.pack
-        let found = Guide.answer(q, in: pack, difficulty: model.progress(pack.id).difficulty)
+        let progress = model.progress(pack.id)
+        let found = Guide.answer(q, in: pack, difficulty: progress.difficulty,
+                                 hidden: Engine(pack: pack).hiddenGuides(progress))
         asked = q
         next = nil
         worded = nil
         top = found?.link
+        page = found?.page
         notes = found?.notes ?? []
         answer = found?.text ?? "I couldn't find that in this guide. Try other words, or tell Claude it's missing."
         // The phone's own model writes a short answer from the passages the guide found; the guide's words stay under it.
@@ -129,7 +137,7 @@ struct AskView: View {
         switch hit.kind {
         case .step: path.append(.step(hit.id))
         case .quest: path.append(.quest(hit.id))
-        case .fact: break
+        case .fact, .guide: break
         }
     }
 

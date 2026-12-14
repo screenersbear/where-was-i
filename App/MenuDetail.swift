@@ -107,6 +107,8 @@ struct MenuDetail: View {
     @Environment(\.packStyle) private var style
     let info: MenuInfo
     let isNext: Bool
+    let boss: GuidePage?
+    let guide: (String) -> Void
     let open: () -> Void
     let ask: () -> Void
     let done: () -> Void
@@ -133,6 +135,10 @@ struct MenuDetail: View {
             } else if !e.isStory && (e.state == .open || e.state == .started) {
                 MenuActionButton(title: "Mark done", icon: "checkmark", primary: true, action: done)
                     .accessibilityIdentifier("menu-done")
+            }
+            if let boss {
+                MenuActionButton(title: "How to beat \(boss.title)", icon: "shield") { guide(boss.id) }
+                    .accessibilityIdentifier("menu-boss")
             }
             HStack(spacing: 8) {
                 MenuActionButton(title: e.isStory ? "Where is that?" : "Full page", icon: "doc.text", action: open)
