@@ -37,9 +37,14 @@ final class HintUITests: XCTestCase {
         XCTAssertEqual(weir.value as? String, "Open")
         snap("57-dont-miss")
         let all = app.buttons["all-hints"]
-        reveal(all)
-        all.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["hints-page"].waitForExistence(timeout: 5))
+        let page = app.descendants(matching: .any)["hints-page"]
+        // The button can sit just under the bottom bar after a swipe, so try again a couple of times.
+        for _ in 0..<3 where !page.exists {
+            reveal(all)
+            if all.isHittable { all.tap() } else { app.swipeUp() }
+            _ = page.waitForExistence(timeout: 4)
+        }
+        XCTAssertTrue(page.waitForExistence(timeout: 5), "All hints opens the full hints page")
         XCTAssertTrue(app.buttons["hint-hint-demo-kite"].waitForExistence(timeout: 5), "the full page lists every area")
         XCTAssertFalse(app.buttons["hint-hint-demo-crow"].exists)
         snap("58-hints-page")
