@@ -116,6 +116,37 @@ def guides(pack):
     return problems
 
 
+def hints(pack):
+    """Don't-miss hints: a known kind, known step, quest and area, a short clue, no spoiler words."""
+    problems, seen = [], set()
+    ids = {s["id"] for s in pack["steps"]} | {q["id"] for q in pack["quests"]}
+    quests = {q["id"] for q in pack["quests"]}
+    areas = {a["id"] for a in pack.get("areas", [])}
+    words = [w.lower() for w in pack.get("spoilerWords") or []]
+    for h in pack.get("hints") or []:
+        hid = h.get("id")
+        if hid in seen:
+            problems.append("hint %s is listed twice" % hid)
+        seen.add(hid)
+        if h.get("kind") not in ("hidden-fight", "missable", "locked-after", "come-back"):
+            problems.append("hint %s has kind %r" % (hid, h.get("kind")))
+        if h.get("area") and h["area"] not in areas:
+            problems.append("hint %s names unknown area %s" % (hid, h["area"]))
+        if h.get("quest") and h["quest"] not in quests:
+            problems.append("hint %s names unknown quest %s" % (hid, h["quest"]))
+        for key in ("from", "until"):
+            if h.get(key) and h[key] not in ids:
+                problems.append("hint %s names unknown %s %s" % (hid, key, h[key]))
+        clue = h.get("clue") or ""
+        if not clue or len(clue.split()) > 26:
+            problems.append("hint %s needs a clue of 26 words or fewer" % hid)
+        text = " ".join([clue] + (h.get("how") or [])).lower()
+        for w in words:
+            if re.search(r"(?<!\w)" + re.escape(w) + r"(?!\w)", text):
+                problems.append("spoiler word %r in hint %s" % (w, hid))
+    return problems
+
+
 def maps(pack, folder):
     """Region maps: unique ids, a known area, a picture that's there (when the pack's map folder came with it);
     pins on known maps for known quests and steps, inside the picture, one per id per map."""
@@ -179,7 +210,7 @@ def gates_match_text(pack):
 
 def main():
     pack = json.load(open(sys.argv[1]))
-    problems = integrity(pack) + gates_match_text(pack) + guides(pack)
+    problems = integrity(pack) + gates_match_text(pack) + guides(pack) + hints(pack)
     problems += maps(pack, os.path.dirname(os.path.abspath(sys.argv[1])))
     problems += ["spoiler word %r in %s.%s" % (w, i, f) for i, f, w in Engine(pack).spoilers()]
     if len(sys.argv) > 2 and os.path.exists(sys.argv[2]):
@@ -188,7 +219,7 @@ def main():
         print("FAIL", p)
     counts = (len(pack["steps"]), len(pack["quests"]), len(pack.get("facts", [])))
     extra = ", %d boss, build and gear pages" % len(pack["guides"]) if pack.get("guides") else ""
-    extra += ", %d maps, %d pins" % (len(pack.get("maps") or []), len(pack.get("pins") or []))
+    extra += ", %d maps, %d pins, %d hints" % (len(pack.get("maps") or []), len(pack.get("pins") or []), len(pack.get("hints") or []))
     print("%s: %d steps, %d quests, %d facts%s, %d problems" % ((pack["title"],) + counts + (extra, len(problems))))
     sys.exit(1 if problems else 0)
 

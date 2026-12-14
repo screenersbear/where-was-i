@@ -115,6 +115,17 @@ public enum Guide {
                 add(.guide, g.id, g.title, text, strong: name + " " + section.title + " " + kind, body: section.lines.joined(separator: " "))
             }
         }
+        // Don't-miss hints answer "anything I can miss here", "hidden boss", "come back later".
+        for h in pack.hints ?? [] where !hidden.contains(h.id) {
+            let text = ([h.clue] + (h.how ?? [])).joined(separator: " ")
+            let place = h.area.flatMap { pack.area($0)?.name } ?? ""
+            let words = h.label + " " + place
+                + (h.kind == "hidden-fight" ? " hidden secret optional boss fight unlock" : "")
+                + (h.kind == "missable" ? " miss missable missed lose before late" : "")
+                + (h.kind == "come-back" ? " come back return later revisit" : "")
+                + (h.kind == "locked-after" ? " closes locked shut leave later" : "")
+            add(.fact, h.id, h.label, text, strong: words, body: text + " " + (h.quest.map { pack.title(of: $0) } ?? ""))
+        }
         return out
     }
 

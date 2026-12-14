@@ -58,6 +58,9 @@ struct GameMenuHome: View {
                         AreaChoiceCard(loaded: loaded, starts: [step] + choices, progress: progress, path: $path)
                     }
                 }
+                if !progress.isEmpty {
+                    DontMissCard(loaded: loaded, area: shown.region.isEmpty ? nil : shown.region) { path.append(.hints) }
+                }
                 questMenu(shown, progress, engine)
                 if !progress.isReplay, !progress.isEmpty, pack.stats.contains(where: { $0.kind == "number" }) {
                     StatsCheck(loaded: loaded)

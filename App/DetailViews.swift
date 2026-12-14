@@ -99,6 +99,7 @@ struct QuestDetailView: View {
                         if let count = q.count { CountRow(loaded: loaded, quest: q, total: count) }
                     }
                     ShowOnMapButton(loaded: loaded, id: q.id)
+                    QuestHints(loaded: loaded, questID: q.id)
                     if let places = q.places, !places.isEmpty {
                         Card {
                             Eyebrow(text: "Where they are")

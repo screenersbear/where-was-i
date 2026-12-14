@@ -1,0 +1,57 @@
+import XCTest
+
+/// Don't-miss hints on the home page, their full page, and in a game's look.
+final class HintUITests: XCTestCase {
+    var app: XCUIApplication!
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        app = XCUIApplication()
+    }
+
+    func snap(_ name: String) {
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    /// Scrolls the page until the element is on screen, or gives up after a few swipes.
+    private func reveal(_ element: XCUIElement) {
+        var tries = 0
+        while !(element.exists && element.isHittable) && tries < 8 {
+            app.swipeUp()
+            tries += 1
+        }
+    }
+
+    func testDontMissOnHomeAndItsPage() throws {
+        app.launchArguments = ["-uiTest", "-seedDemoProgress"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["pack-title"].waitForExistence(timeout: 10))
+        let weir = app.buttons["hint-hint-demo-weir"]
+        reveal(weir)
+        XCTAssertTrue(weir.exists, "the river's hidden fight shows while he's on the river")
+        XCTAssertFalse(app.buttons["hint-hint-demo-crow"].exists, "the tower's hint waits until he gets there")
+        weir.tap()
+        XCTAssertEqual(weir.value as? String, "Open")
+        snap("57-dont-miss")
+        let all = app.buttons["all-hints"]
+        reveal(all)
+        all.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["hints-page"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["hint-hint-demo-kite"].waitForExistence(timeout: 5), "the full page lists every area")
+        XCTAssertFalse(app.buttons["hint-hint-demo-crow"].exists)
+        snap("58-hints-page")
+    }
+
+    func testDontMissInRebirthLook() throws {
+        app.launchArguments = ["-uiTest", "-seedDemoProgress", "-demoLook", "rebirth"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["pack-title"].waitForExistence(timeout: 10))
+        let card = app.descendants(matching: .any)["dont-miss"]
+        reveal(card)
+        XCTAssertTrue(card.exists, "the game look shows the hints for the region on screen")
+        snap("59-dont-miss-rebirth")
+    }
+}

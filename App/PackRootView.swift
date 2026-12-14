@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum Route: Hashable {
-    case findSpot, step(String), quest(String), sideQuests, ask, stats, replayCheck, missed, howItWorks, guides, guide(String)
+    case findSpot, step(String), quest(String), sideQuests, ask, stats, replayCheck, missed, howItWorks, guides, guide(String), hints
     /// The quest map, opened on one quest or step when given.
     case map(String?)
 }
@@ -40,6 +40,7 @@ struct PackRootView: View {
                         case .guides: GuidesView(loaded: loaded)
                         case .guide(let id): GuidePageView(loaded: loaded, id: id)
                         case .map(let id): QuestMapView(loaded: loaded, focus: id, path: $path)
+                        case .hints: HintsView(loaded: loaded)
                         }
                     }
                     .packPage(loaded: loaded, page: route.pageName(loaded.pack))
@@ -81,6 +82,7 @@ extension Route {
         case .guides: return "Bosses and builds"
         case .guide(let id): return pack.guide(id)?.title ?? "Guide"
         case .map: return "Map"
+        case .hints: return "Don't miss"
         }
     }
 }

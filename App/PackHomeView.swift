@@ -54,6 +54,7 @@ struct PackHomeView: View {
                         AreaChoiceCard(loaded: loaded, starts: [step] + choices, progress: progress, path: $path)
                     } else if let step = next.first { nextCard(step, progress: progress) }
                     if pack.stats.contains(where: { $0.kind == "number" }) { StatsCheck(loaded: loaded) }
+                    DontMissCard(loaded: loaded, area: (next.first?.area)) { path.append(.hints) }
                 }
                 contents(progress)
                 // The game's own log, rebuilt, in every mode: replay shows all of it, a first run only what he's found.
@@ -146,6 +147,9 @@ struct PackHomeView: View {
         }
         if !(loaded.pack.guides ?? []).isEmpty {
             rows.append(("Bosses and builds", "How to beat each fight, what to equip", "bosses-and-builds", .guides))
+        }
+        if !(loaded.pack.hints ?? []).isEmpty {
+            rows.append(("Don't miss", "Hidden fights, missables, places to come back to", "dont-miss-page", .hints))
         }
         rows.append(("My stats", "Kept for the next time", "My stats", .stats))
         return VStack(alignment: .leading, spacing: 0) {

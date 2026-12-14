@@ -72,8 +72,8 @@ public extension Engine {
         return true
     }
 
-    /// The pages a first run keeps out of sight, by id.
+    /// The pages (and don't-miss hints) a first run keeps out of sight, by id.
     func hiddenGuides(_ progress: GameProgress) -> Set<String> {
-        Set((pack.guides ?? []).filter { !shows($0, progress) }.map(\.id))
+        Set((pack.guides ?? []).filter { !shows($0, progress) }.map(\.id)).union(hiddenHints(progress))
     }
 }

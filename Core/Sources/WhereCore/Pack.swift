@@ -34,6 +34,8 @@ public struct Pack: Codable, Identifiable, Hashable {
     public var difficultyNote: String?
     /// Region map pictures, and where quests and story steps sit on them (Maps.swift).
     public var maps: [RegionMap]?
+    /// Don't-miss hints: hidden fights, things that can be missed, places to come back to.
+    public var hints: [Hint]?
     public var pins: [MapPin]?
 
     public static func load(from url: URL) throws -> Pack {
