@@ -144,7 +144,7 @@ class Engine:
             elif q.get("fromChapter") and self.current_chapter(progress) is not None \
                     and self.current_chapter(progress) < q["fromChapter"]:
                 reason = "chapter:%d" % q["fromChapter"]
-            elif progress.get("mode") != "replay" and self.current_chapter(progress) is not None \
+            elif self.current_chapter(progress) is not None \
                     and not self.open_in(q, self.current_chapter(progress)):
                 now = self.current_chapter(progress)
                 reason = "only:%d" % (q.get("fromChapter") or 1) if q.get("chapterOnly") else "closed:%d" % now

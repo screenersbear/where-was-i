@@ -146,6 +146,23 @@
           "q-harbor-nets"
         ]
       }
+    },
+    {
+      "name": "Replaying chapter 3 shuts the dunes, as a first run does",
+      "answers": {
+        "day": 1,
+        "chains": {}
+      },
+      "replay": {
+        "chapter": 3
+      },
+      "expect": {
+        "chapter": 3,
+        "area": "dunes",
+        "laterIncludes": [
+          "q-dunes-lost-goat"
+        ]
+      }
     }
   ]
 }

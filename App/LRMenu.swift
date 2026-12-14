@@ -189,6 +189,7 @@ struct LRRow: View {
                     .foregroundStyle(selected ? .white : (faded ? LR.dim : LR.row))
                     .multilineTextAlignment(.leading).lineLimit(2)
                 tag
+                TimingTag(timing: entry.timing)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Text(rank).font(.system(size: 11)).foregroundStyle(Color(hex: "#D2D9E1")).frame(width: 50)

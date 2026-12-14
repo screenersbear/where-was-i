@@ -50,7 +50,7 @@ struct RebirthHeader: View {
                 }
                 .padding(.horizontal, 12).padding(.vertical, 6)
                 .background(AngledTab().fill(Color(hex: "#0870B3")))
-                .accessibilityElement(children: .combine)
+                .opensChapterSwitch(loaded, tint: RB.ink)
             }
         }
     }
@@ -155,6 +155,7 @@ struct RebirthCard: View {
                             .multilineTextAlignment(.leading).lineLimit(2)
                     }
                     pill
+                    TimingTag(timing: entry.timing, besidePill: from != nil)
                 }
                 Spacer(minLength: 0)
             }

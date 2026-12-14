@@ -150,7 +150,8 @@ public struct Engine {
         }
         if let from = quest.days?.from, progress.day < from { return .fromDay(from) }
         if let from = quest.fromChapter, let now = currentChapter(progress), now < from { return .fromChapter(from) }
-        if !progress.isReplay, let now = currentChapter(progress), !openIn(quest, chapter: now) {
+        // First run, or a replay with a chapter loaded (after the credits everything is open).
+        if let now = currentChapter(progress), !openIn(quest, chapter: now) {
             return quest.chapterOnly == true ? .onlyIn(quest.fromChapter ?? 1) : .notOpenIn(now)
         }
         if let need = quest.needs.first(where: { !statOK($0, progress) }) {

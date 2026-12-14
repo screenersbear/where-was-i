@@ -44,10 +44,12 @@ final class LogTests: XCTestCase {
         XCTAssertEqual(entries.first { $0.id == "q-kite" }?.missable, "Gone after Day 3")
     }
 
-    func testQuestPastItsLastDayLeavesTheLog() {
+    func testQuestPastItsLastDayShowsAsGone() {
         let side = pack.logLayout.tabs.first { $0.show.contains("side") }!
         let p = GameProgress(day: 5, done: ["town-0"], active: [])
-        XCTAssertFalse(engine.log(side, p).flatMap(\.entries).contains { $0.id == "q-kite" })
+        let kite = engine.log(side, p).flatMap(\.entries).first { $0.id == "q-kite" }
+        XCTAssertEqual(kite?.state, .later)
+        XCTAssertEqual(kite?.timing, .gone("Ended after Day 3"))
     }
 
     func testStartedGathersEveryTab() {

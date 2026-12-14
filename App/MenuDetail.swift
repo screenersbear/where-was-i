@@ -129,6 +129,7 @@ struct MenuDetail: View {
     private var actions: some View {
         let e = info.entry
         return VStack(spacing: 8) {
+            TimingTag(timing: e.timing, leading: true)
             if e.isStory && isNext && e.state != .done {
                 MenuActionButton(title: "Done, what's next", icon: "checkmark", primary: true, action: done)
                     .accessibilityIdentifier("done-next")

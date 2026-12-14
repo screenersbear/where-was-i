@@ -76,6 +76,50 @@ final class LookUITests: XCTestCase {
     }
 
     func testRebirthLook() throws { chapterLook("rebirth", number: 37) }
+
+    /// The chapter switch in Rebirth's look: placed in chapter 2, it lists the chapters (later ones by number
+    /// only); going back to chapter 1 offers a replay, then loading chapter 2 shows when each quest can be done.
+    func testChapterSwitchAndReplayTiming() throws {
+        app.launchArguments = ["-uiTest", "-chapterDemo", "-demoLook", "rebirth"]
+        app.launch()
+        if app.buttons["back-to-shelf"].waitForExistence(timeout: 3) { app.buttons["back-to-shelf"].tap() }
+        XCTAssertTrue(app.buttons["open-guide"].waitForExistence(timeout: 10))
+        app.buttons["open-guide"].tap()
+        XCTAssertTrue(app.staticTexts["pack-title"].waitForExistence(timeout: 5))
+        if app.buttons["First playthrough"].exists { app.buttons["First playthrough"].tap() }
+        app.buttons["find-my-spot"].tap()
+        app.buttons["chapter-2"].tap()
+        XCTAssertTrue(app.buttons["scene-c2-2"].waitForExistence(timeout: 5))
+        app.buttons["scene-c2-2"].tap()
+        app.buttons["show-me"].tap()
+        let opener = app.buttons["open-chapter-switch"]
+        XCTAssertTrue(opener.waitForExistence(timeout: 5), "the chapter chip opens the chapter switch")
+        opener.tap()
+        XCTAssertTrue(any("chapter-switch").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["chapter-row-2"].isSelected, "the chapter he's in is marked")
+        snap("48-chapter-switch")
+        app.buttons["chapter-row-1"].tap()
+        let replayOne = app.buttons["replay-chapter-1"]
+        XCTAssertTrue(replayOne.waitForExistence(timeout: 5), "going back offers a replay")
+        replayOne.tap()
+        XCTAssertTrue(opener.waitForExistence(timeout: 5))
+        opener.tap()
+        let rowTwo = app.buttons["chapter-row-2"]
+        XCTAssertTrue(rowTwo.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["back-to-first-run"].exists, "a replay can switch back to the first playthrough")
+        rowTwo.tap()
+        let quests = app.buttons["log-tab-quests"]
+        XCTAssertTrue(quests.waitForExistence(timeout: 5))
+        quests.tap()
+        XCTAssertTrue(any("log-region-dunes").waitForExistence(timeout: 5), "the log opens on the loaded chapter's region")
+        app.buttons["log-region-prev"].tap()
+        let kite = app.buttons["log-q-harbor-kite"]
+        XCTAssertTrue(kite.waitForExistence(timeout: 5))
+        XCTAssertTrue(kite.label.contains("Last chance") || any("timing-tag").firstMatch.exists, "closing quests say so")
+        XCTAssertTrue(app.buttons["log-q-harbor-lanterns"].exists, "what closed earlier shows as gone")
+        snap("49-replay-timing")
+        app.terminate()
+    }
     func testRedDeadLook() throws { chapterLook("rdr2", number: 40) }
 
     /// A boss page dressed in Lightning Returns' and Red Dead's looks, so full pages match the menus.

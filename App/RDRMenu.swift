@@ -58,7 +58,7 @@ struct RDRHeader: View {
                 .accessibilityIdentifier("pack-title")
             if let chapter {
                 Text(pack.chapterName(chapter).uppercased()).font(RD.title(34)).foregroundStyle(.white)
-                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityAddTraits(.isHeader).opensChapterSwitch(loaded, tint: RD.dim)
                 Rectangle().fill(RD.rule).frame(height: 1)
                 if let title = pack.chapter(chapter)?.title {
                     Text(title.uppercased()).font(RD.cond(15, "Medium")).tracking(1).foregroundStyle(RD.dim)
@@ -140,6 +140,7 @@ struct RDRRow: View {
                     if entry.missable != nil { Text("MISSABLE").font(RD.cond(11, "Bold")).tracking(1).foregroundStyle(RD.dim) }
                 case .done: EmptyView()
                 }
+                TimingTag(timing: entry.timing)
             }
             Spacer(minLength: 4)
             medal.frame(width: 26, height: 26).accessibilityHidden(true)

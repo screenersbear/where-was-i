@@ -69,7 +69,7 @@ struct MenuRow: View {
         case .lr: LRRow(entry: entry, selected: selected, stars: pack.quest(entry.id)?.stars,
                         days: pack.quest(entry.id)?.days)
         case .rebirth: RebirthCard(entry: entry, selected: selected, number: number,
-                                   from: pack.quest(entry.id)?.fromChapter)
+                                   from: entry.timing?.text?.hasPrefix("Opens in") == true ? pack.quest(entry.id)?.fromChapter : nil)
         default: RDRRow(entry: entry, selected: selected)
         }
     }

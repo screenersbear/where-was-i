@@ -205,6 +205,8 @@ public struct Quest: Codable, Hashable, Identifiable {
     /// Why it can be missed, in plain words, and the last point it can be done.
     public var missableReason: String?
     public var until: String?
+    /// The last chapter it can be done in, when it closes for good (chapter games). nil: read from `until`, or no end.
+    public var closesAfter: Int?
 
     public var isSideQuest: Bool { kind == "side" || kind == "canvas" }
 }
