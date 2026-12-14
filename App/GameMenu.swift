@@ -25,9 +25,13 @@ struct GameMenuHome: View {
         pack.chapters == nil ? nil : { switching = true }
     }
     /// The quest map as Rebirth's Map tab. nil leaves the tab out. (Lightning Returns and Red Dead list it in pageItems.)
-    private var openMap: (() -> Void)? { nil }   // map
+    private var openMap: (() -> Void)? {
+        pack.hasMaps ? { path.append(.map(nil)) } : nil
+    }
     /// Show one entry on the quest map, from the hint bar and the panel. nil leaves the button out.
-    private func showOnMap(_ e: LogEntry) -> (() -> Void)? { nil }   // map
+    private func showOnMap(_ e: LogEntry) -> (() -> Void)? {
+        Engine(pack: pack).showsOnMap(e.id, model.progress(pack.id)) ? { path.append(.map(e.id)) } : nil
+    }
     /// A small tag after an entry's title, in its row and its panel (chapter timing). nil shows nothing.
     private func timingTag(_ e: LogEntry) -> AnyView? {
         e.timing == nil ? nil : AnyView(TimingTag(timing: e.timing))
@@ -198,7 +202,9 @@ struct GameMenuHome: View {
             items.append(MenuBarItem(label: "Progress", full: "All progress", icon: "list.bullet", id: "Side quests and progress", route: .sideQuests))
         }
         items.append(MenuBarItem(label: "Ask", full: "Ask a question", icon: "magnifyingglass", id: "Ask a question", route: .ask))
-        // map: the quest map's item goes here for Lightning Returns and Red Dead (Rebirth has it as a tab).
+        if pack.hasMaps && style.lookKind != .rebirth {
+            items.append(MenuBarItem(label: "Map", full: "Quest map", icon: "map", id: "open-map", route: .map(nil)))
+        }
         if !(pack.guides ?? []).isEmpty {
             items.append(MenuBarItem(label: "Bosses", full: "Bosses and builds", icon: "shield", id: "bosses-and-builds", route: .guides))
         }

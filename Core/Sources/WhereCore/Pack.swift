@@ -32,6 +32,9 @@ public struct Pack: Codable, Identifiable, Hashable {
     public var guides: [GuidePage]?
     /// Why the pack doesn't ask, when the game has no difficulty setting worth asking about.
     public var difficultyNote: String?
+    /// Region map pictures, and where quests and story steps sit on them (Maps.swift).
+    public var maps: [RegionMap]?
+    public var pins: [MapPin]?
 
     public static func load(from url: URL) throws -> Pack {
         try JSONDecoder().decode(Pack.self, from: Data(contentsOf: url))

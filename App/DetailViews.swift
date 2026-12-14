@@ -26,6 +26,7 @@ struct StepDetailView: View {
                         if !step.meet.isEmpty { FactRow(label: "You'll meet", value: step.meet.joined(separator: ", ")) }
                         if let boss = step.boss { FactRow(label: "Fight", value: boss) }
                     }
+                    ShowOnMapButton(loaded: loaded, id: step.id)
                     if let warning = step.warning, !progress.done.contains(step.id) { PointOfNoReturn(text: warning) }
                     if let g = pack.bossGuide(forStep: step.id), Engine(pack: pack).shows(g, progress) {
                         PackButton(title: "How to beat \(g.title)", icon: "shield") { path.append(.guide(g.id)) }
@@ -97,6 +98,7 @@ struct QuestDetailView: View {
                         if pack.chapters != nil { FactRow(label: "Chapter", value: Engine(pack: pack).replayHint(q)) }
                         if let count = q.count { CountRow(loaded: loaded, quest: q, total: count) }
                     }
+                    ShowOnMapButton(loaded: loaded, id: q.id)
                     if let places = q.places, !places.isEmpty {
                         Card {
                             Eyebrow(text: "Where they are")
