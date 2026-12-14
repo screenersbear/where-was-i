@@ -28,8 +28,15 @@ public struct Pack: Codable, Identifiable, Hashable {
     public var log: LogLayout?
     /// The game's own difficulty choices, asked once when the pack is first opened. nil means the game has none.
     public var difficulties: [String]?
+    /// In-depth pages: boss fights, character builds, gear and upgrade paths.
+    public var guides: [GuidePage]?
     /// Why the pack doesn't ask, when the game has no difficulty setting worth asking about.
     public var difficultyNote: String?
+    /// Region map pictures, and where quests and story steps sit on them (Maps.swift).
+    public var maps: [RegionMap]?
+    /// Don't-miss hints: hidden fights, things that can be missed, places to come back to.
+    public var hints: [Hint]?
+    public var pins: [MapPin]?
 
     public static func load(from url: URL) throws -> Pack {
         try JSONDecoder().decode(Pack.self, from: Data(contentsOf: url))
@@ -203,6 +210,8 @@ public struct Quest: Codable, Hashable, Identifiable {
     /// Why it can be missed, in plain words, and the last point it can be done.
     public var missableReason: String?
     public var until: String?
+    /// The last chapter it can be done in, when it closes for good (chapter games). nil: read from `until`, or no end.
+    public var closesAfter: Int?
 
     public var isSideQuest: Bool { kind == "side" || kind == "canvas" }
 }

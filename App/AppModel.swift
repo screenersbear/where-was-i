@@ -95,6 +95,17 @@ final class AppModel: ObservableObject {
         save()
     }
 
+    /// He opened a quest in the log, so it loses its NEW tag. Leaves updatedAt alone: opening isn't progress.
+    func markOpened(_ id: String, packID: String) {
+        var p = progress(packID)
+        var seen = p.opened ?? []
+        guard !seen.contains(id) else { return }
+        seen.insert(id)
+        p.opened = seen
+        saved.games[packID] = p
+        save()
+    }
+
     /// Find my spot's answers become his progress.
     func applySpot(_ answers: SpotAnswers, time: String?, pack: Pack) {
         let spot = Engine(pack: pack).findSpot(answers)
@@ -111,6 +122,11 @@ final class AppModel: ObservableObject {
     /// Places him from a name on his game screen: `id` is where he is now, or just behind him when finished.
     func place(_ id: String, finished: Bool, pack: Pack) {
         let p = progress(pack.id)
+        // In a replay the story stays finished: "I'm here" on a story step loads that step's chapter.
+        if p.isReplay, let chapter = pack.step(id)?.chapter {
+            setReplayChapter(chapter, pack: pack)
+            return
+        }
         let engine = Engine(pack: pack)
         let base = p.answers ?? SpotAnswers(day: p.day)
         let answers = engine.place(id, finished: finished, into: base)
@@ -154,6 +170,17 @@ final class AppModel: ObservableObject {
         let story = Set(pack.steps.map(\.id))
         update(pack.id) { p in
             if on { p.startReplay(storySteps: story) } else { p.endReplay(storySteps: story) }
+        }
+        Feedback.success()
+    }
+
+    /// Replaying from a chapter he loads with Chapter Select (nil: after the credits). Starts a replay if he
+    /// wasn't in one; his first-run place is kept aside for when he switches back.
+    func setReplayChapter(_ chapter: Int?, pack: Pack) {
+        let story = Set(pack.steps.map(\.id))
+        update(pack.id) { p in
+            p.startReplay(storySteps: story)
+            p.replayChapter = chapter
         }
         Feedback.success()
     }

@@ -75,4 +75,34 @@ final class AskUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["pack-title"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["difficulty-ask"].waitForExistence(timeout: 3), "it only asks once")
     }
+
+    /// Bosses and builds: the fight he's on shows its page, the one ahead stays hidden, and Ask answers from it.
+    func testBossPagesOpenAndAskAnswersFromThem() throws {
+        app.launchArguments = ["-uiTest", "-seedDemoProgress"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["pack-title"].waitForExistence(timeout: 10))
+        let contents = app.buttons["bosses-and-builds"]
+        if !contents.waitForExistence(timeout: 3) || !contents.isHittable { app.swipeUp() }
+        contents.tap()
+        let snapper = app.buttons["guide-g-reed-snapper"]
+        XCTAssertTrue(snapper.waitForExistence(timeout: 5), "the boss he's facing has a page")
+        XCTAssertFalse(app.buttons["guide-g-tower-crow"].exists, "a boss further on stays hidden")
+        XCTAssertTrue(app.buttons["guide-g-build-runner"].exists)
+        snap("43-bosses-and-builds")
+        snapper.tap()
+        XCTAssertTrue(app.staticTexts["guide-title"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["guide-section-1"].exists)
+        snap("44-boss-page")
+
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.buttons["Ask a question"].waitForExistence(timeout: 5))
+        app.buttons["Ask a question"].tap()
+        let weak = ask("What is the Reed Snapper weak to?")
+        XCTAssertTrue(weak.contains("Fire"), weak)
+        XCTAssertTrue(app.buttons["ask-open-guide"].exists, "the answer opens the boss page")
+        snap("45-ask-boss")
+        let crow = ask("How do I beat the Tower Crow?")
+        XCTAssertFalse(crow.contains("Arrows"), "Ask doesn't give away a boss further on: \(crow)")
+    }
 }

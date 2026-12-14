@@ -12,6 +12,7 @@ struct AskView: View {
     @State private var question = ""
     @State private var answer: String?
     @State private var top: Search.Hit?
+    @State private var page: String?
     @State private var notes: [Search.Hit] = []
     @State private var worded: String?
     @State private var wording = false
@@ -24,24 +25,26 @@ struct AskView: View {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Ask").font(style.title(30)).foregroundStyle(style.ink)
                 HStack(spacing: 8) {
-                    TextField("Where do I go next?", text: $question, axis: .vertical)
-                        .focused($typing)
-                        .submitLabel(.search)
-                        .onSubmit(ask)
-                        .padding(12)
-                        .frame(minHeight: 48)
-                        .background(style.panel, in: GuideShape())
-                        .foregroundStyle(style.ink)
-                        .accessibilityIdentifier("ask-field")
-                    // Clears the question for a new one; its space stays when empty so the row never shifts.
-                    Button { Feedback.tap(); question = ""; typing = true } label: {
-                        Image(systemName: "xmark.circle.fill").font(.title3).foregroundStyle(style.dim)
-                            .frame(width: 44, height: 48)
+                    // The clear button sits inside the field's right end; its space stays when empty so text never shifts.
+                    ZStack(alignment: .trailing) {
+                        TextField("Where do I go next?", text: $question, axis: .vertical)
+                            .focused($typing)
+                            .submitLabel(.search)
+                            .onSubmit(ask)
+                            .padding(.leading, 12).padding(.vertical, 12).padding(.trailing, 44)
+                            .frame(minHeight: 48)
+                            .foregroundStyle(style.ink)
+                            .accessibilityIdentifier("ask-field")
+                        Button { Feedback.tap(); question = ""; typing = true } label: {
+                            Image(systemName: "xmark.circle.fill").font(.title3).foregroundStyle(style.dim)
+                                .frame(width: 44, height: 48)
+                        }
+                        .opacity(question.isEmpty ? 0 : 1)
+                        .disabled(question.isEmpty)
+                        .accessibilityLabel("Clear the question")
+                        .accessibilityIdentifier("ask-clear")
                     }
-                    .opacity(question.isEmpty ? 0 : 1)
-                    .disabled(question.isEmpty)
-                    .accessibilityLabel("Clear the question")
-                    .accessibilityIdentifier("ask-clear")
+                    .background(style.panel, in: GuideShape())
                     Button { Feedback.tap(); toggleVoice() } label: {
                         Image(systemName: speech.listening ? "stop.circle.fill" : "mic")
                             .font(.title3.weight(.light)).frame(width: 48, height: 48)
@@ -69,6 +72,10 @@ struct AskView: View {
                                 .accessibilityIdentifier("ask-place")
                             PackButton(title: "Open its page", icon: "book") { openHit(top) }
                             PackButton(title: "Done, what's next", icon: "checkmark") { doneThenNext(top) }
+                        }
+                        if let page, let g = loaded.pack.guide(page) {
+                            PackButton(title: "Open \(g.title)", icon: "book") { path.append(.guide(page)) }
+                                .accessibilityIdentifier("ask-open-guide")
                         }
                     }
                     if let next {
@@ -101,11 +108,14 @@ struct AskView: View {
         Feedback.tap()
         typing = false
         let pack = loaded.pack
-        let found = Guide.answer(q, in: pack, difficulty: model.progress(pack.id).difficulty)
+        let progress = model.progress(pack.id)
+        let found = Guide.answer(q, in: pack, difficulty: progress.difficulty,
+                                 hidden: Engine(pack: pack).hiddenGuides(progress))
         asked = q
         next = nil
         worded = nil
         top = found?.link
+        page = found?.page
         notes = found?.notes ?? []
         answer = found?.text ?? "I couldn't find that in this guide. Try other words, or tell Claude it's missing."
         // The phone's own model writes a short answer from the passages the guide found; the guide's words stay under it.
@@ -129,7 +139,7 @@ struct AskView: View {
         switch hit.kind {
         case .step: path.append(.step(hit.id))
         case .quest: path.append(.quest(hit.id))
-        case .fact: break
+        case .fact, .guide: break
         }
     }
 

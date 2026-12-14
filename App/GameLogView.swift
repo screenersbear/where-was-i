@@ -196,6 +196,7 @@ struct GameLog: View {
                 Text("MISSABLE · \(missable.uppercased())").font(.system(size: 10, weight: .bold)).tracking(1)
                     .foregroundStyle(style.accent2)
             }
+            TimingTag(timing: e.timing)
         }
     }
 

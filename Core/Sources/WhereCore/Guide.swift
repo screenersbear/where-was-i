@@ -10,6 +10,8 @@ public enum Guide {
         public var notes: [Search.Hit]
         /// A quest or story step to open, only when that page is the answer.
         public var link: Search.Hit?
+        /// A boss, build or gear page the answer came from.
+        public var page: String?
     }
 
     /// Words that mean the same thing to a player, by their stem.
@@ -77,7 +79,7 @@ public enum Guide {
         var title: Set<String> = []   // a fact's own question
     }
 
-    static func passages(_ pack: Pack, difficulty: String?) -> [Passage] {
+    static func passages(_ pack: Pack, difficulty: String?, hidden: Set<String> = []) -> [Passage] {
         var out: [Passage] = []
         func add(_ kind: Search.Hit.Kind, _ id: String, _ title: String, _ text: String, strong: String, body: String) {
             out.append(Passage(hit: Search.Hit(kind: kind, id: id, title: title, text: text, score: 0),
@@ -99,16 +101,42 @@ public enum Guide {
             let body = ([s.place, s.boss].compactMap { $0 } + s.directions + s.meet).joined(separator: " ")
             add(.step, s.id, s.title, body, strong: s.title, body: body)
         }
+        // Each section of a boss, build or gear page is its own passage, so "what is X weak to" finds that section.
+        for g in pack.guides ?? [] where !hidden.contains(g.id) {
+            let name = ([g.title, g.who].compactMap { $0 } + (g.keywords ?? [])).joined(separator: " ")
+            let kind = g.kind == "boss" ? "boss fight beat" : (g.kind == "build" ? "build setup materia equipment" : "gear upgrade")
+            if let weak = g.weak, !weak.isEmpty {
+                let text = "\(g.title) is weak to \(weak.joined(separator: ", "))."
+                    + (g.resist.map { $0.isEmpty ? "" : " It resists \($0.joined(separator: ", "))." } ?? "")
+                add(.guide, g.id, g.title, text, strong: name + " weak weakness " + kind, body: text)
+            }
+            for section in g.sections {
+                let text = "\(g.title), \(section.title.lowercased()): " + section.lines.joined(separator: " ")
+                add(.guide, g.id, g.title, text, strong: name + " " + section.title + " " + kind, body: section.lines.joined(separator: " "))
+            }
+        }
+        // Don't-miss hints answer "anything I can miss here", "hidden boss", "come back later".
+        for h in pack.hints ?? [] where !hidden.contains(h.id) {
+            let text = ([h.clue] + (h.how ?? [])).joined(separator: " ")
+            let place = h.area.flatMap { pack.area($0)?.name } ?? ""
+            let words = h.label + " " + place
+                + (h.kind == "hidden-fight" ? " hidden secret optional boss fight unlock" : "")
+                + (h.kind == "missable" ? " miss missable missed lose before late" : "")
+                + (h.kind == "come-back" ? " come back return later revisit" : "")
+                + (h.kind == "locked-after" ? " closes locked shut leave later" : "")
+            add(.fact, h.id, h.label, text, strong: words, body: text + " " + (h.quest.map { pack.title(of: $0) } ?? ""))
+        }
         return out
     }
 
     /// The passages that fit the question, best first.
-    public static func find(_ question: String, in pack: Pack, difficulty: String? = nil, limit: Int = 6) -> [Search.Hit] {
+    public static func find(_ question: String, in pack: Pack, difficulty: String? = nil, hidden: Set<String> = [],
+                            limit: Int = 6) -> [Search.Hit] {
         let terms = Array(Set(stems(question)))
         guard !terms.isEmpty else { return [] }
         let how = asksHow(question)
         var best: [String: Search.Hit] = [:]
-        for p in passages(pack, difficulty: difficulty) {
+        for p in passages(pack, difficulty: difficulty, hidden: hidden) {
             var score = 0
             for t in terms {
                 if p.strong.contains(t) { score += 6 } else if p.body.contains(t) { score += 2 }
@@ -119,7 +147,7 @@ public enum Guide {
             guard score > 0 else { continue }
             // The question is the fact's own question, in his words or nearly.
             if !p.title.isEmpty && p.title == Set(terms) { score += 12 } else if !p.title.isEmpty && Set(terms).isSubset(of: p.title) { score += 6 }
-            if p.hit.kind == .fact && how { score *= 2 }
+            if (p.hit.kind == .fact || p.hit.kind == .guide) && how { score *= 2 }
             var hit = p.hit
             hit.score = score
             let key = "\(hit.kind)-\(hit.id)-\(hit.text.prefix(40))"
@@ -130,9 +158,18 @@ public enum Guide {
 
     /// The plain answer. A quest or step is linked only when its own name is in the question,
     /// or when nothing about how the game works fits.
-    public static func answer(_ question: String, in pack: Pack, difficulty: String? = nil) -> Answer? {
-        let notes = find(question, in: pack, difficulty: difficulty)
+    public static func answer(_ question: String, in pack: Pack, difficulty: String? = nil,
+                              hidden: Set<String> = []) -> Answer? {
+        let notes = find(question, in: pack, difficulty: difficulty, hidden: hidden)
         guard let top = notes.first else { return nil }
+        if top.kind == .guide {
+            var text = top.text
+            if let second = notes.dropFirst().first(where: { $0.kind == .guide && $0.id == top.id }),
+               second.score * 4 >= top.score * 3 {
+                text += " " + second.text
+            }
+            return Answer(text: text, notes: notes, link: nil, page: top.id)
+        }
         if top.kind == .fact {
             var text = top.text
             if let second = notes.dropFirst().first(where: { $0.kind == .fact && $0.id != top.id }),

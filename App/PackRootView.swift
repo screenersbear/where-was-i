@@ -1,7 +1,9 @@
 import SwiftUI
 
 enum Route: Hashable {
-    case findSpot, step(String), quest(String), sideQuests, ask, stats, replayCheck, missed, howItWorks
+    case findSpot, step(String), quest(String), sideQuests, ask, stats, replayCheck, missed, howItWorks, guides, guide(String), hints
+    /// The quest map, opened on one quest or step when given.
+    case map(String?)
 }
 
 /// Inside one game: its own colours and a stack of pages.
@@ -10,6 +12,8 @@ struct PackRootView: View {
     let loaded: LoadedPack
     @State private var path: [Route] = []
     @State private var askDifficulty = false
+    /// The quest menu's tab, here so Rebirth's tab strip on the map can switch it.
+    @State private var logTab = ""
 
     /// The first time he opens a game with difficulties, it asks which one he plays on.
     /// Screen tests only see the question when they ask for it.
@@ -22,7 +26,7 @@ struct PackRootView: View {
     var body: some View {
         let style = PackStyle(LookPreview.apply(loaded.pack.theme))
         NavigationStack(path: $path) {
-            PackHomeView(loaded: loaded, path: $path)
+            PackHomeView(loaded: loaded, path: $path, logTab: $logTab)
                 .navigationDestination(for: Route.self) { route in
                     Group {
                         switch route {
@@ -35,6 +39,10 @@ struct PackRootView: View {
                         case .replayCheck: ReplayCheckView(loaded: loaded, path: $path)
                         case .missed: MissedView(loaded: loaded)
                         case .howItWorks: HowItWorksView(loaded: loaded)
+                        case .guides: GuidesView(loaded: loaded)
+                        case .guide(let id): GuidePageView(loaded: loaded, id: id)
+                        case .map(let id): QuestMapView(loaded: loaded, focus: id, path: $path, logTab: $logTab)
+                        case .hints: HintsView(loaded: loaded)
                         }
                     }
                     .packPage(loaded: loaded, page: route.pageName(loaded.pack))
@@ -43,6 +51,7 @@ struct PackRootView: View {
         .tint(style.accent)
         .environment(\.packStyle, style)
         .environment(\.openRoute, OpenRouteAction { path.append($0) })
+        .environment(\.mapLinks, MapLinks(pack: loaded.pack))
         .preferredColorScheme(style.scheme)
         .onAppear {
             // A tab on the shelf's front book opens its part straight away.
@@ -72,6 +81,10 @@ extension Route {
         case .replayCheck: return "What I've done"
         case .missed: return "What I missed"
         case .howItWorks: return "How the game works"
+        case .guides: return "Bosses and builds"
+        case .guide(let id): return pack.guide(id)?.title ?? "Guide"
+        case .map: return "Map"
+        case .hints: return "Don't miss"
         }
     }
 }

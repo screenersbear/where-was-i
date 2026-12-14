@@ -33,6 +33,7 @@ struct ReplayHome: View {
                 } else {
                     Text("After the credits").font(style.title(24)).foregroundStyle(style.ink)
                 }
+                ChapterSwitchLink(loaded: loaded)
                 Text(total == 0 ? "You've done everything this guide knows about."
                      : "\(total) things left across the game. Spoilers are relaxed, since you know the story.")
                     .font(.callout).foregroundStyle(style.dim)

@@ -8,9 +8,35 @@ struct PackHomeView: View {
     @Environment(\.packStyle) private var style
     let loaded: LoadedPack
     @Binding var path: [Route]
+    /// The quest menu's tab, kept by the book so Rebirth's map can switch it.
+    @Binding var logTab: String
     @State private var showAllRecap = false
 
     var body: some View {
+        Group {
+            // A pack dressed as its game gets the game's own quest menu; the rest keep the guide page.
+            if style.lookKind != .plain { GameMenuHome(loaded: loaded, path: $path, tab: $logTab) } else { guideHome }
+        }
+        .packPage(loaded: loaded, page: "Home")
+        // A game's menu draws its own top row with the way back in it (Lightning Returns' chevron beside the
+        // doomsday clock, Rebirth's and Red Dead's shelf button beside the title), so no tall bar above it.
+        .toolbar(style.lookKind != .plain ? Visibility.hidden : Visibility.automatic, for: .navigationBar)
+        .toolbar {
+            if style.lookKind == .plain {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button { Feedback.tap(); model.backToShelf() } label: {
+                        Label("Shelf", systemImage: "books.vertical").labelStyle(.titleAndIcon)
+                            .font(.system(size: 15, weight: .regular))
+                            .frame(minHeight: 44)
+                    }
+                    .accessibilityIdentifier("back-to-shelf")
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var guideHome: some View {
         let pack = loaded.pack
         let engine = Engine(pack: pack)
         let progress = model.progress(pack.id)
@@ -35,23 +61,13 @@ struct PackHomeView: View {
                         AreaChoiceCard(loaded: loaded, starts: [step] + choices, progress: progress, path: $path)
                     } else if let step = next.first { nextCard(step, progress: progress) }
                     if pack.stats.contains(where: { $0.kind == "number" }) { StatsCheck(loaded: loaded) }
+                    DontMissCard(loaded: loaded, area: (next.first?.area)) { path.append(.hints) }
                 }
                 contents(progress)
                 // The game's own log, rebuilt, in every mode: replay shows all of it, a first run only what he's found.
                 GameLog(loaded: loaded)
             }
             .padding(20)
-        }
-        .packPage(loaded: loaded, page: "Home")
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button { Feedback.tap(); model.backToShelf() } label: {
-                    Label("Shelf", systemImage: "books.vertical").labelStyle(.titleAndIcon)
-                        .font(.system(size: 15, weight: .regular))
-                        .frame(minHeight: 44)
-                }
-                .accessibilityIdentifier("back-to-shelf")
-            }
         }
     }
 
@@ -131,9 +147,16 @@ struct PackHomeView: View {
         }
         rows.append(("All progress", "Tick off what you've done, area by area", "Side quests and progress", .sideQuests))
         rows.append(("Ask a question", "By voice or typing", "Ask a question", .ask))
+        if loaded.pack.hasMaps { rows.append(("Quest map", "Where each quest is, and what's open", "open-map", .map(nil))) }
         if loaded.pack.facts.contains(where: { $0.title != nil }) || loaded.pack.difficulties != nil {
             let level = progress.difficulty.map { "Set for \($0)" } ?? "Getting stronger, time, shops, fights"
             rows.append(("How the game works", level, "how-it-works", .howItWorks))
+        }
+        if !(loaded.pack.guides ?? []).isEmpty {
+            rows.append(("Bosses and builds", "How to beat each fight, what to equip", "bosses-and-builds", .guides))
+        }
+        if !(loaded.pack.hints ?? []).isEmpty {
+            rows.append(("Don't miss", "Hidden fights, missables, places to come back to", "dont-miss-page", .hints))
         }
         rows.append(("My stats", "Kept for the next time", "My stats", .stats))
         return VStack(alignment: .leading, spacing: 0) {

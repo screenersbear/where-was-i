@@ -24,6 +24,8 @@ public struct LogEntry: Identifiable, Hashable {
     /// When it can be missed, in a few words ("Gone after Day 7", "Only in Chapter 3").
     public var missable: String?
     public var hours: Hours?
+    /// Quests only: whether it's open now, closing, paused, opening later or gone, from the story so far.
+    public var timing: QuestTiming?
 }
 
 public struct LogGroup: Identifiable, Hashable {
@@ -72,10 +74,9 @@ public extension Engine {
                 }
                     .sorted { $0.title.lowercased() < $1.title.lowercased() }
                 guard !quests.isEmpty else { continue }
-                let order: [LogState: Int] = [.started: 0, .open: 1, .later: 2, .done: 3]
+                // Started, closing, open, paused, later, gone, done; by name within each.
                 let entries = quests.map { entry($0, progress) }
-                    .filter { !(progress.isReplay == false && $0.state == .later && gone($0, progress)) }
-                    .sorted { (order[$0.state] ?? 9) < (order[$1.state] ?? 9) }
+                    .sorted { (Engine.logRank($0), $0.title.lowercased()) < (Engine.logRank($1), $1.title.lowercased()) }
                 groups.append(LogGroup(id: "\(tab.id)-\(area.id)", title: area.name, entries: entries, hidden: 0))
             }
         }
@@ -134,12 +135,17 @@ public extension Engine {
         progress.done.contains(id) || progress.active.contains(id) || nextUp(progress).contains { $0.id == id }
     }
 
-    private func gone(_ e: LogEntry, _ progress: GameProgress) -> Bool {
-        guard let q = pack.quest(e.id), let to = q.days?.to else { return false }
-        return progress.day > to
+    /// Where an entry sits in its group: started, closing, open, paused, later, gone, done.
+    static func logRank(_ e: LogEntry) -> Int {
+        if e.state == .started { return 0 }
+        if e.state == .done { return 6 }
+        if e.timing?.isGone == true { return 5 }
+        if e.state == .later { return 4 }
+        if e.timing?.isClosing == true { return 1 }
+        return e.timing?.isPausing == true ? 3 : 2
     }
 
-    private func entry(_ step: Step, _ progress: GameProgress, state: LogState) -> LogEntry {
+    func entry(_ step: Step, _ progress: GameProgress, state: LogState) -> LogEntry {
         let area = pack.area(step.area)?.name ?? step.area
         return LogEntry(id: step.id, title: step.title, isStory: true, kind: "story", area: step.area, state: state,
                         whereText: [area, step.place].compactMap { $0 }.joined(separator: " · "),
@@ -147,7 +153,7 @@ public extension Engine {
                         needs: nil, missable: nil, hours: state == .done ? nil : step.hours)
     }
 
-    private func entry(_ quest: Quest, _ progress: GameProgress) -> LogEntry {
+    func entry(_ quest: Quest, _ progress: GameProgress) -> LogEntry {
         let area = pack.area(quest.area)?.name ?? quest.area
         let lock = lockReason(quest, progress)
         var reason = lock.map(describe)
@@ -169,6 +175,7 @@ public extension Engine {
                         whereText: [area, quest.place ?? quest.giver].compactMap { $0 }.joined(separator: " · "),
                         next: state == .done || state == .later ? nil : (quest.questSteps?.first?.text ?? quest.directions.first),
                         needs: state == .done ? nil : needs,
-                        missable: state == .done ? nil : missable, hours: state == .done ? nil : quest.hours)
+                        missable: state == .done ? nil : missable, hours: state == .done ? nil : quest.hours,
+                        timing: state == .done ? nil : timing(quest, progress))
     }
 }
