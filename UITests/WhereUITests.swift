@@ -138,6 +138,30 @@ final class WhereUITests: XCTestCase {
         snap("23-log-ask")
         app.buttons["Done"].tap()
         XCTAssertTrue(flute.waitForExistence(timeout: 5))
+
+        flute.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["giver-hours"].waitForExistence(timeout: 5), "when the giver is around")
+        XCTAssertTrue(app.descendants(matching: .any)["quest-step-3"].exists, "the steps inside the quest")
+        snap("28-quest-steps")
+    }
+
+    /// Swiping across the shelf turns it and never opens a book; only a tap opens one.
+    func testShelfSwipeNeverOpensABook() throws {
+        app.launchArguments = ["-uiTest", "-shelfDemo"]
+        app.launch()
+        if app.buttons["back-to-shelf"].waitForExistence(timeout: 3) { app.buttons["back-to-shelf"].tap() }
+        XCTAssertTrue(app.staticTexts["shelf-title"].waitForExistence(timeout: 10))
+        let cover = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'cover-'")).firstMatch
+        XCTAssertTrue(cover.waitForExistence(timeout: 10))
+        for _ in 0..<3 {
+            cover.swipeLeft()
+            cover.swipeRight()
+        }
+        let start = cover.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: -60, dy: 0)))
+        XCTAssertFalse(app.staticTexts["pack-title"].waitForExistence(timeout: 2), "a swipe must not open a book")
+        XCTAssertTrue(app.staticTexts["shelf-title"].exists)
+        snap("27-shelf-after-swipes")
     }
 
     /// An area finished: the other areas come as choices in no fixed order, and picking one makes it current.

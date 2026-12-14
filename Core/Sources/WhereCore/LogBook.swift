@@ -166,7 +166,7 @@ public extension Engine {
         let needs = state == .later ? reason : quest.requiresText
         return LogEntry(id: quest.id, title: quest.title, isStory: false, kind: quest.kind, area: quest.area, state: state,
                         whereText: [area, quest.place ?? quest.giver].compactMap { $0 }.joined(separator: " · "),
-                        next: state == .done || state == .later ? nil : quest.directions.first,
+                        next: state == .done || state == .later ? nil : (quest.questSteps?.first?.text ?? quest.directions.first),
                         needs: state == .done ? nil : needs,
                         missable: state == .done ? nil : missable, hours: state == .done ? nil : quest.hours)
     }

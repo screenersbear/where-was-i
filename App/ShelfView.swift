@@ -8,6 +8,8 @@ struct ShelfView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var turn = Glide()
     @State private var dragStart: Double?
+    /// When the last swipe ended. A book opens only on a clean tap, never during or just after a swipe.
+    @State private var swipedAt = Date.distantPast
     @State private var cover = Glide()
     @State private var openingID: String?
     /// Screen tests and Reduce Motion get a still shelf: no float, no glides.
@@ -133,6 +135,7 @@ struct ShelfView: View {
         let box = geo.box(.front, CGRect(origin: .zero, size: geo.faceSize(.front)))
         let isFront = i == front
         Button {
+            guard cleanTap else { return }
             if isFront { open(loaded) } else { Feedback.tap(); glide(to: Double(i)) }
         } label: {
             Color.clear.frame(width: box.width, height: box.height).contentShape(Rectangle())
@@ -146,7 +149,7 @@ struct ShelfView: View {
         if isFront && openingID == nil && geo.isVisible(.tabs) {
             ForEach(Self.tabs.indices, id: \.self) { n in
                 let rect = geo.box(.tabs, ForeEdgeTabs.rect(n, in: geo.faceSize(.tabs)))
-                Button { open(loaded, route: Self.tabs[n].route(model.progress(loaded.id))) } label: {
+                Button { if cleanTap { open(loaded, route: Self.tabs[n].route(model.progress(loaded.id))) } } label: {
                     Color.clear.frame(width: max(rect.width + 24, 44), height: max(rect.height, 44)).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -166,14 +169,16 @@ struct ShelfView: View {
     ]
 
     private var turning: some Gesture {
-        DragGesture(minimumDistance: 10)
+        DragGesture(minimumDistance: 6)
             .onChanged { value in
                 guard openingID == nil else { return }
+                swipedAt = Date()
                 if dragStart == nil { dragStart = turn.value(at: Date()) }
                 let v = clamp((dragStart ?? 0) - Double(value.translation.width / spacing), give: 0.35)
                 turn = Glide(from: v, to: v)
             }
             .onEnded { value in
+                swipedAt = Date()
                 guard let start = dragStart else { return }
                 dragStart = nil
                 let target = clamp((start - Double(value.predictedEndTranslation.width / spacing)).rounded(), give: 0)
@@ -181,6 +186,9 @@ struct ShelfView: View {
                 glide(to: target)
             }
     }
+
+    /// True only for a tap that isn't part of a swipe: no swipe in progress and none in the last moment.
+    private var cleanTap: Bool { dragStart == nil && Date().timeIntervalSince(swipedAt) > 0.4 }
 
     private func glide(to target: Double) {
         let now = Date()

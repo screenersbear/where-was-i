@@ -73,7 +73,9 @@ struct QuestDetailView: View {
                     Card {
                         FactRow(label: "Where", value: [pack.area(q.area)?.name, q.place].compactMap { $0 }.joined(separator: " · "))
                         if let giver = q.giver { FactRow(label: "From", value: giver) }
-                        if let hours = q.hours { HoursLine(hours: hours, time: progress.time) }
+                        if let hours = q.hours {
+                            GiverHours(giver: q.giver, hours: hours, time: progress.time, oneSource: q.hoursSources == 1)
+                        }
                         if let days = q.days, days.from != nil || days.to != nil {
                             FactRow(label: "Days", value: dayText(days))
                         }
@@ -99,7 +101,11 @@ struct QuestDetailView: View {
                             Text(note).foregroundStyle(style.ink)
                         }
                     }
-                    Directions(lines: q.directions)
+                    if let steps = q.questSteps, !steps.isEmpty {
+                        QuestSteps(steps: steps, time: progress.time)
+                    } else {
+                        Directions(lines: q.directions)
+                    }
                     PageAsk(loaded: loaded, id: q.id)
                     if q.differ { SourcesDiffer() }
                     if q.count != nil {

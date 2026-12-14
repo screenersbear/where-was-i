@@ -184,8 +184,21 @@ public struct Quest: Codable, Hashable, Identifiable {
     public var category: String?
     public var places: [String]?
     public var hard: String?          // what Hard mode adds, like a manuscript
+    /// The steps inside the quest, in order, each with where and (in clock games) when.
+    public var questSteps: [QuestStep]?
+    /// How many guides agree on `hours` (when the quest giver is around); 1 means only one guide gives it.
+    public var hoursSources: Int?
 
     public var isSideQuest: Bool { kind == "side" || kind == "canvas" }
+}
+
+public struct QuestStep: Codable, Hashable {
+    public var text: String
+    public var place: String?
+    public var area: String?
+    public var hours: Hours?
+    public var hoursSources: Int?
+    public var missable: String?
 }
 
 public struct Fact: Codable, Hashable, Identifiable {

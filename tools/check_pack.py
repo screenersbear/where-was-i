@@ -47,6 +47,14 @@ def integrity(pack):
         hours = rec.get("hours")
         if hours and not (HHMM.match(hours["from"]) and HHMM.match(hours["to"])):
             problems.append("%s has hours %s" % (rec["id"], hours))
+        for n, st in enumerate(rec.get("questSteps") or [], 1):
+            if not st.get("text"):
+                problems.append("%s step %d has no text" % (rec["id"], n))
+            h = st.get("hours")
+            if h and not (HHMM.match(h["from"]) and HHMM.match(h["to"])):
+                problems.append("%s step %d has hours %s" % (rec["id"], n, h))
+            if st.get("area") and st["area"] not in areas and st["area"] != "other":
+                problems.append("%s step %d is in unknown area %s" % (rec["id"], n, st["area"]))
         if not rec.get("title"):
             problems.append("%s has no title" % rec["id"])
     for sid in pack.get("startDone", []):

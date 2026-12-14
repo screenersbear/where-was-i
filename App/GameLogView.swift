@@ -189,7 +189,10 @@ struct GameLog: View {
             if let needs = e.needs {
                 Text(needs).font(.footnote).foregroundStyle(style.dim).multilineTextAlignment(.leading)
             }
-            if let hours = e.hours { HoursLine(hours: hours, time: progress.time) }
+            if let hours = e.hours {
+                if e.isStory { HoursLine(hours: hours, time: progress.time) }
+                else { GiverHours(giver: nil, hours: hours, time: progress.time) }
+            }
             if let missable = e.missable {
                 Text("MISSABLE · \(missable.uppercased())").font(.system(size: 10, weight: .bold)).tracking(1)
                     .foregroundStyle(style.accent2)
