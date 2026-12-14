@@ -1,18 +1,20 @@
 import SwiftUI
 
 // Each part of the game menu, drawn the way its game draws it. The games' own versions live in
-// LRMenu.swift, RebirthMenu.swift and RDRMenu.swift.
+// LRMenu.swift, RebirthMenu.swift and RDRMenu.swift (rows and panels in LRInfoPanel, RebirthLog, RDRLog);
+// what is shown is worked out in MenuShown.swift, the page strip and region arrows are in MenuStrip.swift.
 
 struct MenuHeader: View {
     @Environment(\.packStyle) private var style
     let loaded: LoadedPack
     let progress: GameProgress
+    var onChapter: (() -> Void)? = nil
 
     var body: some View {
         switch style.lookKind {
         case .lr: LRHeader(loaded: loaded, progress: progress)
-        case .rebirth: RebirthHeader(loaded: loaded, progress: progress)
-        default: RDRHeader(loaded: loaded, progress: progress)
+        case .rebirth: RebirthHeader(loaded: loaded, progress: progress, onChapter: onChapter)
+        default: RDRHeader(loaded: loaded, progress: progress, onChapter: onChapter)
         }
     }
 }
@@ -21,14 +23,28 @@ struct MenuTabs: View {
     @Environment(\.packStyle) private var style
     let tabs: [MenuTab]
     let selection: String
+    /// The quest map, as Rebirth's Map tab. nil leaves it out.
+    var onMap: (() -> Void)? = nil
     let pick: (String) -> Void
 
     var body: some View {
         switch style.lookKind {
         case .lr: LRTabs(tabs: tabs, selection: selection, pick: pick)
-        case .rebirth: RebirthTabs(tabs: tabs, selection: selection, pick: pick)
-        default: RDRTiles(tabs: tabs, selection: selection, pick: pick)
+        case .rebirth: RebirthTabs(tabs: tabs, selection: selection, onMap: onMap, pick: pick)
+        default: RDRTabs(tabs: tabs, selection: selection, pick: pick)
         }
+    }
+}
+
+/// Red Dead's summary tile over the list: a paper map, how many are done and where camp is.
+struct MenuSummary: View {
+    @Environment(\.packStyle) private var style
+    let loaded: LoadedPack
+    let progress: GameProgress
+    let count: (done: Int, total: Int)
+
+    var body: some View {
+        if style.lookKind == .rdr2, count.total > 0 { RDRSummary(loaded: loaded, progress: progress, count: count) }
     }
 }
 
@@ -45,12 +61,14 @@ struct MenuColumns: View {
 struct MenuGroupHeader: View {
     @Environment(\.packStyle) private var style
     let title: String
+    /// The tab's short name, like "Side quests".
+    let kind: String
     let done: Int
     let total: Int
 
     var body: some View {
         switch style.lookKind {
-        case .lr: LRGroupHeader(title: title, done: done, total: total)
+        case .lr: LRGroupHeader(title: title, kind: kind, done: done, total: total)
         case .rebirth: RebirthGroupHeader(title: title, done: done, total: total)
         default: RDRGroupHeader(title: title, done: done, total: total)
         }
@@ -61,20 +79,36 @@ struct MenuRow: View {
     @Environment(\.packStyle) private var style
     let entry: LogEntry
     let selected: Bool
-    let progress: GameProgress
-    let pack: Pack
+    var isNext = false
+    var isNew = false
+    let loaded: LoadedPack
+    /// A small tag at the row's trailing end (chapter timing). nil shows nothing.
+    var timing: AnyView? = nil
 
     var body: some View {
+        let pack = loaded.pack
+        let quest = pack.quest(entry.id)
         switch style.lookKind {
-        case .lr: LRRow(entry: entry, selected: selected, stars: pack.quest(entry.id)?.stars,
-                        days: pack.quest(entry.id)?.days)
-        case .rebirth: RebirthCard(entry: entry, selected: selected, number: number,
-                                   from: entry.timing?.text?.hasPrefix("Opens in") == true ? pack.quest(entry.id)?.fromChapter : nil)
-        default: RDRRow(entry: entry, selected: selected)
+        case .lr:
+            LRRow(entry: entry, selected: selected, isNew: isNew, stars: quest?.stars, hours: hours(pack, quest),
+                  days: quest?.days, timing: timing)
+        case .rebirth:
+            RebirthCard(entry: entry, selected: selected, number: number(pack),
+                        chapter: pack.step(entry.id)?.chapter ?? quest?.fromChapter,
+                        from: entry.timing?.text?.hasPrefix("Opens in") == true ? quest?.fromChapter : nil,
+                        picture: MenuPictures.picture(loaded, id: entry.id), timing: timing)
+        default:
+            RDRRow(entry: entry, selected: selected, isNext: isNext, timing: timing)
         }
     }
 
-    private var number: Int {
+    /// When the giver is about: the quest's hours, "Any time" when it has none; a story step's own window.
+    private func hours(_ pack: Pack, _ quest: Quest?) -> String {
+        if let quest { return quest.hours?.text ?? "Any time" }
+        return pack.step(entry.id)?.hours?.text ?? "———"
+    }
+
+    private func number(_ pack: Pack) -> Int {
         if let i = pack.steps.sorted(by: { $0.order < $1.order }).firstIndex(where: { $0.id == entry.id }) { return i + 1 }
         let same = pack.quests.filter { $0.area == entry.area && $0.kind == entry.kind }
         return (same.firstIndex { $0.id == entry.id } ?? 0) + 1
@@ -114,53 +148,45 @@ struct MenuStart: View {
 }
 
 /// Picking a region, for logs that go region by region: arrows either side of the region's name and
-/// a dot for each region, like Rebirth's region band.
+/// a dot for each region. Rebirth draws its own blue region band.
 struct RegionPager: View {
     @Environment(\.packStyle) private var style
     let areas: [Area]
     let picked: String
+    /// The tab's short name, like "Quests", for the tally.
+    let kind: String
     let count: (done: Int, total: Int)
     let pick: (String) -> Void
 
     var body: some View {
+        if style.lookKind == .rebirth {
+            RebirthRegionBand(areas: areas, picked: picked, kind: kind, count: count, pick: pick)
+        } else {
+            plain
+        }
+    }
+
+    private var plain: some View {
         let i = areas.firstIndex { $0.id == picked } ?? 0
         let name = areas.indices.contains(i) ? areas[i].name : ""
-        HStack(spacing: 0) {
-            arrow("chevron.left", label: "Region before", id: "log-region-prev", to: i - 1)
+        return HStack(spacing: 0) {
+            RegionArrow(areas: areas, to: i - 1, back: true, ink: nameInk, pick: pick)
             VStack(alignment: .leading, spacing: 4) {
                 Text(style.capsTitles ? name.uppercased() : name)
                     .font(nameFont).foregroundStyle(nameInk).lineLimit(1).minimumScaleFactor(0.7)
                     .accessibilityIdentifier("log-region-\(picked)")
                     .accessibilityAddTraits(.isSelected)
-                HStack(spacing: 6) {
-                    ForEach(areas) { a in
-                        Circle().fill(a.id == picked ? nameInk : nameInk.opacity(0.35))
-                            .frame(width: a.id == picked ? 8 : 6, height: a.id == picked ? 8 : 6)
-                    }
-                }
-                .accessibilityHidden(true)
+                RegionDots(areas: areas, picked: picked, ink: nameInk)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Text("\(count.done)/\(count.total) Cleared")
+            Text("\(count.done) of \(count.total) done")
                 .font(.custom("AvenirNext-DemiBold", size: 12)).foregroundStyle(.white)
                 .padding(.horizontal, 8).padding(.vertical, 4)
                 .background(Capsule().fill(Color(hex: "#272727")))
-            arrow("chevron.right", label: "Next region", id: "log-region-next", to: i + 1)
+            RegionArrow(areas: areas, to: i + 1, back: false, ink: nameInk, pick: pick)
         }
         .padding(.vertical, 4)
         .background(band)
-    }
-
-    private func arrow(_ icon: String, label: String, id: String, to: Int) -> some View {
-        let ok = areas.indices.contains(to)
-        return Button { if ok { Feedback.tap(); pick(areas[to].id) } } label: {
-            Image(systemName: icon).font(.system(size: 15, weight: .bold)).foregroundStyle(nameInk)
-                .frame(width: 44, height: 44).opacity(ok ? 1 : 0.3)
-        }
-        .buttonStyle(PressStyle())
-        .disabled(!ok)
-        .accessibilityLabel(label)
-        .accessibilityIdentifier(id)
     }
 
     private var nameFont: Font {
@@ -176,73 +202,11 @@ struct RegionPager: View {
     @ViewBuilder
     private var band: some View {
         switch style.lookKind {
-        case .rebirth:
-            LinearGradient(colors: [Color(hex: "#3E7A3A"), Color(hex: "#0E350F"), Color(hex: "#0E350F").opacity(0.6)],
-                           startPoint: .leading, endPoint: .trailing)
         case .rdr2:
             Rectangle().fill(Color(hex: "#1E1D1C"))
                 .overlay(alignment: .bottom) { Rectangle().fill(Color(hex: "#C0C0C0").opacity(0.7)).frame(height: 1) }
         default:
             Rectangle().fill(.black.opacity(0.55))
-        }
-    }
-}
-
-/// The game's button hints along the bottom, here the guide's other pages.
-struct MenuBar: View {
-    @Environment(\.packStyle) private var style
-    let items: [MenuBarItem]
-    let go: (Route) -> Void
-
-    var body: some View {
-        HStack(spacing: style.lookKind == .rdr2 ? 6 : 2) {
-            if style.lookKind == .rdr2 { Spacer(minLength: 0) }
-            ForEach(items) { item in
-                Button { go(item.route) } label: {
-                    VStack(spacing: 3) {
-                        Image(systemName: item.icon).font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(glyphInk)
-                            .frame(width: 22, height: 22)
-                            .background(Circle().fill(glyph))
-                        Text(style.capsTitles ? item.label.uppercased() : item.label)
-                            .font(labelFont).foregroundStyle(labelInk).lineLimit(1)
-                    }
-                    .frame(minWidth: 56, maxWidth: style.lookKind == .rdr2 ? nil : .infinity, minHeight: 52)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(PressStyle())
-                .accessibilityLabel(item.full)
-                .accessibilityIdentifier(item.id)
-            }
-        }
-        .padding(.horizontal, 8)
-        .padding(.top, 4)
-        .background { barGround.ignoresSafeArea(edges: .bottom) }
-    }
-
-    private var labelFont: Font {
-        switch style.lookKind {
-        case .lr: return .system(size: items.count > 5 ? 9 : 10, weight: .heavy).width(items.count > 5 ? .standard : .expanded).italic()
-        case .rdr2: return .custom("AvenirNextCondensed-DemiBold", size: 13)
-        default: return .custom("AvenirNext-DemiBold", size: 11)
-        }
-    }
-
-    private var labelInk: Color { style.lookKind == .lr ? Color(hex: "#E4E1E0") : .white }
-    private var glyph: Color { style.lookKind == .rebirth ? .white : Color(hex: "#E4E1E0") }
-    private var glyphInk: Color { style.lookKind == .rebirth ? Color(hex: "#5C5E69") : .black }
-
-    @ViewBuilder
-    private var barGround: some View {
-        switch style.lookKind {
-        case .lr:
-            Color.black
-                .overlay(alignment: .top) { Rectangle().fill(Color(hex: "#D9D9D4").opacity(0.6)).frame(height: 1) }
-        case .rebirth:
-            Color(hex: "#5C5E69")
-        default:
-            Color(hex: "#101012")
-                .overlay(alignment: .top) { Rectangle().fill(Color(hex: "#C0C0C0").opacity(0.4)).frame(height: 1) }
         }
     }
 }

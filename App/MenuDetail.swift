@@ -31,16 +31,24 @@ struct MenuInfo {
     let stars: Int?
     let limit: String?
     let time: String?
+    /// Where it is, in a few words: the spot, else the area.
+    let placeName: String?
+    let reward: String?
+    /// The chapter it belongs to, for the chapter tag.
+    let chapter: Int?
 
     init(_ e: LogEntry, pack: Pack, progress: GameProgress, engine: Engine) {
         entry = e
         time = progress.time
         let area = pack.area(e.area)?.name ?? e.area
         var facts: [Fact] = []
+        reward = pack.quest(e.id)?.reward
         if let step = pack.step(e.id) {
             number = (pack.steps.sorted { $0.order < $1.order }.firstIndex(of: step) ?? 0) + 1
             kindLabel = step.chapter.map { pack.chapterName($0) } ?? "Main quest"
-            facts.append(Fact(label: "Location", value: [area, step.place].compactMap { $0 }.joined(separator: " · ")))
+            facts.append(Fact(label: "Where", value: [area, step.place].compactMap { $0 }.joined(separator: " · ")))
+            placeName = step.place ?? area
+            chapter = step.chapter
             if let boss = step.boss { facts.append(Fact(label: "Fight", value: boss)) }
             objectives = step.directions.enumerated().map {
                 Objective(id: $0.offset, text: $0.element, place: nil, hours: nil, missable: nil, oneSource: false)
@@ -57,7 +65,12 @@ struct MenuInfo {
             number = (same.firstIndex(of: q) ?? 0) + 1
             kindLabel = q.category ?? (q.kind == "canvas" ? "Canvas of Prayers" : "Side quest")
             if let giver = q.giver { facts.append(Fact(label: "Client", value: giver)) }
-            facts.append(Fact(label: "Location", value: [area, q.place].compactMap { $0 }.joined(separator: " · ")))
+            facts.append(Fact(label: "Where", value: [area, q.place].compactMap { $0 }.joined(separator: " · ")))
+            placeName = q.place ?? area
+            chapter = q.fromChapter
+            if e.state != .later, e.state != .done, let opens = q.requiresText.flatMap(Self.opens) {
+                facts.append(Fact(label: "Opens", value: opens))
+            }
             if let reward = q.reward { facts.append(Fact(label: "Reward", value: reward)) }
             if let fight = q.fight, let enemy = fight.enemy {
                 facts.append(Fact(label: "Fight", value: [enemy, fight.note].compactMap { $0 }.joined(separator: ". ")))
@@ -80,12 +93,25 @@ struct MenuInfo {
             hoursOneSource = q.hoursSources == 1
             stars = q.stars
             limit = q.days.flatMap(Self.days)
-            note = e.state == .later ? e.needs : (e.missable.map { "Missable: \($0)" } ?? e.needs)
+            // What it needs shows as Opens while it's open; the note keeps what can lose it, or why it's locked.
+            note = e.state == .later ? e.needs : e.missable.map { "Missable: \($0)" }
         } else {
             number = 0; kindLabel = ""; objectives = []; warning = nil; giver = nil; hours = nil
-            hoursOneSource = false; stars = nil; limit = nil; note = nil
+            hoursOneSource = false; stars = nil; limit = nil; note = nil; placeName = nil; chapter = nil
         }
         self.facts = facts
+    }
+
+    /// The facts a panel shows apart from who gives it, where and the reward, which some panels set out on their own.
+    var otherFacts: [Fact] { facts.filter { !["Client", "Where", "Reward"].contains($0.label) } }
+
+    /// "Opens after X." as the Opens line's "After X".
+    static func opens(_ text: String) -> String? {
+        var t = text.trimmingCharacters(in: .whitespaces)
+        if t.lowercased().hasPrefix("opens ") { t = String(t.dropFirst(6)) }
+        if t.hasSuffix(".") { t = String(t.dropLast()) }
+        guard !t.isEmpty else { return nil }
+        return t.prefix(1).uppercased() + t.dropFirst()
     }
 
     /// How far down the objectives he is: all ticked when done, the first one current otherwise.
@@ -110,26 +136,29 @@ struct MenuDetail: View {
     let boss: GuidePage?
     let guide: (String) -> Void
     let open: () -> Void
-    let ask: () -> Void
     let done: () -> Void
+    /// Show it on the quest map. nil leaves the button out.
+    var showOnMap: (() -> Void)? = nil
+    /// A small tag under the title (chapter timing). nil shows nothing.
+    var timing: AnyView? = nil
 
     var body: some View {
         Group {
             switch style.lookKind {
-            case .lr: LRInfoPanel(info: info) { actions }
-            case .rebirth: RebirthInfoPanel(info: info) { actions }
-            default: RDRInfoPanel(info: info) { actions }
+            case .lr: LRInfoPanel(info: info, timing: timing) { actions }
+            case .rebirth: RebirthInfoPanel(info: info, timing: timing) { actions }
+            default: RDRInfoPanel(info: info, timing: timing) { actions }
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("menu-detail")
     }
 
-    /// What he can do from the panel: finish the story step he's on, mark a quest done, open its full page, ask.
+    /// What he can do from the panel: finish the story step he's on, mark a quest done, open its full page,
+    /// see it on the map. Ask is in the hint bar along the bottom.
     private var actions: some View {
         let e = info.entry
         return VStack(spacing: 8) {
-            TimingTag(timing: e.timing, leading: true)
             if e.isStory && isNext && e.state != .done {
                 MenuActionButton(title: "Done, what's next", icon: "checkmark", primary: true, action: done)
                     .accessibilityIdentifier("done-next")
@@ -144,10 +173,9 @@ struct MenuDetail: View {
             HStack(spacing: 8) {
                 MenuActionButton(title: e.isStory ? "Where is that?" : "Full page", icon: "doc.text", action: open)
                     .accessibilityIdentifier("menu-open")
-                if e.state != .later {
-                    MenuActionButton(title: "Ask", icon: "magnifyingglass", action: ask)
-                        .accessibilityLabel("Ask about \(e.title)")
-                        .accessibilityIdentifier("menu-ask")
+                if let showOnMap {
+                    MenuActionButton(title: "Show on map", icon: "map", action: showOnMap)
+                        .accessibilityIdentifier("menu-show-on-map")
                 }
             }
         }

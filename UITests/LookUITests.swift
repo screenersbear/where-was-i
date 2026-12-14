@@ -34,6 +34,8 @@ final class LookUITests: XCTestCase {
         app.buttons["log-tab-side"].tap()
         let flute = app.buttons["log-q-reed-flute"]
         XCTAssertTrue(flute.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["menu-ask"].exists, "the hint bar along the bottom asks about the picked quest")
+        snap("54-lr-log")
         flute.tap()
         XCTAssertTrue(any("menu-objective-3").waitForExistence(timeout: 5), "the panel lists the quest's objectives")
         snap("35-look-lr-side")
@@ -45,7 +47,7 @@ final class LookUITests: XCTestCase {
 
     /// The chapter demo book in Rebirth's or Red Dead's look: placed in chapter 2 with Find my spot, then
     /// the story list and a region's quests with the picked quest's panel open.
-    private func chapterLook(_ look: String, number: Int) {
+    private func chapterLook(_ look: String, number: Int, log: String) {
         app.launchArguments = ["-uiTest", "-chapterDemo", "-demoLook", look]
         app.launch()
         if app.buttons["back-to-shelf"].waitForExistence(timeout: 3) { app.buttons["back-to-shelf"].tap() }
@@ -65,6 +67,8 @@ final class LookUITests: XCTestCase {
         XCTAssertTrue(any("log-region-dunes").waitForExistence(timeout: 5), "the log goes region by region")
         let goat = app.buttons["log-q-dunes-lost-goat"]
         XCTAssertTrue(goat.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["menu-ask"].exists, "the hint bar along the bottom asks about the picked quest")
+        snap(log)
         goat.tap()
         XCTAssertTrue(goat.isSelected)
         XCTAssertTrue(app.buttons["menu-open"].waitForExistence(timeout: 5))
@@ -75,7 +79,9 @@ final class LookUITests: XCTestCase {
         app.terminate()
     }
 
-    func testRebirthLook() throws { chapterLook("rebirth", number: 37) }
+    func testRebirthLook() throws { chapterLook("rebirth", number: 37, log: "55-rebirth-log") }
+    func testRedDeadLook() throws { chapterLook("rdr2", number: 40, log: "56-rdr2-log") }
+
 
     /// The chapter switch in Rebirth's look: placed in chapter 2, it lists the chapters (later ones by number
     /// only); going back to chapter 1 offers a replay, then loading chapter 2 shows when each quest can be done.
@@ -120,7 +126,6 @@ final class LookUITests: XCTestCase {
         snap("49-replay-timing")
         app.terminate()
     }
-    func testRedDeadLook() throws { chapterLook("rdr2", number: 40) }
 
     /// A boss page dressed in Lightning Returns' and Red Dead's looks, so full pages match the menus.
     func testBossPageInEachLook() throws {

@@ -1,9 +1,10 @@
 import SwiftUI
 
 /// Home for a pack dressed as its game: the game's own quest menu, not the guide-book page.
-/// A header like the game's (Lightning Returns' doomsday clock, Rebirth's tab bar, Red Dead's chapter title),
-/// the log's tabs, a list of entries with the game's selection marker, and the picked entry's information
-/// panel opening under it. The guide's other pages sit in a bar at the bottom, like the game's button hints.
+/// A header like the game's (Lightning Returns' doomsday clock, Rebirth's chapter chip, Red Dead's chapter
+/// title), the log's tabs, a list of entries with the game's selection marker, and the picked entry's
+/// information panel opening under it. The guide's other pages sit in a strip under the header; the game's
+/// button hints along the bottom act on the entry the cursor is on.
 struct GameMenuHome: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.packStyle) private var style
@@ -13,15 +14,33 @@ struct GameMenuHome: View {
     @State private var region = ""
     @State private var selected: String?
     @State private var asking: LogEntry?
+    @State private var switching = false
 
     private var pack: Pack { loaded.pack }
+
+    // MARK: Slots for parts that plug in
+
+    /// The chapter switch, opened from Rebirth's chapter chip and Red Dead's chapter title. nil leaves them plain.
+    private var chapterSwitch: (() -> Void)? {
+        pack.chapters == nil ? nil : { switching = true }
+    }
+    /// The quest map as Rebirth's Map tab. nil leaves the tab out. (Lightning Returns and Red Dead list it in pageItems.)
+    private var openMap: (() -> Void)? { nil }   // map
+    /// Show one entry on the quest map, from the hint bar and the panel. nil leaves the button out.
+    private func showOnMap(_ e: LogEntry) -> (() -> Void)? { nil }   // map
+    /// A small tag after an entry's title, in its row and its panel (chapter timing). nil shows nothing.
+    private func timingTag(_ e: LogEntry) -> AnyView? {
+        e.timing == nil ? nil : AnyView(TimingTag(timing: e.timing))
+    }
 
     var body: some View {
         let progress = model.progress(pack.id)
         let engine = Engine(pack: pack)
+        let shown = MenuShown(pack: pack, progress: progress, engine: engine, tab: tab, region: region, selected: selected)
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                MenuHeader(loaded: loaded, progress: progress)
+                MenuHeader(loaded: loaded, progress: progress, onChapter: chapterSwitch)
+                MenuBar(items: pageItems(progress)) { route in Feedback.tap(); path.append(route) }
                 if pack.has("replay") { ModeSwitch(loaded: loaded) }
                 if progress.isReplay {
                     ReplayHome(loaded: loaded, path: $path)
@@ -35,7 +54,7 @@ struct GameMenuHome: View {
                         AreaChoiceCard(loaded: loaded, starts: [step] + choices, progress: progress, path: $path)
                     }
                 }
-                questMenu(progress, engine)
+                questMenu(shown, progress, engine)
                 if !progress.isReplay, !progress.isEmpty, pack.stats.contains(where: { $0.kind == "number" }) {
                     StatsCheck(loaded: loaded)
                 }
@@ -44,69 +63,47 @@ struct GameMenuHome: View {
             .padding(.top, 10)
             .padding(.bottom, 28)
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            MenuBar(items: barItems(progress)) { route in Feedback.tap(); path.append(route) }
-        }
+        .safeAreaInset(edge: .bottom, spacing: 0) { MenuHints(hints: hints(shown)) }
         .onChange(of: progress.updatedAt) { region = "" }
         .sheet(item: $asking) { entry in askSheet(entry) }
+        .sheet(isPresented: $switching) {
+            ChapterSwitch(loaded: loaded)
+                .environment(\.packStyle, style)
+                .environmentObject(model)
+                .presentationDetents([.large])
+                .preferredColorScheme(style.scheme)
+        }
     }
 
     // MARK: The quest menu
 
     @ViewBuilder
-    private func questMenu(_ progress: GameProgress, _ engine: Engine) -> some View {
-        let layout = pack.logLayout
-        if let current = layout.tabs.first(where: { $0.id == tab }) ?? layout.tabs.first {
-            let tabs = layout.tabs.map { t in
-                MenuTab(id: t.id, title: t.title, count: count(engine.log(t, progress)))
+    private func questMenu(_ shown: MenuShown, _ progress: GameProgress, _ engine: Engine) -> some View {
+        if let current = shown.tab {
+            let tabs = pack.logLayout.tabs.map { t in
+                MenuTab(id: t.id, title: t.title, count: MenuShown.tally(engine.log(t, progress)))
             }
-            MenuTabs(tabs: tabs, selection: current.id) { pick in
+            let kind = MenuTab.short(current.title, dropLead: style.lookKind == .rebirth)
+            MenuTabs(tabs: tabs, selection: current.id, onMap: openMap, pick: { pick in
                 withAnimation(Motion.calm) { tab = pick; selected = nil }
-            }
-            let regional = layout.regions == true && !current.show.contains("story")
-            let picked = regionPick(current, progress, engine)
-            let paged = regional && !picked.areas.isEmpty
-            if paged {
-                RegionPager(areas: picked.areas, picked: picked.id,
-                            count: count(engine.log(current, progress, region: picked.id))) { id in
+            })
+            if shown.paged {
+                RegionPager(areas: shown.areas, picked: shown.region, kind: kind, count: shown.count, pick: { id in
                     withAnimation(Motion.calm) { region = id; selected = nil }
-                }
+                })
             }
-            let groups = engine.log(current, progress, region: regional ? picked.id : nil)
-            let entries = groups.flatMap(\.entries)
-            let pick = entries.first { $0.id == selected }?.id ?? defaultPick(entries)
+            MenuSummary(loaded: loaded, progress: progress, count: shown.count)
             MenuColumns(story: current.show.contains("story"))
-            if groups.isEmpty {
+            if shown.groups.isEmpty {
                 Text("Nothing here yet.").foregroundStyle(style.dim).padding(.vertical, 12)
             }
-            ForEach(groups) { group in
-                VStack(alignment: .leading, spacing: 4) {
-                    if !paged || groups.count > 1 {
-                        MenuGroupHeader(title: group.title, done: group.entries.filter { $0.state == .done }.count,
+            ForEach(shown.groups) { group in
+                VStack(alignment: .leading, spacing: style.lookKind == .lr ? 0 : 6) {
+                    if !shown.paged || shown.groups.count > 1 {
+                        MenuGroupHeader(title: group.title, kind: kind, done: group.entries.filter { $0.state == .done }.count,
                                         total: group.entries.count + group.hidden)
                     }
-                    ForEach(group.entries) { e in
-                        Button {
-                            Feedback.tap()
-                            withAnimation(Motion.calm) { selected = e.id }
-                        } label: {
-                            MenuRow(entry: e, selected: e.id == pick, progress: progress, pack: pack)
-                        }
-                        .buttonStyle(PressStyle())
-                        .accessibilityIdentifier("log-\(e.id)")
-                        .accessibilityAddTraits(e.id == pick ? .isSelected : [])
-                        if e.id == pick {
-                            MenuDetail(info: MenuInfo(e, pack: pack, progress: progress, engine: engine),
-                                       isNext: engine.nextUp(progress).first?.id == e.id,
-                                       boss: bossPage(e, progress, engine),
-                                       guide: { id in path.append(.guide(id)) },
-                                       open: { path.append(e.isStory ? .step(e.id) : .quest(e.id)) },
-                                       ask: { asking = e },
-                                       done: { model.markDone(e.id, pack: pack) })
-                            .id(e.id)
-                            .transaction { $0.animation = nil }
-                        }
-                    }
+                    ForEach(group.entries) { e in entryRow(e, shown, progress, engine) }
                     if group.hidden > 0 {
                         Text(group.hidden == 1 ? "1 more step further on, kept hidden."
                              : "\(group.hidden) more steps further on, kept hidden.")
@@ -117,6 +114,39 @@ struct GameMenuHome: View {
         }
     }
 
+    @ViewBuilder
+    private func entryRow(_ e: LogEntry, _ shown: MenuShown, _ progress: GameProgress, _ engine: Engine) -> some View {
+        let on = e.id == shown.picked?.id
+        Button {
+            Feedback.tap()
+            model.markOpened(e.id, packID: pack.id)
+            withAnimation(Motion.calm) { selected = e.id }
+        } label: {
+            MenuRow(entry: e, selected: on, isNext: shown.next == e.id, isNew: isNew(e, progress),
+                    loaded: loaded, timing: timingTag(e))
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityIdentifier("log-\(e.id)")
+        .accessibilityAddTraits(on ? .isSelected : [])
+        if on {
+            MenuDetail(info: MenuInfo(e, pack: pack, progress: progress, engine: engine),
+                       isNext: shown.next == e.id,
+                       boss: bossPage(e, progress, engine),
+                       guide: { id in path.append(.guide(id)) },
+                       open: { path.append(e.isStory ? .step(e.id) : .quest(e.id)) },
+                       done: { model.markDone(e.id, pack: pack) },
+                       showOnMap: showOnMap(e),
+                       timing: timingTag(e))
+            .id(e.id)
+            .transaction { $0.animation = nil }
+        }
+    }
+
+    /// The game's NEW tag: a quest open to him that he hasn't opened in the log yet (not while replaying).
+    private func isNew(_ e: LogEntry, _ progress: GameProgress) -> Bool {
+        !e.isStory && e.state == .open && !progress.isReplay && !(progress.opened ?? []).contains(e.id)
+    }
+
     /// The boss page for this entry's fight, once a first run may show it.
     private func bossPage(_ e: LogEntry, _ progress: GameProgress, _ engine: Engine) -> GuidePage? {
         guard let g = e.isStory ? pack.bossGuide(forStep: e.id) : pack.bossGuide(forQuest: e.id),
@@ -124,31 +154,38 @@ struct GameMenuHome: View {
         return g
     }
 
-    private func count(_ groups: [LogGroup]) -> (done: Int, total: Int) {
-        let all = groups.flatMap(\.entries)
-        return (all.filter { $0.state == .done }.count, all.count + groups.reduce(0) { $0 + $1.hidden })
-    }
+    // MARK: The hints along the bottom, about the entry the cursor is on
 
-    /// The region shown: the one he picked, or where he is now, so the menu follows him after Find my spot.
-    private func regionPick(_ current: LogTab, _ progress: GameProgress, _ engine: Engine) -> (id: String, areas: [Area]) {
-        let chapterArea = engine.currentChapter(progress).flatMap { pack.chapter($0)?.area }
-        let here = engine.nextUp(progress).first?.area ?? chapterArea ?? pack.areas.first?.id ?? ""
-        let reached = engine.reachedAreas(progress)
-        let areas = pack.areas.filter { a in
-            (reached?.contains(a.id) ?? true) && pack.quests.contains { $0.area == a.id && current.show.contains($0.kind) }
+    private func hints(_ shown: MenuShown) -> [MenuHint] {
+        var list: [MenuHint] = []
+        if style.lookKind == .lr, let tab = shown.tab {
+            // Lightning Returns keeps the tab's tally at the left; it opens all progress.
+            let name = MenuTab.short(tab.title)
+            list.append(MenuHint(id: "Side quests and progress", label: "\(name) \(shown.count.done) / \(shown.count.total)",
+                                 full: "\(name), \(shown.count.done) of \(shown.count.total) done. All progress",
+                                 glyph: "circle", lead: true, action: { path.append(.sideQuests) }))
         }
-        let want = region.isEmpty ? here : region
-        return (areas.contains { $0.id == want } ? want : areas.first?.id ?? "", areas)
+        if let e = shown.picked, e.state != .later {
+            list.append(MenuHint(id: "menu-ask", label: "Ask", full: "Ask about \(e.title)", glyph: "triangle",
+                                 action: { asking = e }))
+        } else {
+            list.append(MenuHint(id: "menu-ask", label: "Ask", full: "Ask a question", glyph: "triangle",
+                                 action: { path.append(.ask) }))
+        }
+        if let e = shown.picked, let map = showOnMap(e) {
+            list.append(MenuHint(id: "menu-map", label: "Show on map", full: "Show \(e.title) on the map",
+                                 glyph: style.lookKind == .rdr2 ? "square" : "circle", action: map))
+        }
+        if style.lookKind == .rdr2 {
+            list.append(MenuHint(id: "menu-back", label: "Back", full: "Back to the shelf", glyph: "circle",
+                                 action: { model.backToShelf() }))
+        }
+        return list
     }
 
-    /// Like the game, the cursor starts on what he's doing: the first started entry, then the first open one.
-    private func defaultPick(_ entries: [LogEntry]) -> String? {
-        (entries.first { $0.state == .started } ?? entries.first { $0.state == .open } ?? entries.first)?.id
-    }
+    // MARK: The strip of the guide's other pages
 
-    // MARK: The bar of other pages
-
-    private func barItems(_ progress: GameProgress) -> [MenuBarItem] {
+    private func pageItems(_ progress: GameProgress) -> [MenuBarItem] {
         var items: [MenuBarItem] = []
         if progress.isReplay {
             items.append(MenuBarItem(label: "Done", full: "What I've done", icon: "checklist", id: "replay-check", route: .replayCheck))
@@ -156,8 +193,12 @@ struct GameMenuHome: View {
         } else {
             items.append(MenuBarItem(label: "My spot", full: "Find my spot", icon: "location.viewfinder", id: "find-my-spot", route: .findSpot))
         }
-        items.append(MenuBarItem(label: "Progress", full: "All progress", icon: "list.bullet", id: "Side quests and progress", route: .sideQuests))
+        // Lightning Returns has its tally in the hint bar, which opens the same page.
+        if style.lookKind != .lr {
+            items.append(MenuBarItem(label: "Progress", full: "All progress", icon: "list.bullet", id: "Side quests and progress", route: .sideQuests))
+        }
         items.append(MenuBarItem(label: "Ask", full: "Ask a question", icon: "magnifyingglass", id: "Ask a question", route: .ask))
+        // map: the quest map's item goes here for Lightning Returns and Red Dead (Rebirth has it as a tab).
         if !(pack.guides ?? []).isEmpty {
             items.append(MenuBarItem(label: "Bosses", full: "Bosses and builds", icon: "shield", id: "bosses-and-builds", route: .guides))
         }

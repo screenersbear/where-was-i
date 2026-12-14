@@ -35,25 +35,23 @@ struct LRHeader: View {
 
     var body: some View {
         let pack = loaded.pack
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(pack.platform.uppercased()).font(LR.wide(10, .bold)).tracking(1.5).foregroundStyle(LR.dim)
-                    Text(pack.title.uppercased()).font(LR.wide(19)).tracking(1).foregroundStyle(.white)
-                        .lineLimit(3).minimumScaleFactor(0.7)
-                        .accessibilityIdentifier("pack-title")
-                }
-                Spacer(minLength: 8)
-                if pack.has("clock"), !progress.isEmpty { hud(pack) }
+        HStack(alignment: .center) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(pack.platform.uppercased()).font(LR.wide(9, .bold)).tracking(1.5).foregroundStyle(LR.dim)
+                Text(pack.title).font(.custom("AvenirNext-MediumItalic", size: 17)).foregroundStyle(.white)
+                    .lineLimit(2).minimumScaleFactor(0.7)
+                    .accessibilityIdentifier("pack-title")
             }
-            KinkRail().stroke(LR.silver.opacity(0.7), lineWidth: 1).frame(height: 6).accessibilityHidden(true)
+            Spacer(minLength: 8)
+            if pack.has("clock"), !progress.isEmpty { hud(pack) }
         }
     }
 
-    /// The doomsday clock: Day plate, days left on bronze, and the ring clock. Tap it to change the day or time.
+    /// The doomsday clock: the Day plate, days left, and the ring clock. Tap it to change the day or time.
     private func hud(_ pack: Pack) -> some View {
         let last = pack.clock?.extraDay ?? pack.clock?.maxDays ?? 13
         let maxDays = pack.clock?.maxDays ?? last
+        let left = max(maxDays - progress.day, 0)
         return Menu {
             Section("Day") {
                 ForEach(1...last, id: \.self) { d in
@@ -65,32 +63,28 @@ struct LRHeader: View {
                 ForEach(0..<24, id: \.self) { h in Button(String(format: "%02d:00", h)) { setTime(String(format: "%02d:00", h)) } }
             }
         } label: {
-            HStack(spacing: 8) {
-                VStack(alignment: .trailing, spacing: 3) {
-                    Text("Day \(progress.day)").font(.custom("AvenirNext-HeavyItalic", size: 20))
-                        .foregroundStyle(Color(hex: "#ECE0C9"))
-                        .padding(.horizontal, 10).padding(.vertical, 2)
-                        .background(SlantBar().fill(Color.black.opacity(0.7))
-                            .overlay(alignment: .top) { Rectangle().fill(Color(hex: "#EBE894")).frame(height: 1.5) })
-                    Text("\(max(maxDays - progress.day, 0)) Days Left").font(.custom("AvenirNext-BoldItalic", size: 12))
-                        .foregroundStyle(Color(hex: "#F0E8D4"))
-                        .padding(.horizontal, 8).padding(.vertical, 2)
-                        .background(LinearGradient(colors: [Color(hex: "#40301C"), Color(hex: "#7A613D")],
-                                                   startPoint: .leading, endPoint: .trailing))
+            HStack(spacing: 10) {
+                VStack(alignment: .trailing, spacing: 0) {
+                    Text("Day \(progress.day)").font(.custom("AvenirNext-Medium", size: 28)).foregroundStyle(Color(hex: "#F2EEE6"))
+                    Text(String(format: "%02d Days Left", left)).font(.custom("AvenirNext-Medium", size: 13)).tracking(0.5)
+                        .foregroundStyle(Color(hex: "#D6C49A"))
                 }
                 ZStack {
-                    Circle().fill(Color(hex: "#2B2924"))
-                    Circle().strokeBorder(Color(hex: "#D4D0C3"), lineWidth: 3)
-                    Circle().trim(from: 0, to: dayFraction).stroke(LR.teal, style: StrokeStyle(lineWidth: 3))
-                        .rotationEffect(.degrees(-90)).padding(6)
+                    Circle().fill(Color(hex: "#0E141B"))
+                    Circle().strokeBorder(Color(hex: "#D4D0C3"), lineWidth: 2)
+                    Circle().trim(from: 0, to: dayFraction).stroke(LR.teal.opacity(0.8), style: StrokeStyle(lineWidth: 2))
+                        .rotationEffect(.degrees(-90)).padding(5)
+                    Capsule().fill(Color(hex: "#E0B85A")).frame(width: 2, height: 16).offset(y: -8)
+                        .rotationEffect(.degrees(Double(dayFraction) * 360))
                     Text(progress.time ?? "SET").font(.custom("AvenirNext-DemiBold", size: 13)).monospacedDigit()
                         .foregroundStyle(.white)
+                        .padding(.horizontal, 3).background(Color(hex: "#0E141B").opacity(0.8))
                 }
-                .frame(width: 64, height: 64)
+                .frame(width: 60, height: 60)
             }
             .contentShape(Rectangle())
         }
-        .accessibilityLabel("Day \(progress.day) of \(maxDays)\(progress.time.map { ", about \($0)" } ?? ""). Change the day or time")
+        .accessibilityLabel("Day \(progress.day) of \(maxDays), \(left) days left\(progress.time.map { ", about \($0)" } ?? ""). Change the day or time")
         .accessibilityIdentifier("doomsday-clock")
     }
 
@@ -104,29 +98,47 @@ struct LRHeader: View {
     private func setTime(_ t: String?) { Feedback.tap(); model.update(loaded.pack.id) { $0.time = t } }
 }
 
+/// The HELP line, the menu's name at the right, then the tabs in thin wide italics, the one picked underlined.
 struct LRTabs: View {
     let tabs: [MenuTab]
     let selection: String
     let pick: (String) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text("QUESTS").font(LR.wide(22)).tracking(2).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                HStack(spacing: 3) {
+                    Rectangle().fill(LR.silver).frame(width: 12, height: 1).rotationEffect(.degrees(-30))
+                    Text("HELP").font(LR.wide(10, .regular)).tracking(1).foregroundStyle(LR.dim)
+                }
+                Text("Pick a quest to see where it is.").font(.custom("AvenirNext-Regular", size: 15)).foregroundStyle(LR.row)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityElement(children: .combine)
+            Rectangle().fill(LR.silver.opacity(0.6)).frame(height: 1).padding(.horizontal, -14)
+            HStack {
+                Spacer()
+                Text("Quests").font(.custom("AvenirNext-Medium", size: 15)).foregroundStyle(.white)
+                    .overlay(alignment: .bottom) { Rectangle().fill(.white).frame(height: 1).offset(y: 3) }
+                    .accessibilityAddTraits(.isHeader)
+            }
+            .padding(.top, 4)
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 4) {
+                HStack(spacing: 6) {
                     ForEach(tabs) { t in
                         let on = t.id == selection
                         Button { Feedback.tap(); pick(t.id) } label: {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(t.title.uppercased()).font(LR.wide(12, on ? .heavy : .semibold)).tracking(0.8)
-                                    .foregroundStyle(on ? .white : LR.dim)
-                                KinkRail(at: 0.7).stroke(on ? LR.teal : LR.silver.opacity(0.25), lineWidth: on ? 2 : 1)
-                                    .frame(height: 4)
-                            }
-                            .padding(.horizontal, 8).frame(minHeight: 44)
-                            .contentShape(Rectangle())
+                            Text(MenuTab.short(t.title).uppercased()).font(LR.wide(12, on ? .medium : .regular)).tracking(1)
+                                .foregroundStyle(on ? .white : LR.dim)
+                                .padding(.horizontal, 8).padding(.vertical, 6)
+                                .overlay(alignment: .bottom) {
+                                    Rectangle().fill(on ? Color.white : .clear).frame(height: 1.5)
+                                }
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
                         }
                         .buttonStyle(PressStyle())
+                        .accessibilityLabel("\(t.title), \(t.count.done) of \(t.count.total) done")
                         .accessibilityIdentifier("log-tab-\(t.id)")
                         .accessibilityAddTraits(on ? .isSelected : [])
                     }
@@ -140,85 +152,137 @@ struct LRColumns: View {
     let story: Bool
 
     var body: some View {
-        VStack(spacing: 3) {
-            HStack {
-                Text("QUESTS").frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 30)
-                Text("RANK").frame(width: 50)
-                Text("LIMIT").frame(width: 52)
-            }
-            .font(LR.wide(10, .bold)).tracking(1).foregroundStyle(LR.dim)
-            Rectangle().fill(LR.silver.opacity(0.5)).frame(height: 1)
+        HStack {
+            Text("QUESTS").frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 30)
+            Text("RANK").frame(width: LRRow.rankWidth)
+            Text("HOURS").frame(width: LRRow.hoursWidth)
         }
+        .font(LR.wide(10, .regular)).tracking(1).foregroundStyle(LR.dim)
+        .padding(.top, 2)
         .accessibilityHidden(true)
     }
 }
 
+/// The region's name in a big light italic, with the tab and how many are done beside it.
 struct LRGroupHeader: View {
     let title: String
+    let kind: String
     let done: Int
     let total: Int
 
     var body: some View {
-        HStack {
-            Text(title.uppercased()).font(LR.wide(11, .heavy)).tracking(1).foregroundStyle(LR.teal)
-            Spacer()
-            Text("\(done)/\(total)").font(.custom("AvenirNext-DemiBold", size: 12)).foregroundStyle(LR.dim)
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text(title).font(.custom("AvenirNext-Italic", size: 23)).foregroundStyle(.white)
+                .lineLimit(2).minimumScaleFactor(0.8)
+            Text("\(kind) · \(done) of \(total) done").font(.custom("AvenirNext-Regular", size: 13)).foregroundStyle(LR.dim)
+                .lineLimit(1).minimumScaleFactor(0.8)
+            Spacer(minLength: 0)
         }
-        .padding(.top, 10)
+        .padding(.top, 10).padding(.bottom, 2)
         .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 }
 
-/// One quest as a black bar fading out to a slant: the white hand on the picked one, rank stars and the day limit.
+/// One quest as a dark band under a thin rule: the white hand on the picked one (whose band goes light),
+/// the title with its NEW or DONE tag, rank stars and the giver's hours.
 struct LRRow: View {
+    static let rankWidth: CGFloat = 50
+    static let hoursWidth: CGFloat = 90
     let entry: LogEntry
     let selected: Bool
+    let isNew: Bool
     let stars: Int?
+    let hours: String
     let days: DayRange?
+    var timing: AnyView? = nil
     @State private var sway = false
 
     var body: some View {
         let faded = entry.state == .done || entry.state == .later
         HStack(spacing: 6) {
-            Image(systemName: "hand.point.right.fill").font(.system(size: 16)).foregroundStyle(Color(hex: "#FFFBFC"))
+            Image(systemName: "hand.point.right.fill").font(.system(size: 17)).foregroundStyle(Color(hex: "#FFFBFC"))
                 .offset(x: sway ? 3 : 0).opacity(selected ? 1 : 0).frame(width: 24)
                 .onAppear { withAnimation(.easeInOut(duration: 0.6).repeatForever()) { sway = true } }
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(entry.title.uppercased()).font(LR.wide(12.5, .semibold))
-                    .foregroundStyle(selected ? .white : (faded ? LR.dim : LR.row))
-                    .multilineTextAlignment(.leading).lineLimit(2)
-                tag
-                TimingTag(timing: entry.timing)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 8) {
+                    Text(entry.title).font(.custom("AvenirNext-Medium", size: 16))
+                        .foregroundStyle(faded ? LR.dim : .white)
+                        .multilineTextAlignment(.leading).lineLimit(2)
+                    badge
+                }
+                subline
+                if let timing { timing }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Text(rank).font(.system(size: 11)).foregroundStyle(Color(hex: "#D2D9E1")).frame(width: 50)
-                .accessibilityLabel(stars.map { "Rank \($0)" } ?? "")
-            Text(limit).font(.custom("AvenirNext-DemiBold", size: 12)).foregroundStyle(LR.row).frame(width: 52)
+            Text(rank).font(.system(size: 13)).foregroundStyle(faded ? LR.dim : Color(hex: "#E8E6E0"))
+                .frame(width: Self.rankWidth)
+                .accessibilityLabel(stars.map { "Rank \($0) of 3" } ?? "")
+            Text(hours).font(.custom("AvenirNext-Regular", size: 13)).monospacedDigit()
+                .foregroundStyle(faded ? LR.dim : LR.row).lineLimit(1).minimumScaleFactor(0.75)
+                .frame(width: Self.hoursWidth)
         }
-        .padding(.vertical, 6)
-        .frame(minHeight: 44)
-        .background(alignment: .leading) {
-            SlantBar().fill(LinearGradient(colors: [.black.opacity(selected ? 0.95 : 0.75), .black.opacity(0)],
-                                           startPoint: .leading, endPoint: .trailing))
-                .padding(.vertical, 3)
+        .padding(.vertical, 9)
+        .frame(minHeight: 50)
+        .background {
+            // The band runs to the screen's edges, as the game's rows do.
+            Group {
+                if selected {
+                    LinearGradient(colors: [.white.opacity(0.24), .white.opacity(0.08)], startPoint: .leading, endPoint: .trailing)
+                } else {
+                    Color.black.opacity(0.55)
+                }
+            }
+            .overlay(alignment: .bottom) { Rectangle().fill(LR.silver.opacity(0.3)).frame(height: 1) }
+            .padding(.horizontal, -14)
         }
         .contentShape(Rectangle())
     }
 
+    /// NEW on an olive plate for a quest he hasn't opened; DONE in an outline once it's cleared.
     @ViewBuilder
-    private var tag: some View {
+    private var badge: some View {
+        if entry.state == .done {
+            Text("DONE").font(LR.wide(8.5, .medium)).tracking(1).foregroundStyle(LR.dim)
+                .padding(.horizontal, 5).padding(.vertical, 2)
+                .overlay(Rectangle().strokeBorder(LR.dim, lineWidth: 1))
+                .fixedSize()
+        } else if isNew {
+            Text("NEW").font(LR.wide(8.5, .semibold)).tracking(1).foregroundStyle(Color(hex: "#EEEBC2"))
+                .padding(.horizontal, 5).padding(.vertical, 2)
+                .background(Color(hex: "#5C5B1F"))
+                .fixedSize()
+        }
+    }
+
+    /// The small line under the title: under way, locked, missable, or the days it runs.
+    @ViewBuilder
+    private var subline: some View {
         switch entry.state {
         case .started:
             Text("ACTIVE").font(LR.wide(9, .heavy)).tracking(1).foregroundStyle(LR.teal)
-        case .done:
-            Text("CLEARED").font(LR.wide(9, .heavy)).tracking(1).foregroundStyle(LR.silver)
         case .later:
             Text("LOCKED").font(LR.wide(9, .heavy)).tracking(1).foregroundStyle(LR.dim)
+        case .done:
+            EmptyView()
         case .open:
             if entry.missable != nil {
-                Text("MISSABLE").font(LR.wide(9, .heavy)).tracking(1).foregroundStyle(Color(hex: "#E8A0AE"))
+                Text("MISSABLE" + (dayText.map { " · " + $0 } ?? "")).font(LR.wide(9, .heavy)).tracking(1)
+                    .foregroundStyle(Color(hex: "#E8A0AE"))
+            } else if let text = dayText {
+                Text(text).font(LR.wide(9, .bold)).tracking(1).foregroundStyle(LR.dim)
             }
+        }
+    }
+
+    private var dayText: String? {
+        guard let days else { return nil }
+        switch (days.from, days.to) {
+        case let (a?, b?): return "DAY \(a)–\(b)"
+        case let (a?, nil): return "FROM DAY \(a)"
+        case let (nil, b?): return "UNTIL DAY \(b)"
+        default: return nil
         }
     }
 
@@ -226,33 +290,5 @@ struct LRRow: View {
         guard let s = stars, s > 0 else { return "" }
         let n = min(s, 3)
         return String(repeating: "★", count: n) + String(repeating: "☆", count: 3 - n)
-    }
-
-    private var limit: String {
-        switch (days?.from, days?.to) {
-        case let (a?, b?): return "\(a)–\(b)"
-        case let (a?, nil): return "\(a)–"
-        case let (nil, b?): return "–\(b)"
-        default: return "———"
-        }
-    }
-}
-
-/// The HELP bar at the top of Lightning Returns' menus, here saying what he did last.
-struct LRHelpBar: View {
-    let text: String
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Text("HELP").font(LR.wide(10, .heavy)).tracking(1).foregroundStyle(.black)
-                .padding(.horizontal, 6).padding(.vertical, 2).background(LR.silver)
-            Text("Previously: \(text)").font(.custom("AvenirNext-MediumItalic", size: 14)).foregroundStyle(LR.row)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-        }
-        .padding(10)
-        .background(Color.black.opacity(0.6))
-        .overlay(alignment: .bottom) { Rectangle().fill(LR.silver.opacity(0.5)).frame(height: 1) }
-        .accessibilityElement(children: .combine)
     }
 }
