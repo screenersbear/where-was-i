@@ -44,7 +44,7 @@ struct MenuInfo {
         var facts: [Fact] = []
         reward = pack.quest(e.id)?.reward
         if let step = pack.step(e.id) {
-            number = (pack.steps.sorted { $0.order < $1.order }.firstIndex(of: step) ?? 0) + 1
+            number = pack.logNumber(step.id)   // its part in the chapter, as its card shows
             kindLabel = step.chapter.map { pack.chapterName($0) } ?? "Main quest"
             facts.append(Fact(label: "Where", value: [area, step.place].compactMap { $0 }.joined(separator: " · ")))
             placeName = step.place ?? area
