@@ -112,7 +112,7 @@
  "log": {"tabs": [{"id": "story", "title": "Main quests", "show": ["story"]}, {"id": "side", "title": "Side quests", "show": ["side"]}]},
  "guides": [
   {"id": "g-reed-snapper", "kind": "boss", "title": "Reed Snapper", "area": "river", "step": "river-2", "level": "Level 6 or so",
-   "weak": ["Fire", "Stagger after its dive"], "resist": ["Water"],
+   "weak": ["Fire"], "resist": ["Water"],
    "sections": [
     {"title": "Phases", "lines": ["Phase 1: it snaps from the reeds. Stay on the dry bank and hit it when it surfaces.", "Phase 2 (below half health): it dives and makes waves. Jump the waves, then strike while it is dizzy."]},
     {"title": "What to bring", "lines": ["Three healing tonics.", "The Ember charm, for fire on every hit."]},

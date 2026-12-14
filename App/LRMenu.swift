@@ -83,7 +83,7 @@ struct LRHeader: View {
                     Circle().strokeBorder(Color(hex: "#D4D0C3"), lineWidth: 3)
                     Circle().trim(from: 0, to: dayFraction).stroke(LR.teal, style: StrokeStyle(lineWidth: 3))
                         .rotationEffect(.degrees(-90)).padding(6)
-                    Text(progress.time ?? "--:--").font(.custom("AvenirNext-DemiBold", size: 13)).monospacedDigit()
+                    Text(progress.time ?? "SET").font(.custom("AvenirNext-DemiBold", size: 13)).monospacedDigit()
                         .foregroundStyle(.white)
                 }
                 .frame(width: 64, height: 64)
@@ -142,7 +142,7 @@ struct LRColumns: View {
     var body: some View {
         VStack(spacing: 3) {
             HStack {
-                Text(story ? "MAIN QUESTS" : "QUESTS").frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 30)
+                Text("QUESTS").frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 30)
                 Text("RANK").frame(width: 50)
                 Text("LIMIT").frame(width: 52)
             }
@@ -211,8 +211,7 @@ struct LRRow: View {
         case .started:
             Text("ACTIVE").font(LR.wide(9, .heavy)).tracking(1).foregroundStyle(LR.teal)
         case .done:
-            Text("CLEARED").font(LR.wide(9, .heavy)).tracking(1).foregroundStyle(.black)
-                .padding(.horizontal, 6).padding(.vertical, 1).background(LR.silver)
+            Text("CLEARED").font(LR.wide(9, .heavy)).tracking(1).foregroundStyle(LR.silver)
         case .later:
             Text("LOCKED").font(LR.wide(9, .heavy)).tracking(1).foregroundStyle(LR.dim)
         case .open:

@@ -37,7 +37,7 @@ struct LRInfoPanel<Actions: View>: View {
         .background(Color.black.opacity(0.55))
         .overlay(alignment: .top) { Rectangle().fill(LR.silver.opacity(0.6)).frame(height: 1) }
         .overlay(alignment: .bottom) { Rectangle().fill(LR.silver.opacity(0.6)).frame(height: 1) }
-        .padding(.leading, 18)
+        .padding(.leading, 30)
     }
 
     /// An italic label on a rail that slopes into a dark value band, like Client and Reward in the game.

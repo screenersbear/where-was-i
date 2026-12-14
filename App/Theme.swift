@@ -74,7 +74,16 @@ struct PackStyle {
         display = "Georgia"; motif = nil; look = nil; scheme = .light
     }
 
-    func title(_ size: CGFloat) -> Font { .custom(display, size: size, relativeTo: .title) }
+    /// A page title in the game's own lettering: wide italic capitals in Lightning Returns, Avenir in
+    /// Rebirth, Futura's condensed capitals in Red Dead; the pack's display face otherwise.
+    func title(_ size: CGFloat) -> Font {
+        switch lookKind {
+        case .lr: return .system(size: size * 0.78, weight: .heavy).width(.expanded).italic()
+        case .rebirth: return .custom("AvenirNext-Bold", size: size * 0.86, relativeTo: .title)
+        case .rdr2: return .custom("Futura-CondensedExtraBold", size: size, relativeTo: .title)
+        case .plain: return .custom(display, size: size, relativeTo: .title)
+        }
+    }
 }
 
 extension Color {

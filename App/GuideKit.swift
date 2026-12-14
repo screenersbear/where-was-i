@@ -43,6 +43,15 @@ struct PackButton: View {
     let action: () -> Void
 
     var body: some View {
+        if style.lookKind != .plain {
+            MenuActionButton(title: title, icon: icon ?? "chevron.right", primary: filled, action: action)
+                .accessibilityLabel(title)
+        } else {
+            printed
+        }
+    }
+
+    private var printed: some View {
         Button(action: { Feedback.tap(); action() }) {
             HStack(spacing: 10) {
                 if let icon { Image(systemName: icon).font(.system(size: 15, weight: .light)) }
@@ -69,6 +78,14 @@ struct Card<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
+        if style.lookKind != .plain {
+            LookPanel { content }
+        } else {
+            printed
+        }
+    }
+
+    private var printed: some View {
         VStack(alignment: .leading, spacing: 12) { content }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -87,9 +104,14 @@ struct Eyebrow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Text(text.uppercased()).font(.system(size: 11, weight: .bold)).tracking(1.6)
-                .foregroundStyle(style.accent).fixedSize(horizontal: false, vertical: true)
-            if rule { Rectangle().fill(style.accent.opacity(0.3)).frame(height: 1).frame(minWidth: 12) }
+            Text(text.uppercased()).font(style.lookKind == .plain ? .system(size: 11, weight: .bold) : LookText.headFont(style))
+                .tracking(style.lookKind == .plain ? 1.6 : 1.1)
+                .foregroundStyle(style.lookKind == .plain ? style.accent : LookText.headInk(style))
+                .fixedSize(horizontal: false, vertical: true)
+            if rule {
+                Rectangle().fill((style.lookKind == .plain ? style.accent : LookText.headInk(style)).opacity(0.3))
+                    .frame(height: 1).frame(minWidth: 12)
+            }
         }
         .accessibilityElement(children: .combine)
     }
@@ -160,6 +182,9 @@ struct GuideTabs<Value: Hashable>: View {
                     Feedback.tap()
                     withAnimation(Motion.calm) { selection = option.value }
                 } label: {
+                    if style.lookKind != .plain {
+                        LookTabFace(label: option.label, on: on)
+                    } else {
                     Text(option.label.uppercased()).font(.system(size: 12, weight: .semibold)).tracking(1)
                         .lineLimit(1).minimumScaleFactor(0.7)
                         .foregroundStyle(on ? style.ground : style.ink)
@@ -170,6 +195,7 @@ struct GuideTabs<Value: Hashable>: View {
                             if on { Triangle().fill(style.accent).frame(width: 12, height: 6).offset(y: 6) }
                         }
                         .contentShape(Rectangle())
+                    }
                 }
                 .buttonStyle(PressStyle())
                 .accessibilityLabel(option.label)

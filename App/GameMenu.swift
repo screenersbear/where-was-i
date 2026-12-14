@@ -41,7 +41,8 @@ struct GameMenuHome: View {
                 }
             }
             .padding(.horizontal, 14)
-            .padding(.vertical, 10)
+            .padding(.top, 10)
+            .padding(.bottom, 28)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             MenuBar(items: barItems(progress)) { route in Feedback.tap(); path.append(route) }
@@ -64,7 +65,8 @@ struct GameMenuHome: View {
             }
             let regional = layout.regions == true && !current.show.contains("story")
             let picked = regionPick(current, progress, engine)
-            if regional, !picked.areas.isEmpty {
+            let paged = regional && !picked.areas.isEmpty
+            if paged {
                 RegionPager(areas: picked.areas, picked: picked.id,
                             count: count(engine.log(current, progress, region: picked.id))) { id in
                     withAnimation(Motion.calm) { region = id; selected = nil }
@@ -79,8 +81,10 @@ struct GameMenuHome: View {
             }
             ForEach(groups) { group in
                 VStack(alignment: .leading, spacing: 4) {
-                    MenuGroupHeader(title: group.title, done: group.entries.filter { $0.state == .done }.count,
-                                    total: group.entries.count + group.hidden)
+                    if !paged || groups.count > 1 {
+                        MenuGroupHeader(title: group.title, done: group.entries.filter { $0.state == .done }.count,
+                                        total: group.entries.count + group.hidden)
+                    }
                     ForEach(group.entries) { e in
                         Button {
                             Feedback.tap()
@@ -99,7 +103,8 @@ struct GameMenuHome: View {
                                        open: { path.append(e.isStory ? .step(e.id) : .quest(e.id)) },
                                        ask: { asking = e },
                                        done: { model.markDone(e.id, pack: pack) })
-                            .transition(.opacity)
+                            .id(e.id)
+                            .transaction { $0.animation = nil }
                         }
                     }
                     if group.hidden > 0 {

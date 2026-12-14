@@ -49,7 +49,7 @@ struct RebirthHeader: View {
                     }
                 }
                 .padding(.horizontal, 12).padding(.vertical, 6)
-                .background(AngledTab().fill(Color(hex: "#0A7DC6")))
+                .background(AngledTab().fill(Color(hex: "#0870B3")))
                 .accessibilityElement(children: .combine)
             }
         }
@@ -75,10 +75,14 @@ struct RebirthTabs: View {
                                 .padding(.horizontal, 12).frame(minHeight: 44)
                                 .background {
                                     if on {
-                                        AngledTab().fill(LinearGradient(colors: [Color(hex: "#053F02"), Color(hex: "#12570B")],
+                                        // Intel and world entries glow gold, as the game's Intel menu does; quests glow green.
+                                        let gold = t.id == "world" || t.id == "intel"
+                                        let glow = gold ? Color(hex: "#E2B44C") : Look.rebirthGlow
+                                        AngledTab().fill(LinearGradient(colors: gold ? [Color(hex: "#4A2E00"), Color(hex: "#6D4300")]
+                                                                        : [Color(hex: "#053F02"), Color(hex: "#12570B")],
                                                                         startPoint: .top, endPoint: .bottom))
-                                            .overlay(AngledTab().stroke(Look.rebirthGlow, lineWidth: 1.5))
-                                            .shadow(color: Look.rebirthGlow.opacity(0.7), radius: 6)
+                                            .overlay(AngledTab().stroke(glow, lineWidth: 1.5))
+                                            .shadow(color: glow.opacity(0.7), radius: 6)
                                             .padding(.vertical, 5)
                                     }
                                 }
@@ -229,13 +233,15 @@ struct RebirthInfoPanel<Actions: View>: View {
             .background(Capsule().fill(RB.pill))
             Text(info.kindLabel).font(RB.font(12, "Bold")).foregroundStyle(RB.dim)
             if !info.objectives.isEmpty {
-                HStack(spacing: 5) {
-                    ForEach(info.objectives) { o in
-                        Circle().fill(info.current(o.id) ? Color.black : (info.ticked(o.id) ? Color(hex: "#098E09") : Color(hex: "#C0E1C0")))
-                            .frame(width: 9, height: 9)
+                if info.objectives.count > 1 {
+                    HStack(spacing: 5) {
+                        ForEach(info.objectives) { o in
+                            Circle().fill(info.current(o.id) ? Color.black : (info.ticked(o.id) ? Color(hex: "#098E09") : Color(hex: "#C0E1C0")))
+                                .frame(width: 9, height: 9)
+                        }
                     }
+                    .accessibilityHidden(true)
                 }
-                .accessibilityHidden(true)
                 ForEach(info.objectives) { o in objective(o) }
             }
             if !info.facts.isEmpty {

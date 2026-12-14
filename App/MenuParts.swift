@@ -195,7 +195,7 @@ struct MenuBar: View {
     let go: (Route) -> Void
 
     var body: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: style.lookKind == .rdr2 ? 6 : 2) {
             if style.lookKind == .rdr2 { Spacer(minLength: 0) }
             ForEach(items) { item in
                 Button { go(item.route) } label: {
@@ -205,10 +205,9 @@ struct MenuBar: View {
                             .frame(width: 22, height: 22)
                             .background(Circle().fill(glyph))
                         Text(style.capsTitles ? item.label.uppercased() : item.label)
-                            .font(labelFont).foregroundStyle(labelInk).lineLimit(1).minimumScaleFactor(0.8)
+                            .font(labelFont).foregroundStyle(labelInk).lineLimit(1)
                     }
-                    .frame(maxWidth: style.lookKind == .rdr2 ? nil : .infinity, minHeight: 48)
-                    .padding(.horizontal, style.lookKind == .rdr2 ? 6 : 0)
+                    .frame(minWidth: 56, maxWidth: style.lookKind == .rdr2 ? nil : .infinity, minHeight: 52)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(PressStyle())
@@ -223,8 +222,8 @@ struct MenuBar: View {
 
     private var labelFont: Font {
         switch style.lookKind {
-        case .lr: return .system(size: 10, weight: .heavy).width(.expanded).italic()
-        case .rdr2: return .custom("AvenirNextCondensed-DemiBold", size: 12)
+        case .lr: return .system(size: items.count > 5 ? 9 : 10, weight: .heavy).width(items.count > 5 ? .standard : .expanded).italic()
+        case .rdr2: return .custom("AvenirNextCondensed-DemiBold", size: 13)
         default: return .custom("AvenirNext-DemiBold", size: 11)
         }
     }
@@ -237,12 +236,12 @@ struct MenuBar: View {
     private var barGround: some View {
         switch style.lookKind {
         case .lr:
-            Color.black.opacity(0.88)
+            Color.black
                 .overlay(alignment: .top) { Rectangle().fill(Color(hex: "#D9D9D4").opacity(0.6)).frame(height: 1) }
         case .rebirth:
             Color(hex: "#5C5E69")
         default:
-            Color(hex: "#101012").opacity(0.96)
+            Color(hex: "#101012")
                 .overlay(alignment: .top) { Rectangle().fill(Color(hex: "#C0C0C0").opacity(0.4)).frame(height: 1) }
         }
     }

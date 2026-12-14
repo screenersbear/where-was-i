@@ -25,24 +25,26 @@ struct AskView: View {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Ask").font(style.title(30)).foregroundStyle(style.ink)
                 HStack(spacing: 8) {
-                    TextField("Where do I go next?", text: $question, axis: .vertical)
-                        .focused($typing)
-                        .submitLabel(.search)
-                        .onSubmit(ask)
-                        .padding(12)
-                        .frame(minHeight: 48)
-                        .background(style.panel, in: GuideShape())
-                        .foregroundStyle(style.ink)
-                        .accessibilityIdentifier("ask-field")
-                    // Clears the question for a new one; its space stays when empty so the row never shifts.
-                    Button { Feedback.tap(); question = ""; typing = true } label: {
-                        Image(systemName: "xmark.circle.fill").font(.title3).foregroundStyle(style.dim)
-                            .frame(width: 44, height: 48)
+                    // The clear button sits inside the field's right end; its space stays when empty so text never shifts.
+                    ZStack(alignment: .trailing) {
+                        TextField("Where do I go next?", text: $question, axis: .vertical)
+                            .focused($typing)
+                            .submitLabel(.search)
+                            .onSubmit(ask)
+                            .padding(.leading, 12).padding(.vertical, 12).padding(.trailing, 44)
+                            .frame(minHeight: 48)
+                            .foregroundStyle(style.ink)
+                            .accessibilityIdentifier("ask-field")
+                        Button { Feedback.tap(); question = ""; typing = true } label: {
+                            Image(systemName: "xmark.circle.fill").font(.title3).foregroundStyle(style.dim)
+                                .frame(width: 44, height: 48)
+                        }
+                        .opacity(question.isEmpty ? 0 : 1)
+                        .disabled(question.isEmpty)
+                        .accessibilityLabel("Clear the question")
+                        .accessibilityIdentifier("ask-clear")
                     }
-                    .opacity(question.isEmpty ? 0 : 1)
-                    .disabled(question.isEmpty)
-                    .accessibilityLabel("Clear the question")
-                    .accessibilityIdentifier("ask-clear")
+                    .background(style.panel, in: GuideShape())
                     Button { Feedback.tap(); toggleVoice() } label: {
                         Image(systemName: speech.listening ? "stop.circle.fill" : "mic")
                             .font(.title3.weight(.light)).frame(width: 48, height: 48)

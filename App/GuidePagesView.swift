@@ -42,7 +42,8 @@ struct GuidesView: View {
                         HStack(spacing: 12) {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(g.title).font(style.title(19)).foregroundStyle(style.ink).multilineTextAlignment(.leading)
-                                Text(subtitle(g, pack: pack)).font(.footnote).foregroundStyle(style.dim)
+                                let sub = subtitle(g, pack: pack)
+                                if !sub.isEmpty { Text(sub).font(.footnote).foregroundStyle(style.dim) }
                             }
                             Spacer(minLength: 8)
                             Image(systemName: "chevron.right").font(.system(size: 13, weight: .light)).foregroundStyle(style.dim)
