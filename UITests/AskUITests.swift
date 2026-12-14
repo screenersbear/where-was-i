@@ -19,9 +19,9 @@ final class AskUITests: XCTestCase {
     private func ask(_ question: String) -> String {
         let field = app.textFields["ask-field"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
+        let clear = app.buttons["ask-clear"]
+        if clear.isHittable { clear.tap() }
         field.tap()
-        let old = (field.value as? String) ?? ""
-        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count + 2))
         field.typeText(question + "\n")
         let answer = app.staticTexts["answer"]
         XCTAssertTrue(answer.waitForExistence(timeout: 10))

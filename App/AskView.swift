@@ -33,6 +33,15 @@ struct AskView: View {
                         .background(style.panel, in: GuideShape())
                         .foregroundStyle(style.ink)
                         .accessibilityIdentifier("ask-field")
+                    // Clears the question for a new one; its space stays when empty so the row never shifts.
+                    Button { Feedback.tap(); question = ""; typing = true } label: {
+                        Image(systemName: "xmark.circle.fill").font(.title3).foregroundStyle(style.dim)
+                            .frame(width: 44, height: 48)
+                    }
+                    .opacity(question.isEmpty ? 0 : 1)
+                    .disabled(question.isEmpty)
+                    .accessibilityLabel("Clear the question")
+                    .accessibilityIdentifier("ask-clear")
                     Button { Feedback.tap(); toggleVoice() } label: {
                         Image(systemName: speech.listening ? "stop.circle.fill" : "mic")
                             .font(.title3.weight(.light)).frame(width: 48, height: 48)
