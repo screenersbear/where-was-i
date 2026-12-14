@@ -43,6 +43,8 @@ final class MapUITests: XCTestCase {
         XCTAssertFalse(app.buttons["pin-river-3"].exists, "a story step further on stays off the map")
         let flute = app.buttons["pin-q-reed-flute"]
         XCTAssertTrue(flute.exists)
+        // Rebirth's map fills the whole screen, so it opens closer in: step back once if the mark is off the edge.
+        if look == "rebirth" && !flute.isHittable { app.buttons["map-zoom-out"].tap() }
         flute.tap()
         XCTAssertTrue(flute.isSelected, "the picked mark shows as picked")
         XCTAssertTrue(any("map-panel").exists)
@@ -81,6 +83,16 @@ final class MapUITests: XCTestCase {
 
     func testMapRebirth() throws {
         openMapAndPick(look: "rebirth", shot: "52-map-rebirth")
+        // As in the game, the map runs edge to edge, on under the region's band and the panel, with the legend on it.
+        let canvas = any("map-canvas").firstMatch.frame, window = app.windows.firstMatch.frame
+        XCTAssertEqual(canvas.minX, window.minX, accuracy: 1)
+        XCTAssertEqual(canvas.width, window.width, accuracy: 1)
+        XCTAssertGreaterThanOrEqual(canvas.maxY, any("map-panel").firstMatch.frame.maxY, "the map runs on under the panel")
+        XCTAssertLessThanOrEqual(canvas.minY, app.buttons["map-region"].frame.minY, "and under the region's band")
+        let legend = any("map-legend").firstMatch.frame
+        XCTAssertTrue(canvas.contains(legend), "the legend sits on the map")
+        XCTAssertLessThan(legend.midY, canvas.midY, "at its top")
+        XCTAssertTrue(app.buttons["map-zoom-in"].isHittable)
         // As on the board: the tab strip at the very top, the way back under it.
         let back = app.buttons["map-back"]
         XCTAssertTrue(back.exists)

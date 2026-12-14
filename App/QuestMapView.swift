@@ -37,7 +37,7 @@ struct QuestMapView: View {
         let crowdMarks = crowd.compactMap { id in marks.first { $0.id == id } }
         let clock: (day: Int, maxDays: Int)? = style.lookKind == .lr && pack.has("clock") && !progress.isEmpty
             ? (day: progress.day, maxDays: pack.clock?.maxDays ?? 13) : nil
-        VStack(spacing: 0) {
+        MapScreenLayout(floating: style.lookKind == .rebirth) {
             if style.lookKind == .rebirth {
                 // The tab strip at the very top, then the way back; another tab goes back to the log on that tab.
                 RebirthMapTop(slots: RebirthSlot.strip(pack: pack, progress: progress, engine: engine),
@@ -48,6 +48,7 @@ struct QuestMapView: View {
                               },
                               back: { if !path.isEmpty { path.removeLast() } })
             }
+        } header: {
             MapHeader(areas: areas, area: area, parts: parts, mapID: map?.id ?? "",
                       done: regionMarks.filter { $0.entry.state == .done }.count, total: regionMarks.count,
                       pickArea: { id in
@@ -59,9 +60,11 @@ struct QuestMapView: View {
                           withAnimation(Motion.calm) { mapID = id; selected = nil; crowd = [] }
                       },
                       clock: clock)
+        } map: { covered in
             if let map {
                 MapCanvas(image: loaded.image(map.file), map: map, marks: marks, selected: selected, waypoint: waypoint,
                           centerOn: map.id == firstMap ? firstCenter : nil, centerZoom: focus == nil ? 1 : 1.6,
+                          covered: covered, floating: style.lookKind == .rebirth,
                           crowd: { ids in withAnimation(Motion.calm) { selected = nil; crowd = ids } }) { id in
                     Feedback.tap()
                     withAnimation(Motion.calm) { selected = id; crowd = [] }
@@ -73,6 +76,7 @@ struct QuestMapView: View {
                 Text("There's no map for this part of the game yet.").foregroundStyle(style.dim)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+        } bottom: {
             if crowdMarks.count > 1 {
                 MapCrowdList(marks: crowdMarks,
                              pick: { id in withAnimation(Motion.calm) { crowd = []; selected = id } },

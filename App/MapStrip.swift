@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The strip beside the map: the legend on one side, wrapping onto a second line when it needs to,
-/// zoom buttons on the other. It sits outside the map (above it in Red Dead, under it elsewhere).
+/// zoom buttons on the other. It sits outside the map (above it in Red Dead, under it elsewhere), or, in Rebirth,
+/// on top of the map: there the legend lets taps through to the marks under it and the zoom buttons get a plate.
 struct MapStrip: View {
     @Environment(\.packStyle) private var style
     let marks: [MapMark]
@@ -9,23 +10,28 @@ struct MapStrip: View {
     var crowded = false
     /// A waypoint flag is on one of the marks.
     var waypoint = false
+    /// On top of the map rather than beside it.
+    var floating = false
     let zoom: (CGFloat) -> Void
 
     var body: some View {
         HStack(spacing: 8) {
             MapLegend(marks: marks, crowded: crowded, waypoint: waypoint).padding(.vertical, 8)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .allowsHitTesting(!floating)
             zoomButton("minus.magnifyingglass", label: "Zoom out", id: "map-zoom-out") { zoom(1 / 1.6) }
             zoomButton("plus.magnifyingglass", label: "Zoom in", id: "map-zoom-in") { zoom(1.6) }
         }
         .padding(.horizontal, 12)
-        .background(stripGround)
+        .background { if !floating { stripGround } }
     }
 
     private func zoomButton(_ icon: String, label: String, id: String, action: @escaping () -> Void) -> some View {
         Button { Feedback.tap(); action() } label: {
             Image(systemName: icon).font(.system(size: 17, weight: .semibold)).foregroundStyle(stripInk)
-                .frame(width: 44, height: 44).contentShape(Rectangle())
+                .frame(width: 44, height: 44)
+                .background { if floating { Circle().fill(.white.opacity(0.92)).padding(3) } }
+                .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())
         .accessibilityLabel(label)
