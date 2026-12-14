@@ -165,14 +165,8 @@ struct RebirthInfoPanel<Actions: View>: View {
             }
             if !info.otherFacts.isEmpty || info.limit != nil {
                 VStack(alignment: .leading, spacing: 6) {
-                    ForEach(info.otherFacts) { f in
-                        HStack(alignment: .firstTextBaseline, spacing: 10) {
-                            Text(f.label).font(RB.font(12)).foregroundStyle(RB.dim).frame(width: 66, alignment: .leading)
-                            Text(f.value).font(RB.font(14, "Medium")).foregroundStyle(RB.ink).fixedSize(horizontal: false, vertical: true)
-                        }
-                        .accessibilityElement(children: .combine)
-                    }
-                    if let limit = info.limit { Text(limit).font(RB.font(13)).foregroundStyle(RB.ink) }
+                    ForEach(info.otherFacts) { f in factRow(f.label, f.value) }
+                    if let limit = info.limit { factRow("Days", limit) }
                 }
                 .padding(.top, 4)
             }
@@ -187,6 +181,15 @@ struct RebirthInfoPanel<Actions: View>: View {
         .background(Rectangle().fill(Color.white.opacity(0.86)))
         .overlay(Rectangle().strokeBorder(Color(hex: "#C6CAD1"), lineWidth: 1))
         .padding(.leading, 18)
+    }
+
+    /// A label and its value on one row, the labels in one column.
+    private func factRow(_ label: String, _ value: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text(label).font(RB.font(12)).foregroundStyle(RB.dim).frame(width: 66, alignment: .leading)
+            Text(value).font(RB.font(14, "Medium")).foregroundStyle(RB.ink).fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     /// One step: a small tile, what to do (and where and when), and Done, Next or Later.

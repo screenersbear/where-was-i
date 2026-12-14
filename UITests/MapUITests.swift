@@ -64,6 +64,7 @@ final class MapUITests: XCTestCase {
 
     func testMapLightningReturns() throws {
         openMapAndPick(look: "lr", shot: "51-map-lr")
+        XCTAssertTrue(any("map-day").exists, "the map's header shows the day and days left, as the log's top row does")
         // From the quest menu's panel: Show on map picks that quest.
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.buttons["log-tab-side"].tap()
@@ -80,6 +81,10 @@ final class MapUITests: XCTestCase {
 
     func testMapRebirth() throws {
         openMapAndPick(look: "rebirth", shot: "52-map-rebirth")
+        // As on the board: the tab strip at the very top, the way back under it.
+        let back = app.buttons["map-back"]
+        XCTAssertTrue(back.exists)
+        XCTAssertLessThanOrEqual(app.buttons["map-tab-map"].frame.maxY, back.frame.minY + 1, "the tab strip sits above the way back")
         // The river map comes in two parts.
         let part = app.buttons["map-part-river-2"]
         XCTAssertTrue(part.exists)
@@ -113,6 +118,7 @@ final class MapUITests: XCTestCase {
         XCTAssertTrue(cluster.label.contains("quests here"), cluster.label)
         XCTAssertFalse(app.buttons["pin-q-spice-stall"].exists, "a crowded mark sits inside the group")
         XCTAssertTrue(app.buttons["pin-q-lost-cat"].exists, "a mark with room around it stays on its own")
+        XCTAssertTrue(cluster.isHittable, "the count sits beside its marks, inside the map")
         snap("60-map-cluster")
         // Each tap zooms in on it, until the map is as close as it goes and the panel lists them.
         let list = any("map-crowd")

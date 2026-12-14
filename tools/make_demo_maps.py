@@ -2,7 +2,10 @@
 
 Run: python3 tools/make_demo_maps.py  (needs Pillow). Writes Packs/demo/maps/{town,valley,south}.png.
 The spots below are the same 0..1 positions the demo pack's pins use, so a pin sits on what it names.
-Place names sit well clear of the pins (about 60 px or more), so a pin and its tick never cover a name.
+Place names sit well clear of the pins (about 60 px or more), so a pin and its tick never cover a name, and a
+rough area's ring sits above its name, not on it. Names also keep well inside the views the app zooms to (Show on
+map and the market crowd at the closest zoom): a name printed on the picture grows with the zoom, so a long one
+near the edge of a zoomed view gets cut off. Hence short names, kept near the middle of what they name.
 Everything is drawn at S times the base sizes below (the pack's map w/h match), so the map stays sharp when
 zoomed in. Names are near-black with a light edge: after Lightning Returns' toning (grey, inverted, 60%)
 they still read at 4.5:1 or better. Nothing on the ground is drawn as a dot or square that could pass for a mark.
@@ -117,7 +120,7 @@ def town():
     d.line((700, 640, 760, 760), fill=(150, 140, 120), width=12)                    # back alley
     trees(d, rnd, (40, 40, 180, 180), 14)
     trees(d, rnd, (820, 60, 960, 200), 12)
-    label(d, (500, 380), "Market square")
+    label(d, (462, 380), "Market square", 24)   # fits the crowd's closest-zoom view round the fountain
     label(d, (280, 690), "Inn")
     label(d, (660, 200), "Bell tower")
     label(d, (300, 500), "Well", 26)
@@ -136,8 +139,8 @@ def valley():
     d.ellipse((560, 440, 620, 520), fill=LAND, outline=WATER_EDGE, width=4)        # the island
     d.ellipse((582, 466, 598, 482), fill=(200, 170, 80), outline=INK)              # its bell
     d.rectangle((536, 174, 584, 186), fill=WOOD, outline=INK)                       # north dock, small under its pin
-    for _ in range(60):                                                              # reed beds
-        x, y = rnd.uniform(690, 790), rnd.uniform(290, 370)
+    for _ in range(60):                                                              # reed beds, by the east bank
+        x, y = rnd.uniform(640, 720), rnd.uniform(290, 370)
         d.line((x, y, x + rnd.uniform(-4, 4), y - 18), fill=(110, 140, 70), width=3)
     cx, cy = 1152, 350                                                               # windmill
     for a in (45, 135, 225, 315):
@@ -150,7 +153,7 @@ def valley():
     dashed(d, [(1152, 380), (1376, 640)])
     trees(d, rnd, (40, 60, 380, 520), 40)
     label(d, (560, 255), "North dock")
-    label(d, (740, 400), "Reed beds")
+    label(d, (680, 425), "Reed beds", 24)   # under the reeds' rough-area ring (pin at 680, 330)
     label(d, (590, 565), "Island", 26)
     label(d, (1152, 272), "Windmill")
     label(d, (1376, 735), "Watchtower")

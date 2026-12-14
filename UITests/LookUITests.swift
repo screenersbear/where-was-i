@@ -26,6 +26,12 @@ final class LookUITests: XCTestCase {
         if strip.waitForExistence(timeout: 3), (strip.value as? String) != "Open" { strip.tap() }
     }
 
+    /// Folds that strip away again, if it's open, so the list sits right under the tabs.
+    private func closeExtras() {
+        let strip = app.buttons["menu-extras"]
+        if strip.waitForExistence(timeout: 3), (strip.value as? String) == "Open" { strip.tap() }
+    }
+
     /// Lightning Returns on the demo book's clock days: the quest menu with the doomsday clock, the hand on
     /// the quest he's on and its QUEST INFORMATION panel, then a side quest's panel and its full page.
     func testLightningReturnsLook() throws {
@@ -92,6 +98,9 @@ final class LookUITests: XCTestCase {
         XCTAssertTrue(app.buttons["log-tab-side"].isSelected)
         XCTAssertTrue(app.buttons["log-tab-story"].exists && app.buttons["log-tab-map"].exists, "the strip stays the same")
         XCTAssertTrue(app.buttons["log-q-reed-flute"].waitForExistence(timeout: 5))
+        if app.buttons["menu-map"].exists {
+            XCTAssertFalse(app.buttons["show-on-map"].exists, "Show on map shows once, in the bar along the bottom")
+        }
         snap("64-rebirth-tabs")
         app.buttons["log-tab-map"].tap()
         XCTAssertTrue(any("quest-map").waitForExistence(timeout: 5))
@@ -122,6 +131,9 @@ final class LookUITests: XCTestCase {
         scene.tap()
         app.buttons["show-me"].tap()
         XCTAssertTrue(any("menu-detail").waitForExistence(timeout: 5), "home is the game's menu with a panel open")
+        // The strip was opened above to reach Find my spot; with progress it folds away again.
+        closeExtras()
+        XCTAssertEqual(app.buttons["menu-extras"].value as? String, "Closed")
         snap("\(number)-look-\(look)-main")
         app.buttons["log-tab-quests"].tap()
         XCTAssertTrue(any("log-region-dunes").waitForExistence(timeout: 5), "the log goes region by region")

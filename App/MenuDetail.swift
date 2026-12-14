@@ -138,7 +138,7 @@ struct MenuDetail: View {
     let guide: (String) -> Void
     let open: () -> Void
     let done: () -> Void
-    /// Show it on the quest map. nil leaves the button out.
+    /// Show it on the quest map, as the hint bar along the bottom does. Rebirth then leaves the panel's own button out.
     var showOnMap: (() -> Void)? = nil
     /// A small tag under the title (chapter timing). nil shows nothing.
     var timing: AnyView? = nil
@@ -171,7 +171,8 @@ struct MenuDetail: View {
                 MenuActionButton(title: "How to beat \(boss.title)", icon: "shield") { guide(boss.id) }
                     .accessibilityIdentifier("menu-boss")
             }
-            if mapLinks.pinned.contains(e.id) {
+            // Rebirth's hint bar along the bottom already has Show on map for the picked entry; once is enough.
+            if mapLinks.pinned.contains(e.id) && !(style.lookKind == .rebirth && showOnMap != nil) {
                 MenuActionButton(title: "Show on map", icon: "map") { openRoute(.map(e.id)) }
                     .accessibilityIdentifier("show-on-map")
             }

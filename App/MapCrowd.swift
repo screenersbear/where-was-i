@@ -6,8 +6,18 @@ import SwiftUI
 struct MapClusterMark: View {
     @Environment(\.packStyle) private var style
     let count: Int
+    /// Just a small dot where one of the crowd's marks really is, beside the count badge.
+    var dot = false
 
     var body: some View {
+        if dot {
+            Circle().fill(fill).overlay(Circle().strokeBorder(edge, lineWidth: 1.5)).frame(width: 9, height: 9)
+        } else {
+            badge
+        }
+    }
+
+    private var badge: some View {
         ZStack {
             disc.offset(x: 3, y: -3).opacity(0.6)
             disc.overlay {

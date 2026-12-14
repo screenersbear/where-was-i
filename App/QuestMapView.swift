@@ -35,16 +35,18 @@ struct QuestMapView: View {
         let picked = marks.first(where: { $0.id == selected })
         let regionMarks = parts.flatMap { engine.marks(on: $0.id, progress) }
         let crowdMarks = crowd.compactMap { id in marks.first { $0.id == id } }
+        let clock: (day: Int, maxDays: Int)? = style.lookKind == .lr && pack.has("clock") && !progress.isEmpty
+            ? (day: progress.day, maxDays: pack.clock?.maxDays ?? 13) : nil
         VStack(spacing: 0) {
             if style.lookKind == .rebirth {
-                // The same strip as the log's, with Map lit; another tab goes back to the log on that tab.
-                RebirthTopTabs(slots: RebirthSlot.strip(pack: pack, progress: progress, engine: engine),
-                               selection: RebirthSlot.mapID, idPrefix: "map-tab") { slot in
-                    guard slot.id != RebirthSlot.mapID else { return }
-                    logTab = slot.id
-                    path.removeAll()
-                }
-                .padding(.horizontal, 10).padding(.vertical, 6)
+                // The tab strip at the very top, then the way back; another tab goes back to the log on that tab.
+                RebirthMapTop(slots: RebirthSlot.strip(pack: pack, progress: progress, engine: engine),
+                              pickTab: { slot in
+                                  guard slot.id != RebirthSlot.mapID else { return }
+                                  logTab = slot.id
+                                  path.removeAll()
+                              },
+                              back: { if !path.isEmpty { path.removeLast() } })
             }
             MapHeader(areas: areas, area: area, parts: parts, mapID: map?.id ?? "",
                       done: regionMarks.filter { $0.entry.state == .done }.count, total: regionMarks.count,
@@ -55,7 +57,8 @@ struct QuestMapView: View {
                       pickPart: { id in
                           Feedback.tap()
                           withAnimation(Motion.calm) { mapID = id; selected = nil; crowd = [] }
-                      })
+                      },
+                      clock: clock)
             if let map {
                 MapCanvas(image: loaded.image(map.file), map: map, marks: marks, selected: selected, waypoint: waypoint,
                           centerOn: map.id == firstMap ? firstCenter : nil, centerZoom: focus == nil ? 1 : 1.6,
@@ -89,6 +92,7 @@ struct QuestMapView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("quest-map")
+        .toolbar(style.lookKind == .rebirth ? Visibility.hidden : Visibility.automatic, for: .navigationBar)
         .onAppear { start(engine, progress, areas) }
     }
 
@@ -139,6 +143,8 @@ struct MapHeader: View {
     let total: Int
     let pickArea: (String) -> Void
     let pickPart: (String) -> Void
+    /// Lightning Returns' day and the clock's days, for the small Day readout. nil leaves it out.
+    var clock: (day: Int, maxDays: Int)? = nil
 
     var body: some View {
         let name = areas.first { $0.id == area }?.name ?? ""
@@ -174,6 +180,7 @@ struct MapHeader: View {
                 .accessibilityLabel("Region: \(name)")
                 .accessibilityIdentifier("map-region")
                 Spacer(minLength: 0)
+                if let clock { LRMapDay(day: clock.day, maxDays: clock.maxDays) }
             }
             Text(countLine).font(countFont).foregroundStyle(countInk)
             if parts.count > 1 {

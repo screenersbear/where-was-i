@@ -4,7 +4,8 @@ import UIKit
 /// The map itself: the picture filling its box, pannable and pinch-zoomable, with the marks on top.
 /// Marks keep their size at any zoom, so they stay easy to tap. The legend and the zoom buttons sit
 /// in a strip outside the map (above it in Red Dead, under it elsewhere), never over it.
-/// Marks too close to tell apart at the current zoom are drawn as one mark with a count (MapCluster):
+/// Marks too close to tell apart at the current zoom are drawn as one mark with a count (MapCluster), set just
+/// beside small dots where they really are, so it covers neither them nor the picture under them:
 /// tapping it zooms in on them, and at the closest zoom it lists them under the map to pick one.
 /// The picked mark always stays on its own with its name.
 struct MapCanvas: View {
@@ -79,15 +80,24 @@ struct MapCanvas: View {
         let lone = Set(groups.filter(\.isSingle).flatMap(\.ids))
         let crowds = groups.filter { !$0.isSingle }
         let deepest = clampScale(scale, size) >= Self.maxScale - 0.01
+        let badges = badgePoints(crowds, lone: lone, l.origin, l.shown, size)
+        let crowdIDs = Set(crowds.flatMap(\.ids))
         return ZStack {
             MapGround()
             MapPicture(image: image)
                 .frame(width: l.shown.width, height: l.shown.height)
                 .position(x: l.origin.x + l.shown.width / 2, y: l.origin.y + l.shown.height / 2)
                 .accessibilityHidden(true)
+            // Where each crowded mark really is, as a small dot; the count badge sits beside them.
+            ForEach(marks.filter { crowdIDs.contains($0.id) }) { mark in
+                MapClusterMark(count: 0, dot: true)
+                    .position(pinPoint(mark, l.origin, l.shown))
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
             ForEach(Array(crowds.enumerated()), id: \.element.key) { i, group in
                 clusterButton(group, index: i, deepest: deepest) { tapCluster(group, l.shown, size) }
-                    .position(x: l.origin.x + CGFloat(group.x), y: l.origin.y + CGFloat(group.y))
+                    .position(i < badges.count ? badges[i] : CGPoint(x: l.origin.x + CGFloat(group.x), y: l.origin.y + CGFloat(group.y)))
             }
             ForEach(marks.filter { lone.contains($0.id) }) { mark in
                 pinButton(mark)
@@ -95,7 +105,7 @@ struct MapCanvas: View {
                     .zIndex(mark.id == selected ? 1 : 0)
             }
             if let picked = marks.first(where: { $0.id == selected }) {
-                let others = otherPoints(picked.id, lone: lone, crowds: crowds, l.origin, l.shown)
+                let others = otherPoints(picked.id, lone: lone, crowdIDs: crowdIDs, badges: badges, l.origin, l.shown)
                 MapNameTag(title: picked.entry.title)
                     .fixedSize()
                     .position(MapTagPlace.point(for: pinPoint(picked, l.origin, l.shown),
@@ -120,17 +130,33 @@ struct MapCanvas: View {
         return marks.map { mark -> (id: String, x: Double, y: Double) in (id: mark.id, x: mark.pin.x * w, y: mark.pin.y * h) }
     }
 
-    /// Where every other mark and group sits on screen, for keeping the picked mark's name clear of them.
-    private func otherPoints(_ picked: String, lone: Set<String>, crowds: [MapCluster], _ origin: CGPoint,
-                             _ shown: CGSize) -> [CGPoint] {
+    /// Where every other mark, crowd dot and count badge sits on screen, for keeping the picked mark's name clear of them.
+    private func otherPoints(_ picked: String, lone: Set<String>, crowdIDs: Set<String>, badges: [CGPoint],
+                             _ origin: CGPoint, _ shown: CGSize) -> [CGPoint] {
         var points: [CGPoint] = []
-        for mark in marks where lone.contains(mark.id) && mark.id != picked {
+        for mark in marks where (lone.contains(mark.id) || crowdIDs.contains(mark.id)) && mark.id != picked {
             points.append(pinPoint(mark, origin, shown))
         }
-        for group in crowds {
-            points.append(CGPoint(x: origin.x + CGFloat(group.x), y: origin.y + CGFloat(group.y)))
+        return points + badges
+    }
+
+    /// Where each crowd's count badge goes: beside its marks, on the side clear of the other marks and the
+    /// waypoint flag (MapBadgePlace), in the same order as crowds.
+    private func badgePoints(_ crowds: [MapCluster], lone: Set<String>, _ origin: CGPoint, _ shown: CGSize,
+                             _ size: CGSize) -> [CGPoint] {
+        let flag: CGPoint? = marks.first { $0.id == waypoint && lone.contains($0.id) }.map { mark -> CGPoint in
+            let p = pinPoint(mark, origin, shown)
+            return CGPoint(x: p.x + 26, y: p.y - 28)   // the flag drawn at the mark's top right (MapPinMark)
         }
-        return points
+        let loneAt = marks.filter { lone.contains($0.id) }.map { pinPoint($0, origin, shown) }
+        return crowds.map { group -> CGPoint in
+            let centre = CGPoint(x: origin.x + CGFloat(group.x), y: origin.y + CGFloat(group.y))
+            let members = marks.filter { group.ids.contains($0.id) }.map { pinPoint($0, origin, shown) }
+            let otherCrowds = crowds.filter { $0.key != group.key }.map { other -> CGPoint in
+                CGPoint(x: origin.x + CGFloat(other.x), y: origin.y + CGFloat(other.y))
+            }
+            return MapBadgePlace.point(for: centre, members: members, others: loneAt + otherCrowds, flag: flag, in: size)
+        }
     }
 
     private func pinPoint(_ mark: MapMark, _ origin: CGPoint, _ shown: CGSize) -> CGPoint {

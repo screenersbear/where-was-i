@@ -60,11 +60,14 @@ struct MapPanel: View {
     private var lrPanel: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("QUEST INFORMATION").font(.custom("AvenirNext-HeavyItalic", size: 15)).tracking(2).foregroundStyle(.white)
+                // The log's thin wide lettering (LRInfoPanel), not a heavy bold italic.
+                Text("QUEST INFORMATION").font(LR.wide(15, .regular)).tracking(3).foregroundStyle(.white)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .accessibilityAddTraits(.isHeader)
                 KinkRail(at: 0.5).stroke(LR.silver.opacity(0.7), lineWidth: 1).frame(height: 5)
                 if let info {
                     HStack(alignment: .firstTextBaseline) {
-                        Text(info.mark.entry.title).font(LR.wide(16, .semibold)).foregroundStyle(Color(hex: "#D4CFD8"))
+                        Text(info.mark.entry.title).font(.custom("AvenirNext-Italic", size: 20)).foregroundStyle(.white)
                             .lineLimit(2).minimumScaleFactor(0.8)
                         Spacer(minLength: 6)
                         Text(info.status.uppercased()).font(LR.wide(9, .heavy)).tracking(1).foregroundStyle(LR.teal)
