@@ -25,7 +25,8 @@ final class MapUITests: XCTestCase {
         app.launchArguments = ["-uiTest", "-seedDemoProgress"] + (look.map { ["-demoLook", $0] } ?? [])
         app.launch()
         XCTAssertTrue(app.staticTexts["pack-title"].waitForExistence(timeout: 10))
-        let open = app.buttons["open-map"]
+        // Rebirth keeps its map as a tab beside Story and Quests, like the game; the others list it with the pages.
+        let open = app.buttons[look == "rebirth" ? "log-tab-map" : "open-map"]
         XCTAssertTrue(open.waitForExistence(timeout: 5), "the menu has a Map item when the pack has maps")
         open.tap()
         XCTAssertTrue(any("quest-map").waitForExistence(timeout: 5))
