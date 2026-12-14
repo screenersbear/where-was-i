@@ -120,7 +120,7 @@ def town():
     d.line((700, 640, 760, 760), fill=(150, 140, 120), width=12)                    # back alley
     trees(d, rnd, (40, 40, 180, 180), 14)
     trees(d, rnd, (820, 60, 960, 200), 12)
-    label(d, (462, 380), "Market square", 24)   # fits the crowd's closest-zoom view round the fountain
+    label(d, (462, 628), "Market square", 24)   # below the square, clear of the group badge above it
     label(d, (280, 690), "Inn")
     label(d, (660, 200), "Bell tower")
     label(d, (300, 500), "Well", 26)
