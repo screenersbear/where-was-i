@@ -8,6 +8,7 @@ struct MotifShape: Shape {
         switch kind {
         case "clock": return clock(r)
         case "streams": return streams(r)
+        case "journal": return journal(r)
         default: return rings(r)
         }
     }
@@ -23,6 +24,21 @@ struct MotifShape: Shape {
             }
             p.move(to: c); p.addLine(to: CGPoint(x: c.x + R * 0.5 * cos(-1.1), y: c.y + R * 0.5 * sin(-1.1)))
             p.move(to: c); p.addLine(to: CGPoint(x: c.x + R * 0.78 * cos(0.6), y: c.y + R * 0.78 * sin(0.6)))
+        }
+    }
+
+    /// A journal page: ruled lines, a margin and a pencil sketch of hills, like Arthur's journal.
+    private func journal(_ r: CGRect) -> Path {
+        Path { p in
+            for i in 1...9 {
+                let y = r.minY + r.height * CGFloat(i) / 10
+                p.move(to: CGPoint(x: r.minX, y: y)); p.addLine(to: CGPoint(x: r.maxX, y: y))
+            }
+            p.move(to: CGPoint(x: r.minX + r.width * 0.12, y: r.minY)); p.addLine(to: CGPoint(x: r.minX + r.width * 0.12, y: r.maxY))
+            p.move(to: CGPoint(x: r.minX + r.width * 0.2, y: r.midY + r.height * 0.15))
+            p.addCurve(to: CGPoint(x: r.maxX - r.width * 0.05, y: r.midY + r.height * 0.1),
+                       control1: CGPoint(x: r.midX - r.width * 0.1, y: r.minY + r.height * 0.15),
+                       control2: CGPoint(x: r.midX + r.width * 0.15, y: r.midY + r.height * 0.35))
         }
     }
 

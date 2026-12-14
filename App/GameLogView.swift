@@ -145,7 +145,6 @@ struct GameLog: View {
                 }
                 .padding(.vertical, 10)
                 .padding(.leading, style.lookKind == .plain ? 0 : 8)
-                .background(LookRowBackground(state: e.state))
                 .contentShape(Rectangle())
             }
             .buttonStyle(PressStyle())
@@ -164,6 +163,8 @@ struct GameLog: View {
                 Color.clear.frame(width: 48, height: 44).accessibilityHidden(true)   // keeps rows lined up
             }
         }
+        .padding(.trailing, style.lookKind == .plain ? 0 : 4)
+        .background(LookRowBackground(state: e.state))   // one card holds the entry and its Ask
         .padding(.vertical, style.lookKind == .plain ? 0 : 3)
         .modifier(PlainRule(on: style.lookKind == .plain, color: style.ink))
     }

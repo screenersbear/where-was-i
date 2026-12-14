@@ -10,6 +10,11 @@ import SwiftUI
 /// Packs without a look keep the plain guide-book style.
 enum Look: String {
     case plain, lr, rebirth, rdr2
+
+    /// Red Dead's deep journal red, for outlines and the tab underline (text keeps the brighter accent2 for contrast).
+    static let rdrRed = Color(hex: "#B3322E")
+    /// Rebirth's green glow on the tab you're on.
+    static let rebirthGlow = Color(hex: "#5FCB7E")
 }
 
 extension PackStyle {
@@ -116,7 +121,7 @@ struct LookRowBackground: View {
                 .shadow(color: state == .started ? Color(hex: "#6B9CC5").opacity(0.7) : .clear, radius: 4)
         case .rdr2:
             Rectangle().fill(Color(hex: "#363536").opacity(state == .later ? 0.35 : 0.7))
-                .overlay(Rectangle().strokeBorder(state == .started ? style.accent2 : .clear, lineWidth: 2))
+                .overlay(Rectangle().strokeBorder(state == .started ? Look.rdrRed : .clear, lineWidth: 2))
         case .plain:
             Color.clear
         }
@@ -216,13 +221,13 @@ struct LookTabLabel: View {
                 .padding(.horizontal, 16).frame(minHeight: 44)
                 .foregroundStyle(on ? .white : Color(hex: "#C9CBCD"))
                 .background(Color.black.opacity(on ? 1 : 0.78), in: AngledTab())
-                .overlay(AngledTab().stroke(on ? Color(hex: "#6B9CC5") : .clear, lineWidth: 1.5))
-                .shadow(color: on ? Color(hex: "#6B9CC5").opacity(0.8) : .clear, radius: 5)
+                .overlay(AngledTab().stroke(on ? Look.rebirthGlow : .clear, lineWidth: 1.5))
+                .shadow(color: on ? Look.rebirthGlow.opacity(0.8) : .clear, radius: 5)
         case .rdr2:
             Text(label).font(.system(size: small ? 15 : 15, weight: .heavy).width(.condensed)).tracking(0.6)
                 .padding(.horizontal, 12).frame(minHeight: 44)
                 .foregroundStyle(on ? .white : style.dim)
-                .overlay(alignment: .bottom) { Rectangle().fill(on ? style.accent2 : .clear).frame(height: 2) }
+                .overlay(alignment: .bottom) { Rectangle().fill(on ? Look.rdrRed : .clear).frame(height: 3) }
         case .plain:
             Text(label)
                 .font(small ? .callout.weight(.medium) : .system(size: 13, weight: .bold))

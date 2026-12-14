@@ -218,6 +218,12 @@ class Engine:
                     for p in pats:
                         if text and p.search(text):
                             hits.append([rec["id"], f, p.pattern])
+        # The "How the game works" notes show on screen too.
+        for fact in self.pack.get("facts", []):
+            for f in ("title", "text"):
+                for p in pats:
+                    if fact.get(f) and p.search(fact[f]):
+                        hits.append([fact["id"], f, p.pattern])
         return hits
 
 
