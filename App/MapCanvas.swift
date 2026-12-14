@@ -68,6 +68,14 @@ struct MapCanvas: View {
                     .position(pinPoint(mark, l.origin, l.shown))
                     .zIndex(mark.id == selected ? 1 : 0)
             }
+            if let picked = marks.first(where: { $0.id == selected }) {
+                MapNameTag(title: picked.entry.title)
+                    .fixedSize()
+                    .position(tagPoint(picked, l, size))
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                    .zIndex(2)
+            }
         }
         .frame(width: size.width, height: size.height)
         .clipped()
@@ -79,6 +87,19 @@ struct MapCanvas: View {
 
     private func pinPoint(_ mark: MapMark, _ origin: CGPoint, _ shown: CGSize) -> CGPoint {
         CGPoint(x: origin.x + CGFloat(mark.pin.x) * shown.width, y: origin.y + CGFloat(mark.pin.y) * shown.height)
+    }
+
+    /// Where the picked mark's name goes: above the mark, clear of it and its tick, or below it when the
+    /// top edge is too close; slid sideways and up or down so the whole plate stays inside the map.
+    private func tagPoint(_ mark: MapMark, _ l: (origin: CGPoint, shown: CGSize), _ size: CGSize) -> CGPoint {
+        let p = pinPoint(mark, l.origin, l.shown)
+        let half: CGFloat = 11, clear: CGFloat = 30
+        let width = MapNameTag.width(mark.entry.title)
+        var y = p.y - clear - half
+        if y - half < 4 { y = p.y + clear + half }
+        y = min(max(y, half + 4), max(half + 4, size.height - half - 4))
+        let x = min(max(p.x, width / 2 + 4), max(width / 2 + 4, size.width - width / 2 - 4))
+        return CGPoint(x: x, y: y)
     }
 
     private func pinButton(_ mark: MapMark) -> some View {
@@ -103,10 +124,11 @@ struct MapCanvas: View {
         }
     }
 
-    /// The legend on one side, zoom buttons on the other.
+    /// The legend on one side, wrapping onto a second line when it needs to, zoom buttons on the other.
     private var strip: some View {
         HStack(spacing: 8) {
-            ScrollView(.horizontal, showsIndicators: false) { MapLegend(marks: marks).padding(.vertical, 6) }
+            MapLegend(marks: marks).padding(.vertical, 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
             zoomButton("minus.magnifyingglass", label: "Zoom out", id: "map-zoom-out") { zoom(by: 1 / 1.6) }
             zoomButton("plus.magnifyingglass", label: "Zoom in", id: "map-zoom-in") { zoom(by: 1.6) }
         }

@@ -2,6 +2,7 @@
 
 Run: python3 tools/make_demo_maps.py  (needs Pillow). Writes Packs/demo/maps/{town,valley,south}.png.
 The spots below are the same 0..1 positions the demo pack's pins use, so a pin sits on what it names.
+Place names sit well clear of the pins (about 60 px or more), so a pin and its tick never cover a name.
 """
 import math
 import os
@@ -85,8 +86,8 @@ def town():
     trees(d, rnd, (820, 60, 960, 200), 12)
     label(d, (500, 380), "Market square")
     label(d, (280, 690), "Inn")
-    label(d, (660, 220), "Bell tower")
-    label(d, (300, 480), "Well", 22)
+    label(d, (660, 200), "Bell tower")
+    label(d, (300, 500), "Well", 22)
     label(d, (770, 800), "Back alley", 22)
     return img
 
@@ -101,7 +102,7 @@ def valley():
     river(d, [(480, 0), (500, 120), (560, 260), (590, 420), (620, 600), (660, 800), (680, 1000)], 60)
     d.ellipse((560, 440, 620, 520), fill=LAND, outline=WATER_EDGE, width=4)        # the island
     d.ellipse((582, 466, 598, 482), fill=(200, 170, 80), outline=INK)              # its bell
-    d.rectangle((520, 170, 600, 188), fill=WOOD, outline=INK)                       # north dock
+    d.rectangle((536, 174, 584, 186), fill=WOOD, outline=INK)                       # north dock, small under its pin
     for _ in range(60):                                                              # reed beds
         x, y = rnd.uniform(690, 790), rnd.uniform(290, 370)
         d.line((x, y, x + rnd.uniform(-4, 4), y - 18), fill=(110, 140, 70), width=3)
@@ -115,11 +116,11 @@ def valley():
     dashed(d, [(300, 700), (900, 560), (1152, 380)])
     dashed(d, [(1152, 380), (1376, 640)])
     trees(d, rnd, (40, 60, 380, 520), 40)
-    label(d, (560, 220), "North dock")
+    label(d, (560, 255), "North dock")
     label(d, (740, 400), "Reed beds")
-    label(d, (590, 545), "Island", 22)
-    label(d, (1152, 290), "Windmill")
-    label(d, (1376, 710), "Watchtower")
+    label(d, (590, 565), "Island", 22)
+    label(d, (1152, 272), "Windmill")
+    label(d, (1376, 735), "Watchtower")
     return img
 
 
@@ -132,7 +133,7 @@ def south():
     dashed(d, [(600, 420), (660, 710)], color=(90, 120, 150), width=4, dash=14)      # ferry line
     trees(d, rnd, (60, 80, 360, 500), 30)
     trees(d, rnd, (860, 100, 1140, 480), 30)
-    label(d, (680, 760), "South landing")
+    label(d, (680, 780), "South landing")
     return img
 
 

@@ -61,8 +61,7 @@ struct MenuInfo {
             limit = step.fromDay.map { "From Day \($0)" }
             note = nil
         } else if let q = pack.quest(e.id) {
-            let same = pack.quests.filter { $0.area == q.area && $0.kind == q.kind }
-            number = (same.firstIndex(of: q) ?? 0) + 1
+            number = pack.logNumber(q.id)
             kindLabel = q.category ?? (q.kind == "canvas" ? "Canvas of Prayers" : "Side quest")
             if let giver = q.giver { facts.append(Fact(label: "Client", value: giver)) }
             facts.append(Fact(label: "Where", value: [area, q.place].compactMap { $0 }.joined(separator: " · ")))

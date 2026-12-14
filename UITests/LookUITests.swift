@@ -123,6 +123,8 @@ final class LookUITests: XCTestCase {
         XCTAssertTrue(kite.waitForExistence(timeout: 5))
         XCTAssertTrue(kite.label.contains("Last chance") || any("timing-tag").firstMatch.exists, "closing quests say so")
         XCTAssertTrue(app.buttons["log-q-harbor-lanterns"].exists, "what closed earlier shows as gone")
+        let headings = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'timing-group-'"))
+        XCTAssertGreaterThan(headings.count, 1, "a replay's list is split by when each quest can be done")
         snap("49-replay-timing")
         app.terminate()
     }

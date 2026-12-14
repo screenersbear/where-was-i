@@ -67,11 +67,16 @@ struct HintRow: View {
 }
 
 /// "Don't miss" on a game's home: the hints for the region on screen, up to three, and a way to see them all.
+/// Folded (the game menus), it's one line, "Don't miss here: 3", that opens on a tap, so the quest list
+/// stays where it is.
 struct DontMissCard: View {
     @EnvironmentObject var model: AppModel
+    @Environment(\.packStyle) private var style
     let loaded: LoadedPack
     let area: String?
+    var folded = false
     let all: () -> Void
+    @State private var open = false
 
     var body: some View {
         let progress = model.progress(loaded.id)
@@ -80,14 +85,42 @@ struct DontMissCard: View {
         let total = engine.hints(progress).count
         if !here.isEmpty {
             Card {
-                Eyebrow(text: area.flatMap { loaded.pack.area($0)?.name }.map { "Don't miss in \($0)" } ?? "Don't miss")
-                ForEach(here.prefix(3)) { h in HintRow(hint: h, closes: engine.closes(h, progress)) }
-                PackButton(title: total > 3 ? "All \(total) hints" : "All hints", icon: "list.bullet") { Feedback.tap(); all() }
-                    .accessibilityIdentifier("all-hints")
+                if folded { toggle(here.count) }
+                if !folded || open {
+                    if !folded {
+                        Eyebrow(text: area.flatMap { loaded.pack.area($0)?.name }.map { "Don't miss in \($0)" } ?? "Don't miss")
+                    }
+                    ForEach(here.prefix(3)) { h in HintRow(hint: h, closes: engine.closes(h, progress)) }
+                    PackButton(title: total > 3 ? "All \(total) hints" : "All hints", icon: "list.bullet") { Feedback.tap(); all() }
+                        .accessibilityIdentifier("all-hints")
+                }
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("dont-miss")
         }
+    }
+
+    /// The folded card's one line: how many hints there are here, and a chevron that turns when it opens.
+    private func toggle(_ count: Int) -> some View {
+        Button {
+            Feedback.tap()
+            withAnimation(Motion.calm) { open.toggle() }
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "exclamationmark.triangle").font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(LookText.headInk(style)).frame(width: 22).accessibilityHidden(true)
+                Text("Don't miss here: \(count)").font(.callout.weight(.semibold)).foregroundStyle(style.ink)
+                Spacer(minLength: 4)
+                Image(systemName: open ? "chevron.up" : "chevron.down").font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(style.dim).accessibilityHidden(true)
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityIdentifier("dont-miss-toggle")
+        .accessibilityValue(open ? "Open" : "Closed")
+        .accessibilityHint(open ? "Hide the hints" : "Show the hints")
     }
 }
 

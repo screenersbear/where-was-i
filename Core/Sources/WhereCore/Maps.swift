@@ -72,8 +72,20 @@ public extension Pack {
     func logNumber(_ id: String) -> Int {
         if let i = steps.sorted(by: { $0.order < $1.order }).firstIndex(where: { $0.id == id }) { return i + 1 }
         guard let q = quest(id) else { return 0 }
-        let same = quests.filter { $0.area == q.area && $0.kind == q.kind }
+        // Counted among its region's quests on the same log tab, so two cards on one tab never share a number.
+        let kinds = logLayout.tabs.first(where: { $0.show.contains(q.kind) })?.show ?? [q.kind]
+        let same = quests.filter { $0.area == q.area && kinds.contains($0.kind) }
         return (same.firstIndex { $0.id == id } ?? 0) + 1
+    }
+
+    /// The number a map pin shows: a quest's log number when it's on the log's first quest tab, else 0, and the
+    /// pin shows its kind's mark instead. Story steps and the other tabs count on their own, so their numbers
+    /// would repeat the quests' on the same map.
+    func mapNumber(_ id: String) -> Int {
+        guard let q = quest(id) else { return 0 }
+        let main = logLayout.tabs.first { !$0.show.contains("story") }
+        guard main?.show.contains(q.kind) ?? true else { return 0 }
+        return logNumber(id)
     }
 }
 
@@ -81,6 +93,7 @@ public extension Pack {
 public struct MapMark: Identifiable, Hashable {
     public var pin: MapPin
     public var entry: LogEntry
+    /// The number on the pin, or 0 when the pin shows its kind's mark (see Pack.mapNumber).
     public var number: Int
     public var id: String { pin.id }
 }
@@ -109,7 +122,7 @@ public extension Engine {
     /// The marks on one map he may see, in the log's order.
     func marks(on mapID: String, _ progress: GameProgress) -> [MapMark] {
         pack.mapPins(on: mapID).compactMap { pin in
-            mapEntry(pin.id, progress).map { MapMark(pin: pin, entry: $0, number: pack.logNumber(pin.id)) }
+            mapEntry(pin.id, progress).map { MapMark(pin: pin, entry: $0, number: pack.mapNumber(pin.id)) }
         }
     }
 

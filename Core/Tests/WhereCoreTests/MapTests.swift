@@ -33,4 +33,16 @@ final class MapTests: XCTestCase {
         XCTAssertEqual(engine.marks(on: "river-2", p).first?.entry.state, .later)
         XCTAssertTrue(engine.showsOnMap("river-3", p))
     }
+
+    /// Story steps show their kind's mark, not a number, so no two pins on one map read the same,
+    /// and each quest's number is the one the log gives it.
+    func testPinNumbersAreUniqueAndMatchTheLog() {
+        var p = GameProgress(day: 1, done: [], active: [])
+        p.mode = "replay"
+        let marks = engine.marks(on: "river-1", p)
+        let numbers = marks.map(\.number).filter { $0 > 0 }
+        XCTAssertEqual(numbers.count, Set(numbers).count, "no number shows twice on a map")
+        XCTAssertEqual(marks.first { $0.id == "river-1" }?.number, 0, "a story step shows the story's mark")
+        for m in marks where !m.entry.isStory { XCTAssertEqual(m.number, pack.logNumber(m.id)) }
+    }
 }

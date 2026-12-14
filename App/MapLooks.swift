@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-// The quest map's marks, picture and legend in each game's own look (the boards' quest map mockups):
+// The quest map's marks and picture in each game's own look (the boards' quest map mockups; the legend is in MapLegend.swift):
 // Lightning Returns' diamonds on line art over the dark checker, Rebirth's numbered round pins,
 // Red Dead's yellow mission and "?" stranger marks on parchment, and a plain version for the guide book.
 
@@ -56,9 +56,6 @@ struct MapPinMark: View {
                 }
             }
             .frame(width: 44, height: 44)
-            .overlay(alignment: .top) {
-                if selected { nameTag.fixedSize().offset(y: -26).allowsHitTesting(false) }
-            }
             .animation(Motion.calm, value: selected)
     }
 
@@ -95,11 +92,13 @@ struct MapPinMark: View {
         }
     }
 
-    /// Numbered circles: green with a tick when done, gold ring to do, grey when it opens later.
+    /// Numbered circles: green with a tick when done, gold ring to do, grey when it opens later. A quest
+    /// carries its number from the log; a story step or another tab's entry carries its kind's mark instead,
+    /// since those count on their own and two pins would read the same.
     private var rebirthIcon: some View {
         let fill: Color = selected ? RB.blue : state == .done ? MapInk.rbDone : state == .later ? MapInk.rbLater : Color(hex: "#1A1A1A")
         let edge: Color = selected ? .white : state == .later || state == .done ? .white.opacity(0.8) : MapInk.rbGold
-        return Text("\(mark.number)").font(RB.font(13, "Bold")).foregroundStyle(.white)
+        return MapNumber(mark: mark, size: 13)
             .frame(width: 28, height: 28)
             .background(Circle().fill(fill))
             .overlay(Circle().strokeBorder(edge, lineWidth: state == .started || selected ? 3 : 2))
@@ -149,12 +148,43 @@ struct MapPinMark: View {
         case .plain: Circle().stroke(style.ink, lineWidth: 3).frame(width: 38, height: 38)
         }
     }
+}
 
-    /// The picked mark's name beside it, on a plate so it reads over any part of the map.
-    private var nameTag: some View {
+/// A Rebirth mark's face: the quest's number from the log, or a mark for its kind (the story's book, intel's
+/// antenna) where a number would repeat another pin's.
+struct MapNumber: View {
+    let mark: MapMark
+    let size: CGFloat
+
+    var body: some View {
+        if mark.number == 0 {
+            Image(systemName: mark.entry.isStory ? "book.fill" : RB.thumb(mark.entry.kind).icon)
+                .font(.system(size: size - 1, weight: .bold)).foregroundStyle(.white)
+                .accessibilityHidden(true)
+        } else {
+            Text("\(mark.number)").font(RB.font(size, "Bold")).foregroundStyle(.white)
+        }
+    }
+}
+
+/// The picked mark's name, on a plate so it reads over any part of the map. The map places it (above the
+/// mark, or below when there's no room above) and keeps it inside the map's edges.
+struct MapNameTag: View {
+    @Environment(\.packStyle) private var style
+    let title: String
+
+    /// Roughly how wide the plate is, to keep it inside the map before it's drawn.
+    static func width(_ title: String) -> CGFloat {
+        let font = UIFont.systemFont(ofSize: 13, weight: .semibold)
+        let text = (title as NSString).size(withAttributes: [.font: font]).width
+        return min(text * 1.15 + 16, 300)
+    }
+
+    var body: some View {
         let font: Font = style.lookKind == .lr ? LR.wide(11, .semibold) : style.lookKind == .rdr2 ? RD.cond(13) : RB.font(12)
-        return Text(mark.entry.title).font(font).foregroundStyle(.white).lineLimit(1)
+        Text(title).font(font).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
             .padding(.horizontal, 7).padding(.vertical, 3)
+            .frame(maxWidth: 300)
             .background(style.lookKind == .rebirth ? AnyShapeStyle(Color(hex: "#1A1A1A")) : AnyShapeStyle(Color.black.opacity(0.85)))
     }
 }
@@ -202,81 +232,5 @@ extension UIImage {
     var hasNoClearParts: Bool {
         guard let info = cgImage?.alphaInfo else { return true }
         return info == .none || info == .noneSkipLast || info == .noneSkipFirst
-    }
-}
-
-/// The key to the marks, in the game's own words.
-struct MapLegend: View {
-    @Environment(\.packStyle) private var style
-    let marks: [MapMark]
-
-    var body: some View {
-        let rough = marks.contains { $0.pin.isArea }
-        HStack(spacing: 12) {
-            switch style.lookKind {
-            case .lr:
-                item("Main quest") { lrDiamond(MapInk.gold) }
-                item("Side quest") { lrDiamond(Color.black.opacity(0.7)) }
-                if marks.contains(where: { !$0.entry.isStory && $0.entry.kind != "side" }) {
-                    item("Other") { Circle().strokeBorder(.white, lineWidth: 1.5).frame(width: 11, height: 11) }
-                }
-            case .rebirth:
-                item("To do") { dot(Color(hex: "#1A1A1A"), MapInk.rbGold) }
-                item("Complete") { dot(MapInk.rbDone, .white) }
-                item("Opens later") { dot(MapInk.rbLater, .white) }
-            case .rdr2:
-                item("Mission") { dot(MapInk.rdYellow, .black) }
-                item("Stranger") { dot(.white, .black) }
-                item("Done") { dot(MapInk.rdDone, .black) }
-            case .plain:
-                item("Started") { dot(style.accent, style.ink) }
-                item("Open now") { dot(style.panel, style.accent) }
-                item("Later") { dot(style.dim.opacity(0.5), style.ink) }
-                item("Done") { dot(style.accent2, style.ink) }
-            }
-            if rough {
-                item("Roughly here") {
-                    Circle().stroke(MapInk.ring(style), style: StrokeStyle(lineWidth: 1.5, dash: [3, 2])).frame(width: 13, height: 13)
-                }
-            }
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("map-legend")
-    }
-
-    private func item<Mark: View>(_ text: String, @ViewBuilder mark: () -> Mark) -> some View {
-        HStack(spacing: 5) {
-            mark()
-            Text(style.lookKind == .rdr2 ? text.uppercased() : text).font(font).foregroundStyle(ink).fixedSize()
-        }
-        .padding(.horizontal, style.lookKind == .rebirth ? 8 : 0).padding(.vertical, style.lookKind == .rebirth ? 4 : 0)
-        .background { if style.lookKind == .rebirth { Capsule().fill(.white.opacity(0.92)) } }
-    }
-
-    private func lrDiamond(_ fill: Color) -> some View {
-        ZStack { Rectangle().fill(fill); Rectangle().strokeBorder(.white, lineWidth: 1.2) }
-            .frame(width: 9, height: 9).rotationEffect(.degrees(45))
-    }
-
-    private func dot(_ fill: Color, _ edge: Color) -> some View {
-        Circle().fill(fill).overlay(Circle().strokeBorder(edge, lineWidth: 1.5)).frame(width: 12, height: 12)
-    }
-
-    private var font: Font {
-        switch style.lookKind {
-        case .lr: return LR.wide(10, .semibold)
-        case .rebirth: return RB.font(12)
-        case .rdr2: return RD.cond(13)
-        case .plain: return .footnote.weight(.medium)
-        }
-    }
-
-    private var ink: Color {
-        switch style.lookKind {
-        case .lr: return LR.row
-        case .rebirth: return RB.ink
-        case .rdr2: return RD.white
-        case .plain: return style.ink
-        }
     }
 }

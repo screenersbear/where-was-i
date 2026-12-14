@@ -71,16 +71,17 @@ struct RDRInfoPanel<Actions: View>: View {
     }
 
     var body: some View {
+        // As on the board: the title, one line on where it starts, then the checklist straight away, so the
+        // boxes show as soon as the panel opens. When it runs and the rest of what the guide knows follow.
         VStack(alignment: .leading, spacing: 9) {
-            Text(info.kindLabel.uppercased()).font(RD.cond(12, "Bold")).tracking(1).foregroundStyle(RD.dim)
             Text(info.entry.title.uppercased()).font(RD.title(22)).foregroundStyle(.white)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
-            if let timing { timing }
-            if let line = startLine {
-                Text(line).font(RD.cond(15, "Medium")).foregroundStyle(RD.dim).fixedSize(horizontal: false, vertical: true)
+            if !startLine.isEmpty {
+                Text(startLine).font(RD.cond(14, "Medium")).foregroundStyle(RD.dim).fixedSize(horizontal: false, vertical: true)
             }
             ForEach(info.objectives) { o in item(o) }
+            if let timing { timing }
             let facts = info.otherFacts + (info.reward.map { [MenuInfo.Fact(label: "Reward", value: $0)] } ?? [])
             if !facts.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
@@ -102,14 +103,15 @@ struct RDRInfoPanel<Actions: View>: View {
             if let warning = info.warning { PointOfNoReturn(text: warning) }
             actions.padding(.top, 4)
         }
-        .padding(.top, 18).padding(.bottom, 12)
+        .padding(.top, 14).padding(.bottom, 12)
         .overlay(alignment: .top) { Rectangle().fill(RD.rule.opacity(0.5)).frame(height: 1).padding(.top, 6) }
     }
 
-    /// "Start at the camp · with Kieran": where it starts and who gives it.
-    private var startLine: String? {
-        let parts = [info.placeName.map { "Start at \($0)" }, info.giver.map { "with \($0)" }].compactMap { $0 }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    /// "Side quest · Start at the camp · with Kieran": what it is, where it starts and who gives it.
+    private var startLine: String {
+        let parts = [info.kindLabel.isEmpty ? nil : info.kindLabel, info.placeName.map { "Start at \($0)" },
+                     info.giver.map { "with \($0)" }].compactMap { $0 }
+        return parts.joined(separator: " · ")
     }
 
     private func item(_ o: MenuInfo.Objective) -> some View {

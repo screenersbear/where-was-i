@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// One quest card: its picture (or a plain tile with the kind's mark), a gold dot for the kind, the chapter
-/// tag at the top right, the state pill, and the number and title on a dark strip that turns blue when picked.
+/// One quest card: its picture (or a plain tile with the kind's mark), a gold dot for the kind and its timing
+/// tag at the top left, the state pill and chapter tag at the top right, and the number and title on a dark
+/// strip that turns blue when picked.
 struct RebirthCard: View {
     let entry: LogEntry
     let selected: Bool
@@ -26,6 +27,9 @@ struct RebirthCard: View {
                             .frame(width: 18, height: 18)
                             .accessibilityHidden(true)
                         if locked { lockPill }
+                        // When it can be done sits in the top-left tag slot, small, like the board's
+                        // "From Chapter 12", so the title bar keeps its room.
+                        if let timing { timing.layoutPriority(-1) }
                         Spacer(minLength: 0)
                         statePill
                         if let chapter { chapterTag(chapter) }
@@ -41,7 +45,6 @@ struct RebirthCard: View {
                     Text(entry.title).font(RB.font(16, "Medium")).foregroundStyle(.white)
                         .multilineTextAlignment(.leading).lineLimit(2)
                     Spacer(minLength: 0)
-                    if let timing { timing }
                 }
                 .padding(.horizontal, 8).padding(.vertical, 6)
                 .frame(minHeight: 36)

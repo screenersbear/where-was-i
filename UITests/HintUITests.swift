@@ -52,6 +52,12 @@ final class HintUITests: XCTestCase {
         let card = app.descendants(matching: .any)["dont-miss"]
         reveal(card)
         XCTAssertTrue(card.exists, "the game look shows the hints for the region on screen")
+        let toggle = app.buttons["dont-miss-toggle"]
+        XCTAssertTrue(toggle.exists, "in a game look the hints fold into one line")
+        XCTAssertFalse(app.buttons["all-hints"].exists, "folded, it keeps the quest list in place")
         snap("59-dont-miss-rebirth")
+        toggle.tap()
+        XCTAssertTrue(app.buttons["all-hints"].waitForExistence(timeout: 5), "a tap opens the hints")
+        XCTAssertEqual(toggle.value as? String, "Open")
     }
 }

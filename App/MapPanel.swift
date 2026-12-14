@@ -99,7 +99,7 @@ struct MapPanel: View {
             VStack(alignment: .leading, spacing: 8) {
                 if let info {
                     HStack(spacing: 10) {
-                        Text("\(info.mark.number)").font(RB.font(13, "Bold")).foregroundStyle(.white)
+                        MapNumber(mark: info.mark, size: 13)
                             .frame(width: 26, height: 26).background(Circle().fill(Color(hex: "#585960")))
                         Text(info.mark.entry.title).font(RB.font(16, "Bold")).foregroundStyle(.white).lineLimit(2)
                         Spacer(minLength: 4)

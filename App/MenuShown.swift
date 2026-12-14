@@ -160,7 +160,8 @@ struct MenuHint: Identifiable {
 }
 
 /// The game's button hints along the bottom: Lightning Returns' marks and words on black, Rebirth's
-/// black pointed buttons, Red Dead's condensed capitals with the mark after the word.
+/// black pointed buttons on a frosted bar, Red Dead's condensed capitals with the mark after the word.
+/// Every ground is solid, so the list never shows through the bar or sits under a button.
 struct MenuHints: View {
     @Environment(\.packStyle) private var style
     let hints: [MenuHint]
@@ -172,7 +173,7 @@ struct MenuHints: View {
             ForEach(hints.filter { !$0.lead }) { button($0) }
         }
         .padding(.horizontal, style.lookKind == .rebirth ? 10 : 12)
-        .padding(.vertical, 6)
+        .padding(.vertical, style.lookKind == .rebirth ? 8 : 6)
         .background { ground.ignoresSafeArea(edges: .bottom) }
     }
 
@@ -214,11 +215,12 @@ struct MenuHints: View {
     private var ground: some View {
         switch style.lookKind {
         case .lr:
-            Color.black.opacity(0.92)
+            Color.black
                 .overlay(alignment: .top) { Rectangle().fill(LR.silver.opacity(0.5)).frame(height: 1) }
         case .rebirth:
-            LinearGradient(colors: [Color(hex: "#E2E3E3").opacity(0.0), Color(hex: "#E2E3E3").opacity(0.95)],
-                           startPoint: .top, endPoint: .center)
+            // A solid frosted bar, as on the board: nothing in the list shows through it or sits under its buttons.
+            RB.frost
+                .overlay(alignment: .top) { Rectangle().fill(Color(hex: "#C6CAD1")).frame(height: 1) }
         default:
             Color(hex: "#151414")
                 .overlay(alignment: .top) { Rectangle().fill(RD.rule).frame(height: 1).padding(.horizontal, 12) }

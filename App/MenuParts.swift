@@ -108,11 +108,8 @@ struct MenuRow: View {
         return pack.step(entry.id)?.hours?.text ?? "———"
     }
 
-    private func number(_ pack: Pack) -> Int {
-        if let i = pack.steps.sorted(by: { $0.order < $1.order }).firstIndex(where: { $0.id == entry.id }) { return i + 1 }
-        let same = pack.quests.filter { $0.area == entry.area && $0.kind == entry.kind }
-        return (same.firstIndex { $0.id == entry.id } ?? 0) + 1
-    }
+    /// The same number the map's pins and the information panel use.
+    private func number(_ pack: Pack) -> Int { pack.logNumber(entry.id) }
 }
 
 /// "Previously": what he last did, where the game would show it.
@@ -179,10 +176,13 @@ struct RegionPager: View {
                 RegionDots(areas: areas, picked: picked, ink: nameInk)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Text("\(count.done) of \(count.total) done")
-                .font(.custom("AvenirNext-DemiBold", size: 12)).foregroundStyle(.white)
-                .padding(.horizontal, 8).padding(.vertical, 4)
-                .background(Capsule().fill(Color(hex: "#272727")))
+            // Red Dead's summary tile under the band already says how many are done, so the band doesn't.
+            if style.lookKind != .rdr2 {
+                Text("\(count.done) of \(count.total) done")
+                    .font(.custom("AvenirNext-DemiBold", size: 12)).foregroundStyle(.white)
+                    .padding(.horizontal, 8).padding(.vertical, 4)
+                    .background(Capsule().fill(Color(hex: "#272727")))
+            }
             RegionArrow(areas: areas, to: i + 1, back: false, ink: nameInk, pick: pick)
         }
         .padding(.vertical, 4)

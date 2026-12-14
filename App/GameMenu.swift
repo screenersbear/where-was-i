@@ -32,9 +32,11 @@ struct GameMenuHome: View {
     private func showOnMap(_ e: LogEntry) -> (() -> Void)? {
         Engine(pack: pack).showsOnMap(e.id, model.progress(pack.id)) ? { path.append(.map(e.id)) } : nil
     }
-    /// A small tag after an entry's title, in its row and its panel (chapter timing). nil shows nothing.
-    private func timingTag(_ e: LogEntry) -> AnyView? {
-        e.timing == nil ? nil : AnyView(TimingTag(timing: e.timing))
+    /// A small tag after an entry's title, in its row (short, on one line) and its panel (the whole sentence).
+    /// nil shows nothing.
+    private func timingTag(_ e: LogEntry, row: Bool = false) -> AnyView? {
+        guard e.timing != nil else { return nil }
+        return AnyView(TimingTag(timing: e.timing, besidePill: row && style.lookKind == .rebirth, compact: row))
     }
 
     var body: some View {
@@ -59,7 +61,10 @@ struct GameMenuHome: View {
                     }
                 }
                 if !progress.isEmpty {
-                    DontMissCard(loaded: loaded, area: shown.region.isEmpty ? nil : shown.region) { path.append(.hints) }
+                    // One line until tapped, so the hints never push the quest list down the page.
+                    DontMissCard(loaded: loaded, area: shown.region.isEmpty ? nil : shown.region, folded: true) {
+                        path.append(.hints)
+                    }
                 }
                 questMenu(shown, progress, engine)
                 if !progress.isReplay, !progress.isEmpty, pack.stats.contains(where: { $0.kind == "number" }) {
@@ -110,7 +115,15 @@ struct GameMenuHome: View {
                         MenuGroupHeader(title: group.title, kind: kind, done: group.entries.filter { $0.state == .done }.count,
                                         total: group.entries.count + group.hidden)
                     }
-                    ForEach(group.entries) { e in entryRow(e, shown, progress, engine) }
+                    if progress.isReplay, let parts = TimingBucket.split(group.entries) {
+                        // A replay splits the list by when each quest can be done.
+                        ForEach(parts) { part in
+                            TimingHeading(part: part)
+                            ForEach(part.entries) { e in entryRow(e, shown, progress, engine) }
+                        }
+                    } else {
+                        ForEach(group.entries) { e in entryRow(e, shown, progress, engine) }
+                    }
                     if group.hidden > 0 {
                         Text(group.hidden == 1 ? "1 more step further on, kept hidden."
                              : "\(group.hidden) more steps further on, kept hidden.")
@@ -130,7 +143,7 @@ struct GameMenuHome: View {
             withAnimation(Motion.calm) { selected = e.id }
         } label: {
             MenuRow(entry: e, selected: on, isNext: shown.next == e.id, isNew: isNew(e, progress),
-                    loaded: loaded, timing: timingTag(e))
+                    loaded: loaded, timing: timingTag(e, row: true))
         }
         .buttonStyle(PressStyle())
         .accessibilityIdentifier("log-\(e.id)")

@@ -10,24 +10,41 @@ struct TimingTag: View {
     var besidePill = false
     /// Sits at the leading edge of a full-width column, like the information panel.
     var leading = false
+    /// A row's short form on one line ("Last chance", "Back in Chapter 4"); the panel keeps the whole sentence.
+    var compact = false
 
     var body: some View {
         if let timing, let text = timing.text, !(besidePill && timing.isLater && text.hasPrefix("Opens in")) {
             Label {
-                Text(text).multilineTextAlignment(.leading)
+                Text(compact ? Self.short(timing, text) : text).multilineTextAlignment(.leading)
             } icon: {
                 Image(systemName: icon(timing))
             }
             .font(font)
             .foregroundStyle(colors(timing).ink)
-            .lineLimit(2)
-            .fixedSize(horizontal: false, vertical: true)
+            .lineLimit(compact ? 1 : 2)
+            .minimumScaleFactor(compact ? 0.8 : 1)
+            .fixedSize(horizontal: false, vertical: !compact)
             .padding(.horizontal, 7).padding(.vertical, 3)
             .background(colors(timing).ground, in: Capsule())
             .frame(maxWidth: leading ? .infinity : nil, alignment: .leading)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("timing-tag")
         }
+    }
+
+    /// The short form: what's before the colon ("Last chance: gone after Chapter 2"), the part after the dot
+    /// for a paused region ("Back in Chapter 4"), the part before the dot for gone ("Gone after Chapter 1").
+    static func short(_ t: QuestTiming, _ text: String) -> String {
+        if t.isClosing, let r = text.range(of: ":") { return String(text[..<r.lowerBound]) }
+        if let r = text.range(of: " · ") {
+            if t.isPausing {
+                let rest = text[r.upperBound...]
+                return rest.prefix(1).uppercased() + rest.dropFirst()
+            }
+            return String(text[..<r.lowerBound])
+        }
+        return text
     }
 
     private func icon(_ t: QuestTiming) -> String {
