@@ -201,7 +201,7 @@ final class WhereUITests: XCTestCase {
         let quests = app.buttons["log-tab-quests"]
         XCTAssertTrue(quests.waitForExistence(timeout: 5))
         quests.tap()
-        XCTAssertTrue(app.buttons["log-region-dunes"].exists, "the chapter game's log goes region by region")
+        XCTAssertTrue(app.buttons["log-region-dunes"].waitForExistence(timeout: 5), "the chapter game's log goes region by region")
         XCTAssertTrue(app.buttons["log-region-dunes"].isSelected, "the log opens on the region he's in")
         snap("24-chapter-log-regions")
 
