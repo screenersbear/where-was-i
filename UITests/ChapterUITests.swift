@@ -59,12 +59,14 @@ final class ChapterUITests: XCTestCase {
     /// The chapter's name at the top opens the chapter he's in, in each look that has chapters: the story
     /// with his chapter open and his part picked. The small button beside it still opens the chapter switch.
     func testChapterNameOpensHisChapter() throws {
-        for (look, shot) in [("rdr2", "60-chapter-name-rdr2"), ("rebirth", "61-chapter-name-rebirth")] {
+        for (look, shot, top) in [("rdr2", "60-chapter-name-rdr2", "62-chapter-name-top-rdr2"),
+                                  ("rebirth", "61-chapter-name-rebirth", "63-chapter-name-top-rebirth")] {
             app.terminate()
             placeInChapterTwo(look)
             let name = app.buttons["open-chapter"]
             XCTAssertTrue(name.waitForExistence(timeout: 5), "the chapter's name is a button")
             XCTAssertTrue(app.buttons["open-chapter-switch"].exists, "changing chapter sits beside it")
+            snap(top)
             name.tap()
             let two = app.buttons["group-story-ch2"]
             XCTAssertTrue(two.waitForExistence(timeout: 5))

@@ -129,6 +129,8 @@ struct ChapterTap<Label: View>: View {
     let open: (() -> Void)?
     /// Opens the chapter switch.
     let change: (() -> Void)?
+    /// The arrow and the swap mark's colour: white on Red Dead's dark header, the look's ink on Rebirth's light one.
+    var ink: Color = .white.opacity(0.85)
     @ViewBuilder var label: Label
 
     var body: some View {
@@ -138,7 +140,7 @@ struct ChapterTap<Label: View>: View {
                     HStack(spacing: 6) {
                         label
                         Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(.white.opacity(0.85)).accessibilityHidden(true)
+                            .foregroundStyle(ink).accessibilityHidden(true)
                     }
                     .contentShape(Rectangle())
                 }
@@ -151,7 +153,7 @@ struct ChapterTap<Label: View>: View {
             if let change {
                 Button { Feedback.tap(); change() } label: {
                     Image(systemName: "arrow.left.arrow.right").font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(.white.opacity(0.85))
+                        .foregroundStyle(ink)
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }

@@ -54,8 +54,9 @@ struct RebirthHeader: View {
             Spacer(minLength: 6)
             if let chapter, !progress.isEmpty {
                 VStack(alignment: .trailing, spacing: 3) {
-                    ChapterTap(open: onOpen, change: onChapter) {
+                    ChapterTap(open: onOpen, change: onChapter, ink: RB.ink) {
                         Text(pack.chapterName(chapter)).font(RB.font(16, "DemiBold")).foregroundStyle(.white)
+                            .lineLimit(1).fixedSize()
                             .padding(.leading, 18).padding(.trailing, 14).frame(minHeight: 36)
                             .background(AngledTab().fill(RB.chip))
                             .frame(minHeight: 44)
