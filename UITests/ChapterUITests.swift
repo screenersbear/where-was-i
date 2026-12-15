@@ -59,8 +59,8 @@ final class ChapterUITests: XCTestCase {
     /// The chapter's name at the top opens the chapter he's in, in each look that has chapters: the story
     /// with his chapter open and his part picked. The small button beside it still opens the chapter switch.
     func testChapterNameOpensHisChapter() throws {
-        for (look, shot, top) in [("rdr2", "60-chapter-name-rdr2", "62-chapter-name-top-rdr2"),
-                                  ("rebirth", "61-chapter-name-rebirth", "63-chapter-name-top-rebirth")] {
+        for (look, shot, top) in [("rdr2", "60-chapter-name-rdr2", "65-chapter-name-top-rdr2"),
+                                  ("rebirth", "61-chapter-name-rebirth", "66-chapter-name-top-rebirth")] {
             app.terminate()
             placeInChapterTwo(look)
             let name = app.buttons["open-chapter"]
@@ -74,7 +74,10 @@ final class ChapterUITests: XCTestCase {
             XCTAssertEqual(app.buttons["group-story-ch1"].value as? String, "Folded")
             XCTAssertTrue(app.buttons["log-c2-2"].isSelected, "the cursor is on his part")
             snap(shot)
-            app.buttons["open-chapter-switch"].tap()
+            // The story scrolled his chapter to the top, past the header: go back up to the button.
+            let swap = app.buttons["open-chapter-switch"]
+            for _ in 0..<4 where !swap.isHittable { app.scrollViews.firstMatch.swipeDown() }
+            swap.tap()
             XCTAssertTrue(app.descendants(matching: .any)["chapter-switch"].waitForExistence(timeout: 5),
                           "the small button opens the chapter switch")
         }
