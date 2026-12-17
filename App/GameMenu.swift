@@ -216,7 +216,7 @@ struct GameMenuHome: View {
         .accessibilityAddTraits(on ? .isSelected : [])
         .accessibilityValue(open ? "Open" : "")
         if open {
-            MenuDetail(info: MenuInfo(e, pack: pack, progress: progress, engine: engine),
+            MenuDetail(info: menuInfo(e, progress, engine),
                        isNext: progress.isReplay && e.isStory ? e.state == .started : shown.next == e.id,
                        boss: bossPage(e, progress, engine),
                        guide: { id in path.append(.guide(id)) },
@@ -227,6 +227,13 @@ struct GameMenuHome: View {
             .id(e.id)
             .transaction { $0.animation = nil }
         }
+    }
+
+    /// The panel's facts, with its checklist boxes ticking one by one.
+    private func menuInfo(_ e: LogEntry, _ progress: GameProgress, _ engine: Engine) -> MenuInfo {
+        var info = MenuInfo(e, pack: pack, progress: progress, engine: engine)
+        info.tick = { i in model.toggleTick(e.id, i, pack: pack) }
+        return info
     }
 
     /// The game's NEW tag: a quest open to him that he hasn't opened in the log yet (not while replaying).

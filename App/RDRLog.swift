@@ -132,8 +132,8 @@ struct RDRInfoPanel<Actions: View>: View {
                 if let missable = o.missable { Text(missable).font(RD.cond(14)).foregroundStyle(Color(hex: "#E0605A")) }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
-        .accessibilityValue(info.ticked(o.id) ? "Done" : "")
-        .accessibilityIdentifier("menu-objective-\(o.id + 1)")
+        .objectiveTap(info, o.id)
     }
 }

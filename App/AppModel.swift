@@ -260,6 +260,11 @@ final class AppModel: ObservableObject {
         return pack.quests.filter { p.active.contains($0.id) && !p.done.contains($0.id) }
     }
 
+    /// One box on an entry's checklist, ticked or cleared. The entry itself is finished with Done on its panel.
+    func toggleTick(_ id: String, _ i: Int, pack: Pack) {
+        update(pack.id) { $0.toggleTick(id, i) }
+    }
+
     func undoDone(_ id: String, pack: Pack) {
         update(pack.id) { p in
             p.done.remove(id)
