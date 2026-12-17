@@ -29,6 +29,23 @@ final class PlaceTests: XCTestCase {
         XCTAssertEqual(p.active, ["river-2", "q-reed-flute", "q-kite"])
     }
 
+    func testChecklistBoxesTickOneAtATimeAndEachPlaythroughKeepsItsOwn() {
+        let story = Set(pack.steps.map(\.id))
+        var p = GameProgress(active: ["river-2"])
+        p.toggleTick("river-2", 1)
+        XCTAssertEqual(p.ticked("river-2"), [1])
+        p.toggleTick("river-2", 0)
+        p.toggleTick("river-2", 1)
+        XCTAssertEqual(p.ticked("river-2"), [0])
+        p.startReplay(storySteps: story)
+        XCTAssertEqual(p.ticked("river-2"), [], "a replay starts with clear boxes")
+        p.toggleTick("river-2", 1)
+        p.endReplay(storySteps: story)
+        XCTAssertEqual(p.ticked("river-2"), [0], "back on the first run its own ticks are there")
+        p.startReplay(storySteps: story)
+        XCTAssertEqual(p.ticked("river-2"), [], "a new replay doesn't keep the last one's ticks")
+    }
+
     func testFinishedStepMovesToTheNextOne() {
         let a = engine.place("river-2", finished: true, into: SpotAnswers(day: 1))
         XCTAssertEqual(a.chains["river"]?.pick, "river-3")

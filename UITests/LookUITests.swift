@@ -139,6 +139,13 @@ final class LookUITests: XCTestCase {
         scene.tap()
         app.buttons["show-me"].tap()
         XCTAssertTrue(any("menu-detail").waitForExistence(timeout: 5), "home is the game's menu with a panel open")
+        // Each checklist box ticks on its own, and a second tap clears it.
+        let box = app.buttons["menu-objective-1"]
+        XCTAssertTrue(box.waitForExistence(timeout: 5), "the part's checklist boxes can be tapped")
+        box.tap()
+        XCTAssertEqual(box.value as? String, "Done", "a tap ticks the box")
+        box.tap()
+        XCTAssertNotEqual(box.value as? String, "Done", "a second tap clears it")
         // The strip was opened above to reach Find my spot; with progress it folds away again.
         closeExtras()
         XCTAssertEqual(app.buttons["menu-extras"].value as? String, "Closed")

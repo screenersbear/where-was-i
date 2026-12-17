@@ -36,10 +36,15 @@ struct MenuInfo {
     let reward: String?
     /// The chapter it belongs to, for the chapter tag.
     let chapter: Int?
+    /// The checklist boxes he has ticked, in the playthrough he's in.
+    let ticks: Set<Int>
+    /// Ticks one checklist box, or clears it. nil leaves the boxes as they are.
+    var tick: ((Int) -> Void)? = nil
 
     init(_ e: LogEntry, pack: Pack, progress: GameProgress, engine: Engine) {
         entry = e
         time = progress.time
+        ticks = progress.ticked(e.id)
         let area = pack.area(e.area)?.name ?? e.area
         var facts: [Fact] = []
         reward = pack.quest(e.id)?.reward
@@ -113,9 +118,14 @@ struct MenuInfo {
         return t.prefix(1).uppercased() + t.dropFirst()
     }
 
-    /// How far down the objectives he is: all ticked when done, the first one current otherwise.
-    func ticked(_ i: Int) -> Bool { entry.state == .done }
-    func current(_ i: Int) -> Bool { entry.state != .done && entry.state != .later && i == 0 }
+    /// How far down the objectives he is: all ticked when done, else the boxes he ticked; the first box
+    /// he hasn't ticked is the current one.
+    func ticked(_ i: Int) -> Bool { entry.state == .done || ticks.contains(i) }
+    func current(_ i: Int) -> Bool {
+        canTick && i == objectives.first(where: { !ticks.contains($0.id) })?.id
+    }
+    /// Its boxes can be ticked one by one until it's done; a locked one's can't.
+    var canTick: Bool { entry.state != .done && entry.state != .later }
 
     static func days(_ d: DayRange) -> String? {
         switch (d.from, d.to) {
@@ -182,6 +192,30 @@ struct MenuDetail: View {
             }
         }
     }
+}
+
+/// One line of a panel's checklist: a tap ticks its box, or clears it, while the entry isn't done.
+struct ObjectiveTap: ViewModifier {
+    let info: MenuInfo
+    let id: Int
+
+    func body(content: Content) -> some View {
+        Group {
+            if let tick = info.tick, info.canTick {
+                Button { Feedback.tap(); tick(id) } label: { content.contentShape(Rectangle()) }
+                    .buttonStyle(PressStyle())
+                    .accessibilityHint(info.ticked(id) ? "Clears this box" : "Ticks this box")
+            } else {
+                content
+            }
+        }
+        .accessibilityValue(info.ticked(id) ? "Done" : "")
+        .accessibilityIdentifier("menu-objective-\(id + 1)")
+    }
+}
+
+extension View {
+    func objectiveTap(_ info: MenuInfo, _ id: Int) -> some View { modifier(ObjectiveTap(info: info, id: id)) }
 }
 
 /// A button inside the information panel, shaped like the game's own command buttons.

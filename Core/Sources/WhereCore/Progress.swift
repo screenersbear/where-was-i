@@ -45,6 +45,9 @@ public struct GameProgress: Codable, Hashable {
     public var difficulty: String?
     /// Quests he has opened in the log, so the rest can carry the game's NEW tag. nil until he opens one.
     public var opened: Set<String>?
+    /// Boxes he ticked on an entry's checklist, by entry id: his first run's, and the replay's own.
+    public var ticks: [String: Set<Int>]?
+    public var replayTicks: [String: Set<Int>]?
 
     public init(day: Int = 1, time: String? = nil, done: Set<String> = [], active: Set<String> = [],
                 stats: [String: String] = [:], answers: SpotAnswers? = nil, updatedAt: Date = Date()) {
@@ -60,8 +63,21 @@ public struct GameProgress: Codable, Hashable {
     public var isEmpty: Bool { done.isEmpty && active.isEmpty && answers == nil && mode == nil }
     public var isReplay: Bool { mode == "replay" }
 
+    /// The boxes he has ticked on one entry's checklist, in the playthrough he's in.
+    public func ticked(_ id: String) -> Set<Int> { (isReplay ? replayTicks : ticks)?[id] ?? [] }
+
+    /// Ticks one box on an entry's checklist, or clears it when it's ticked already.
+    public mutating func toggleTick(_ id: String, _ i: Int) {
+        var all = (isReplay ? replayTicks : ticks) ?? [:]
+        var boxes = all[id] ?? []
+        if boxes.contains(i) { boxes.remove(i) } else { boxes.insert(i) }
+        all[id] = boxes.isEmpty ? nil : boxes
+        if isReplay { replayTicks = all } else { ticks = all }
+    }
+
     /// Switches to replay: the story counts as finished, and his first-run place is kept aside.
     public mutating func startReplay(storySteps: Set<String>) {
+        if !isReplay { replayTicks = nil }   // a new playthrough starts with clear boxes
         if !isReplay && firstRun == nil {
             firstRun = FirstRunPlace(done: done.intersection(storySteps), active: active, answers: answers)
         }

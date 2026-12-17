@@ -22,6 +22,13 @@ final class StoreTests: XCTestCase {
         return data
     }
 
+    func testTicksSurviveASave() throws {
+        var data = sample()
+        data.games["demo"]?.toggleTick("river-2", 1)
+        try ProgressStore(folder: folder).save(data)
+        XCTAssertEqual(ProgressStore(folder: folder).load().0.games["demo"]?.ticked("river-2"), [1])
+    }
+
     func testSurvivesANewStore() throws {
         try ProgressStore(folder: folder).save(sample())
         let (loaded, source) = ProgressStore(folder: folder).load()
