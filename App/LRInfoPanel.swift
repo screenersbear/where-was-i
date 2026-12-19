@@ -98,8 +98,9 @@ struct LRInfoPanel<Actions: View>: View {
                 }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("menu-objective-\(o.id + 1)")
+        .objectiveTap(info, o.id)
     }
 }
 

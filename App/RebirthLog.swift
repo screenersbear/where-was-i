@@ -220,6 +220,6 @@ struct RebirthInfoPanel<Actions: View>: View {
         .padding(.vertical, 5)
         .overlay(alignment: .bottom) { Rectangle().fill(Color(hex: "#D5D8DC")).frame(height: 1) }
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("menu-objective-\(o.id + 1)")
+        .objectiveTap(info, o.id)
     }
 }
