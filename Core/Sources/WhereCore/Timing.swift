@@ -67,7 +67,7 @@ public extension Engine {
         if let gate = storyGate(q), !storyPassed(gate, progress), let at = gate.chapter {
             if at > now { return .opensLater("Opens in " + name(at)) }
             let part = partNumber(gate)?.part ?? 1
-            return .opensLater(at == now ? "Opens after part \(part) of this chapter" : "Opens after \(name(at)), part \(part)")
+            return .opensLater(at == now ? "Opens after part \(part) of this \(pack.storyUnit)" : "Opens after \(name(at)), part \(part)")
         }
         let numbers = (pack.chapters ?? []).map(\.number).sorted()
         let later = numbers.filter { $0 > now }
@@ -85,17 +85,17 @@ public extension Engine {
         case nil:
             if let last, now == last { return .closing("Last chance: gone after " + name(last)) }
             guard let next = later.first, !openIn(q, chapter: next) else { return .openNow }
-            if let back { return .pausing("Region closes after this chapter · back in " + name(back)) }
-            if replays { return .pausing("Region closes after this chapter · back after the credits") }
+            if let back { return .pausing("Region closes after this \(pack.storyUnit) · back in " + name(back)) }
+            if replays { return .pausing("Region closes after this \(pack.storyUnit) · back after the credits") }
             return .closing("Last chance: region closes after " + name(now))
         case .inside(let closes, let backAt)?:
             if let backAt { return .pausing("Region closes after part \(closes) · back at part \(backAt)") }
-            if let last, now == last { return .closing("Last chance: gone after part \(closes) of this chapter") }
+            if let last, now == last { return .closing("Last chance: gone after part \(closes) of this \(pack.storyUnit)") }
             if let back { return .pausing("Region closes after part \(closes) · back in " + name(back)) }
             if replays { return .pausing("Region closes after part \(closes) · back after the credits") }
             return .closing("Last chance: region closes after part \(closes)")
         case .before(let part, let again)?:
-            return .opensLater((again ? "Back at part " : "Reachable from part ") + "\(part) of this chapter")
+            return .opensLater((again ? "Back at part " : "Reachable from part ") + "\(part) of this \(pack.storyUnit)")
         case .shutRest(let closed)?:
             if let last, now == last { return .gone("Gone after part \(closed) of " + name(now)) }
             if let back { return .opensLater("Back in " + name(back)) }

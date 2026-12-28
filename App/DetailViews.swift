@@ -74,7 +74,7 @@ struct QuestDetailView: View {
                         Label("Missable. \(why)", systemImage: "exclamationmark.circle").foregroundStyle(style.accent2)
                             .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("missable-reason")
                     } else if q.chapterOnly == true {
-                        Label("Tied to one chapter. Replay it with Chapter Select.", systemImage: "exclamationmark.circle")
+                        Label(pack.has("replay") ? "Tied to one chapter. Replay it with Chapter Select." : "Tied to one \(pack.storyUnit).", systemImage: "exclamationmark.circle")
                             .foregroundStyle(style.accent2)
                     } else if q.missable {
                         Label("Missable: it can close for good.", systemImage: "exclamationmark.circle").foregroundStyle(style.accent2)
@@ -95,7 +95,7 @@ struct QuestDetailView: View {
                         }
                         if let reward = q.reward { FactRow(label: "Reward", value: reward) }
                         if let hard = q.hard { FactRow(label: "On Hard", value: hard) }
-                        if pack.chapters != nil { FactRow(label: "Chapter", value: Engine(pack: pack).replayHint(q)) }
+                        if pack.chapters != nil { FactRow(label: pack.story == nil ? "Chapter" : "When", value: Engine(pack: pack).replayHint(q)) }
                         if let count = q.count { CountRow(loaded: loaded, quest: q, total: count) }
                     }
                     ShowOnMapButton(loaded: loaded, id: q.id)

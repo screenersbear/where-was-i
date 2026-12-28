@@ -33,3 +33,6 @@ Cloud sessions are the backup for when the Mac is off.
   start folded, and any heading folds or opens with a tap. Games without chapters fold finished arcs.
 - A second tap on an open quest card closes it; a third opens it again.
 - Every quest card has a picture (a pack's `_missing.tsv` lists any still without one).
+- A game that has no chapters is never asked about them. Its pack sets `story` (its own word for a stretch of the
+  story, and what Find my spot asks) and a `label` on every entry in `chapters`; `check_pack.py` fails if any text
+  in that pack says "chapter". Worlds visited more than once say which visit it is (`cue`).

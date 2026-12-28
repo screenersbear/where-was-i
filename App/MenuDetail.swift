@@ -79,7 +79,7 @@ struct MenuInfo {
             if let fight = q.fight, let enemy = fight.enemy {
                 facts.append(Fact(label: "Fight", value: [enemy, fight.note].compactMap { $0 }.joined(separator: ". ")))
             }
-            if pack.chapters != nil { facts.append(Fact(label: "Chapter", value: engine.replayHint(q))) }
+            if pack.chapters != nil { facts.append(Fact(label: pack.story == nil ? "Chapter" : "When", value: engine.replayHint(q))) }
             if let hard = q.hard { facts.append(Fact(label: "On Hard", value: hard)) }
             if let steps = q.questSteps, !steps.isEmpty {
                 objectives = steps.enumerated().map {

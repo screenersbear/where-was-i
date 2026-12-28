@@ -37,6 +37,8 @@ public struct Pack: Codable, Identifiable, Hashable {
     /// Don't-miss hints: hidden fights, things that can be missed, places to come back to.
     public var hints: [Hint]?
     public var pins: [MapPin]?
+    /// The game's own words for where you are, when it isn't told in chapters. nil means chapters and a quest log.
+    public var story: StoryWords?
 
     public static func load(from url: URL) throws -> Pack {
         try JSONDecoder().decode(Pack.self, from: Data(contentsOf: url))
@@ -50,6 +52,38 @@ public struct Pack: Codable, Identifiable, Hashable {
     public func chapter(_ number: Int) -> Chapter? { chapters?.first { $0.number == number } }
     /// "Chapter 3", or the game's own name for it, like "Epilogue Part 1".
     public func chapterName(_ number: Int) -> String { chapter(number)?.label ?? "Chapter \(number)" }
+    /// The chapter's title, or nil when its name already says it (a world visit is just the world's name).
+    public func chapterTitle(_ number: Int) -> String? {
+        guard let title = chapter(number)?.title, title != chapterName(number) else { return nil }
+        return title
+    }
+    /// "Chapter 3: The Isle", or only the name when there's no separate title.
+    public func chapterHeading(_ number: Int) -> String {
+        chapterName(number) + (chapterTitle(number).map { ": \($0)" } ?? "")
+    }
+    /// What one stretch of the story is called: "chapter", or the game's own word, like "world".
+    public var storyUnit: String { story?.unit ?? "chapter" }
+}
+
+/// How a game without chapters says where you are, so the app asks in those words.
+public struct StoryWords: Codable, Hashable {
+    /// One word for a stretch of the story, like "world".
+    public var unit: String
+    /// Find my spot's first question, like "Which world are you in?".
+    public var ask: String
+    /// Where in the game to look for the answer.
+    public var help: String?
+    /// What he can type instead of a quest name, for a game with no quest log: "Place or boss".
+    public var typeField: String
+    public var typeHelp: String
+
+    public init(unit: String, ask: String, help: String? = nil, typeField: String, typeHelp: String) {
+        self.unit = unit
+        self.ask = ask
+        self.help = help
+        self.typeField = typeField
+        self.typeHelp = typeHelp
+    }
 }
 
 public struct LogLayout: Codable, Hashable {
@@ -75,6 +109,8 @@ public struct Chapter: Codable, Hashable, Identifiable {
     /// The parts of the chapter when he can roam, for chapters where a region only opens partway through
     /// or shuts before the end. nil means its open areas can be reached the whole chapter.
     public var roam: [RoamWindow]?
+    /// How to tell this visit from another to the same place, in what the game shows ("Battle level 35").
+    public var cue: String?
     public var id: Int { number }
 }
 

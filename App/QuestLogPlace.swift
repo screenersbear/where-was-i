@@ -19,9 +19,9 @@ struct QuestLogPlace: View {
     var body: some View {
         Card {
             Eyebrow(text: "Read it off your screen")
-            Text("Open your quest log in the game and type any quest name you see there.")
+            Text(pack.story?.typeHelp ?? "Open your quest log in the game and type any quest name you see there.")
                 .font(.callout).foregroundStyle(style.dim)
-            TextField("Quest name", text: $typed)
+            TextField(pack.story?.typeField ?? "Quest name", text: $typed)
                 .focused($typing)
                 .textInputAutocapitalization(.words)
                 .autocorrectionDisabled()
@@ -31,7 +31,8 @@ struct QuestLogPlace: View {
                 .accessibilityIdentifier("questlog-field")
                 .onChange(of: typed) { _, _ in picked = nil }
             if !typed.isEmpty && typed.count >= 3 && matches.isEmpty {
-                Text("No quest by that name in this guide. Check the spelling, or tell Claude it's missing.")
+                Text(pack.story == nil ? "No quest by that name in this guide. Check the spelling, or tell Claude it's missing."
+                     : "Nothing by that name in the story. Check the spelling, or pick your \(pack.storyUnit) instead.")
                     .font(.footnote).foregroundStyle(style.accent2)
             }
             ForEach(matches, id: \.id) { hit in row(hit) }
@@ -39,7 +40,9 @@ struct QuestLogPlace: View {
     }
 
     private func row(_ hit: Search.Hit) -> some View {
-        let area = (pack.step(hit.id)?.area ?? pack.quest(hit.id)?.area).flatMap { pack.area($0)?.name } ?? ""
+        // A place can come up on more than one visit, so a story match says which visit it is.
+        let visit = pack.story == nil ? nil : pack.step(hit.id)?.chapter.map { pack.chapterName($0) }
+        let area = visit ?? (pack.step(hit.id)?.area ?? pack.quest(hit.id)?.area).flatMap { pack.area($0)?.name } ?? ""
         let open = picked == hit.id
         return VStack(alignment: .leading, spacing: 10) {
             Button {
@@ -61,7 +64,7 @@ struct QuestLogPlace: View {
             .buttonStyle(PressStyle())
             .accessibilityIdentifier("questlog-\(hit.id)")
             if open {
-                PackButton(title: "I'm on this", icon: "location", filled: true) { place(hit, finished: false) }
+                PackButton(title: pack.story == nil ? "I'm on this" : "I'm here", icon: "location", filled: true) { place(hit, finished: false) }
                     .accessibilityIdentifier("place-on")
                 PackButton(title: "I finished it", icon: "checkmark") { place(hit, finished: true) }
                     .accessibilityIdentifier("place-done")
@@ -71,7 +74,13 @@ struct QuestLogPlace: View {
     }
 
     private func place(_ hit: Search.Hit, finished: Bool) {
-        model.place(hit.id, finished: finished, pack: pack)
+        if pack.story != nil, let step = pack.step(hit.id) {
+            // He's telling us where he is now, so this can move him back as well as on.
+            let engine = Engine(pack: pack)
+            model.applySpot(engine.spot(on: finished ? engine.partAfter(step) : step), time: nil, pack: pack)
+        } else {
+            model.place(hit.id, finished: finished, pack: pack)
+        }
         placed()
     }
 }

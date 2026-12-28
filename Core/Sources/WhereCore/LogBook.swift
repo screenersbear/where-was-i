@@ -106,7 +106,7 @@ public extension Engine {
         for step in pack.steps.sorted(by: { $0.order < $1.order }) {
             let key: (id: String, title: String)
             if byChapter, let n = step.chapter {
-                key = ("ch\(n)", pack.chapterName(n) + (pack.chapter(n).map { ": \($0.title)" } ?? ""))
+                key = ("ch\(n)", pack.chapterHeading(n))
             } else if let id = step.chain, let chain = pack.chains.first(where: { $0.id == id }) {
                 key = (id, "\(chain.number) \(chain.name)".trimmingCharacters(in: .whitespaces))
             } else {
@@ -193,7 +193,7 @@ public extension Engine {
         if quest.missable || quest.chapterOnly == true {
             if let to = quest.days?.to { missable = "Gone after Day \(to)" }
             else if let until = quest.until { missable = "Do it by the \(until.prefix(1).lowercased() + until.dropFirst())" }
-            else if quest.chapterOnly == true { missable = "Only in Chapter \(quest.fromChapter ?? 1)" }
+            else if quest.chapterOnly == true { missable = "Only in " + pack.chapterName(quest.fromChapter ?? 1) }
             else { missable = "Can be missed" }
         }
         let needs = state == .later ? reason : quest.requiresText

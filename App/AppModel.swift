@@ -57,7 +57,7 @@ final class AppModel: ObservableObject {
         let folders = (try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? []
         var found = folders.compactMap { folder -> LoadedPack? in
             guard let pack = try? Pack.load(from: folder.appendingPathComponent("pack.json")) else { return nil }
-            return LoadedPack(pack: pack, folder: folder)
+            return LoadedPack(pack: includeDemo ? LookPreview.apply(pack) : pack, folder: folder)
         }
         found.sort { $0.pack.title < $1.pack.title }
         let real = found.filter { !$0.id.hasPrefix("demo") }

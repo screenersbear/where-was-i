@@ -60,7 +60,7 @@ struct RDRHeader: View {
                     HStack(alignment: .lastTextBaseline, spacing: 12) {
                         Text(pack.chapterName(chapter).uppercased()).font(RD.title(34)).foregroundStyle(.white)
                             .lineLimit(1).minimumScaleFactor(0.7)
-                        if let title = pack.chapter(chapter)?.title {
+                        if let title = pack.chapterTitle(chapter) {
                             Text(title.uppercased()).font(RD.cond(16, "DemiBold")).tracking(1.5).foregroundStyle(RD.dim)
                                 .lineLimit(1).minimumScaleFactor(0.7)
                         }

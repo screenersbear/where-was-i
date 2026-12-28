@@ -72,7 +72,7 @@ struct ReplayHome: View {
             }
             if !openNow.isEmpty {
                 Card {
-                    Eyebrow(text: progress.replayChapter == nil ? "You can do now" : "In this chapter")
+                    Eyebrow(text: progress.replayChapter == nil ? "You can do now" : "In this \(pack.storyUnit)")
                     ForEach(openNow.prefix(5)) { item in MissedRow(item: item) { path.append(.quest(item.id)) } }
                     if openNow.count > 5 {
                         Button("See all \(openNow.count)") { Feedback.tap(); path.append(.missed) }

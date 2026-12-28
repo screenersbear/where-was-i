@@ -24,7 +24,7 @@ struct ChapterSwitch: View {
                     if let back = goingBack, !progress.isReplay { goBackCard(back, now: now) }
                     if let now, !Engine(pack: pack).chapterSteps(now).isEmpty { partsCard(now, progress) }
                     Card {
-                        Eyebrow(text: progress.isReplay ? "Which chapter have you loaded?" : "Which chapter are you in?")
+                        Eyebrow(text: progress.isReplay ? "Which chapter have you loaded?" : pack.story?.ask ?? "Which chapter are you in?")
                         if progress.isReplay {
                             row(id: "after-credits", label: "After the credits", title: "Every region open", on: now == nil) {
                                 model.setReplayChapter(nil, pack: pack)
@@ -34,7 +34,7 @@ struct ChapterSwitch: View {
                         ForEach(pack.chapters ?? []) { c in
                             let ahead = !progress.isReplay && (now ?? 0) < c.number
                             row(id: "chapter-row-\(c.number)", label: pack.chapterName(c.number),
-                                title: ahead ? nil : c.title, on: now == c.number) { pick(c.number, progress, now) }
+                                title: ahead ? c.cue : (pack.chapterTitle(c.number) ?? c.cue), on: now == c.number) { pick(c.number, progress, now) }
                         }
                     }
                     if progress.isReplay {
@@ -50,7 +50,7 @@ struct ChapterSwitch: View {
                 .accessibilityIdentifier("chapter-switch")
             }
             .background { ZStack { style.ground; LookBackdrop() }.ignoresSafeArea().accessibilityHidden(true) }
-            .navigationTitle("Chapter")
+            .navigationTitle(pack.storyUnit.capitalized)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -64,7 +64,7 @@ struct ChapterSwitch: View {
     /// Where he is now and what that means for side quests: open, closing soon, opening later.
     private func summary(_ progress: GameProgress, _ now: Int?) -> some View {
         let counts = Engine(pack: pack).timingCounts(progress, area: nil)
-        let place = now.map { n in pack.chapterName(n) + (pack.chapter(n).map { ": \($0.title)" } ?? "") } ?? "After the credits"
+        let place = now.map { pack.chapterHeading($0) } ?? "After the credits"
         let part = Engine(pack: pack).partLabel(progress)
         var parts = ["\(counts.open) open"]
         if counts.closing > 0 { parts.append("\(counts.closing) closing soon") }
@@ -87,7 +87,7 @@ struct ChapterSwitch: View {
         let on = engine.storyStep(progress)
         let onIndex = parts.firstIndex { $0.id == on?.id } ?? -1
         return Card {
-            Eyebrow(text: "Which part of \(pack.chapterName(n)) are you on?")
+            Eyebrow(text: pack.story == nil ? "Which part of \(pack.chapterName(n)) are you on?" : "How far through this \(pack.storyUnit) are you?")
             Text("Side quests open as the main story moves on, so this keeps what's open right.")
                 .font(.footnote).foregroundStyle(dim).fixedSize(horizontal: false, vertical: true)
             ForEach(Array(parts.enumerated()), id: \.element.id) { i, step in
@@ -116,7 +116,7 @@ struct ChapterSwitch: View {
                 }
                 .accessibilityIdentifier("replay-chapter-\(n)")
             } else {
-                Text("This game has no chapter select, so the guide follows your save. If you set your place too far on, use Find my spot.")
+                Text((pack.story == nil ? "This game has no chapter select, so the" : "The") + " guide follows your save. If you set your place too far on, use Find my spot.")
                     .foregroundStyle(ink).fixedSize(horizontal: false, vertical: true)
             }
             PackButton(title: "Stay where I am", icon: "xmark") { withAnimation(Motion.calm) { goingBack = nil } }
@@ -226,7 +226,7 @@ struct ChapterSwitchOpener: ViewModifier {
             .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())
-        .accessibilityHint("Change the chapter you're in")
+        .accessibilityHint("Change the \(loaded.pack.storyUnit) you're in")
         .accessibilityIdentifier(id)
         .sheet(isPresented: $showing) {
             ChapterSwitch(loaded: loaded)
@@ -250,7 +250,7 @@ struct ChapterSwitchLink: View {
     let loaded: LoadedPack
 
     var body: some View {
-        Text("Change chapter").font(.callout.weight(.semibold)).foregroundStyle(style.lookKind == .plain ? style.accent : LookText.headInk(style))
+        Text("Change \(loaded.pack.storyUnit)").font(.callout.weight(.semibold)).foregroundStyle(style.lookKind == .plain ? style.accent : LookText.headInk(style))
             .opensChapterSwitch(loaded, tint: style.lookKind == .plain ? style.accent : LookText.headInk(style), id: "replay-chapter-switch")
     }
 }

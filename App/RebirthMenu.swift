@@ -61,7 +61,7 @@ struct RebirthHeader: View {
                             .background(AngledTab().fill(RB.chip))
                             .frame(minHeight: 44)
                     }
-                    if let title = pack.chapter(chapter)?.title {
+                    if let title = pack.chapterTitle(chapter) {
                         Text(title).font(RB.font(12, "Medium")).foregroundStyle(RB.dim).lineLimit(1)
                     }
                     if let part = Engine(pack: pack).partLabel(progress) {
