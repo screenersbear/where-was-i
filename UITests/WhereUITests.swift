@@ -220,6 +220,35 @@ final class WhereUITests: XCTestCase {
         snap("14-missed")
     }
 
+    /// A game told by worlds: Find my spot asks for the world, which visit, then what's happening there.
+    func testWorldsFindSpot() throws {
+        app.launchArguments = ["-uiTest", "-demoWorlds"]
+        app.launch()
+        if app.buttons["back-to-shelf"].waitForExistence(timeout: 3) { app.buttons["back-to-shelf"].tap() }
+        XCTAssertTrue(app.buttons["open-guide"].waitForExistence(timeout: 10))
+        app.buttons["open-guide"].tap()
+        XCTAssertTrue(app.staticTexts["pack-title"].waitForExistence(timeout: 5))
+        let start = app.buttons["find-my-spot-start"].exists ? app.buttons["find-my-spot-start"] : app.buttons["find-my-spot"]
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        start.tap()
+        XCTAssertTrue(app.buttons["world-harbor"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["chapter-1"].exists, "it never asks for a chapter")
+        snap("70-worlds-find-spot")
+        app.buttons["world-harbor"].tap()
+        XCTAssertTrue(app.buttons["visit-4"].waitForExistence(timeout: 5), "a world with two visits asks which")
+        app.buttons["visit-4"].tap()
+        XCTAssertTrue(app.buttons["scene-c4-2"].waitForExistence(timeout: 5))
+        snap("71-worlds-visit")
+        app.buttons["world-dunes"].tap()
+        let scene = app.buttons["scene-c2-2"]
+        XCTAssertTrue(scene.waitForExistence(timeout: 5), "one visit goes straight to what's happening there")
+        scene.tap()
+        XCTAssertTrue(app.staticTexts["Find the glass well"].waitForExistence(timeout: 5))
+        snap("72-worlds-home")
+        let chapterWords = NSPredicate(format: "label CONTAINS[c] 'chapter'")
+        XCTAssertEqual(app.staticTexts.matching(chapterWords).count, 0, "nothing on the page says chapter")
+    }
+
     /// Opening the app again must show the same place: progress is read back from the phone.
     /// Both made-up books on the shelf, turned once, so a reviewer sees the 3D shelf with two covers.
     func testShelfTurns() throws {

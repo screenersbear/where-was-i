@@ -177,14 +177,14 @@ public struct Engine {
         case .fromDay(let day): return "From Day \(day)"
         case .fromChapter(let chapter): return "From " + pack.chapterName(chapter)
         case .notOpenIn(let chapter): return "Not reachable in " + pack.chapterName(chapter)
-        case .onlyIn(let chapter): return "Only in Chapter \(chapter). Replay it with Chapter Select."
+        case .onlyIn(let chapter): return "Only in " + pack.chapterName(chapter) + (pack.has("replay") ? ". Replay it with Chapter Select." : "")
         case .story(let id):
             guard let step = stepsByID[id], let chapter = step.chapter, let n = partNumber(step) else {
                 return "After \(pack.title(of: id))"
             }
             return "After " + pack.chapterName(chapter) + ", part \(n.part)"
-        case .laterPart(let part): return "Reachable from part \(part) of this chapter"
-        case .shutAfter(let part): return "Not reachable after part \(part) of this chapter"
+        case .laterPart(let part): return "Reachable from part \(part) of this \(pack.storyUnit)"
+        case .shutAfter(let part): return "Not reachable after part \(part) of this \(pack.storyUnit)"
         case .needs(let stat, let level):
             let label = pack.stats.first { $0.id == stat }?.label ?? stat
             return "\(label): \(level)"
@@ -222,9 +222,10 @@ public struct Engine {
     /// Where to go with Chapter Select, in a few words.
     public func replayHint(_ quest: Quest) -> String {
         let from = quest.fromChapter ?? 1
-        if quest.chapterOnly == true { return "Only in Chapter \(from)" }
+        if quest.chapterOnly == true { return "Only in " + pack.chapterName(from) }
         let open = (pack.chapters ?? []).map(\.number).filter { openIn(quest, chapter: $0) }
-        guard let first = open.first, let last = open.last else { return "Chapter \(from)" }
+        guard let first = open.first, let last = open.last else { return pack.chapterName(from) }
+        if pack.story != nil { return first == last ? pack.chapterName(first) : "From \(pack.chapterName(first)) on" }
         return first == last ? "Chapter \(first)" : "Chapter \(first) on, or \(last) with every region open"
     }
 

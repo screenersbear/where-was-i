@@ -170,9 +170,13 @@ struct ChapterHero: View {
         let chapters = pack.chapters ?? []
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .lastTextBaseline, spacing: 14) {
-                Text("\(chapter)").font(style.title(72)).monospacedDigit().foregroundStyle(style.accent)
+                // A world's place in the order isn't a number the game shows, so only real chapters get one.
+                if pack.story == nil {
+                    Text("\(chapter)").font(style.title(72)).monospacedDigit().foregroundStyle(style.accent)
+                }
                 VStack(alignment: .leading, spacing: 2) {
-                    Eyebrow(text: pack.chapter(chapter)?.label ?? "Chapter \(chapter) of \(chapters.count)", rule: false)
+                    Eyebrow(text: pack.story != nil ? "You're in" : pack.chapter(chapter)?.label ?? "Chapter \(chapter) of \(chapters.count)",
+                            rule: false)
                     Text(pack.chapter(chapter)?.title ?? "").font(style.title(22)).foregroundStyle(style.ink)
                         .lineLimit(2).minimumScaleFactor(0.8)
                     if let part { Text(part).font(.callout.weight(.semibold)).foregroundStyle(style.dim) }

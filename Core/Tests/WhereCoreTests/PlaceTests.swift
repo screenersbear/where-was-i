@@ -15,6 +15,57 @@ final class PlaceTests: XCTestCase {
         XCTAssertEqual(spot.active, ["river-2"])
     }
 
+    /// The chapter demo told by its worlds, as a game without chapters or a quest log is; the last stretch
+    /// goes back to the first world.
+    private var worlds: Pack {
+        var p = try! Pack.load(from: ConformanceTests.repo.appendingPathComponent("Packs/demo-chapters/pack.json"))
+        p.story = StoryWords(unit: "world", ask: "Which world are you in?", typeField: "Place or boss", typeHelp: "Type it.")
+        p.features = ["linear"]
+        let names = ["The Harbor", "The Dunes", "At Sea", "The Harbor (second visit)"]
+        for i in p.chapters!.indices { p.chapters![i].label = names[i]; p.chapters![i].title = names[i] }
+        p.chapters![3].area = "harbor"
+        for i in p.steps.indices where p.steps[i].chapter == 4 { p.steps[i].area = "harbor" }
+        return p
+    }
+
+    func testWorldsAndTheirVisits() {
+        let e = Engine(pack: worlds)
+        XCTAssertEqual(e.storyWorlds().map(\.id), ["harbor", "dunes", "other"])
+        XCTAssertEqual(e.visits(to: "harbor").map(\.id), [1, 4])
+        XCTAssertEqual(e.visits(to: "harbor").last?.steps.map(\.id), ["c4-1", "c4-2"])
+        XCTAssertEqual(e.visits(to: "isle").count, 0)
+    }
+
+    func testSpotOnAPartCountsEverythingBeforeIt() {
+        let p = worlds, e = Engine(pack: p)
+        let on = e.findSpot(e.spot(on: p.step("c2-2")))
+        XCTAssertEqual(on.active, ["c2-2"])
+        XCTAssertEqual(on.done, ["c1-1", "c1-2", "c2-1"])
+        let next = e.partAfter(p.step("c2-3")!)
+        XCTAssertEqual(next?.id, "c3-1", "finishing a visit moves on to the next world")
+        XCTAssertNil(e.partAfter(p.step("c4-2")!))
+        XCTAssertEqual(e.findSpot(e.spot(on: nil)).done.count, p.steps.count, "after the last part it's all done")
+    }
+
+    func testTypingAPlaceOrBossFindsTheStory() {
+        let p = worlds
+        XCTAssertEqual(Search.names("sand wyrm", in: p).map(\.id), ["c2-2"])
+        XCTAssertEqual(Search.names("harbor", in: p).first?.id, "c1-1", "the first visit comes first")
+        XCTAssertFalse(Search.names("nets", in: p).contains { $0.kind == .quest }, "only the story places him")
+    }
+
+    func testNothingSaysChapterInAGameWithoutThem() {
+        let p = worlds, e = Engine(pack: p)
+        XCTAssertEqual(p.chapterHeading(4), "The Harbor (second visit)")
+        for step in p.steps {
+            let progress = GameProgress(done: Set(p.steps.filter { $0.order < step.order }.map(\.id)), active: [step.id])
+            for q in p.quests {
+                let said = [e.timing(q, progress)?.text, e.lockReason(q, progress).map(e.describe), e.replayHint(q)].compactMap { $0 }
+                for s in said { XCTAssertFalse(s.lowercased().contains("chapter"), s) }
+            }
+        }
+    }
+
     func testQuestsBeforeAreFound() {
         XCTAssertEqual(engine.questsBefore("q-island-bell"), ["q-reed-flute"])
     }

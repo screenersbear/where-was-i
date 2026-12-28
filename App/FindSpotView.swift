@@ -1,6 +1,7 @@
 import SwiftUI
 
 /// "Find my spot": first a quest name read off his game screen, which places him at once;
+/// or, in a game that goes by worlds, the world he's in and what's happening there;
 /// or a few taps (day, which areas are started or done, the last scene he remembers).
 struct FindSpotView: View {
     @EnvironmentObject var model: AppModel
@@ -19,28 +20,37 @@ struct FindSpotView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 Text("Find my spot").font(style.title(30)).foregroundStyle(style.ink)
-                QuestLogPlace(loaded: loaded) { path.removeAll() }
-                Eyebrow(text: "Or go area by area")
-                if pack.has("clock") { dayCard }
-                if pack.has("linear") {
-                    chapterCard
-                    if let chain = chain(for: chapter) {
-                        Card {
-                            Eyebrow(text: "\(pack.chapterName(chapter)) · \(chain.name)")
-                            scenes(chain)
-                        }
-                    }
+                if let words = pack.story {
+                    WorldSpot(loaded: loaded, words: words) { path.removeAll() }
+                    QuestLogPlace(loaded: loaded) { path.removeAll() }
                 } else {
-                    ForEach(pack.chains.filter { ($0.fromDay ?? 0) <= day }) { chain in chainCard(chain) }
+                    QuestLogPlace(loaded: loaded) { path.removeAll() }
+                    byArea
                 }
-                PackButton(title: "Show me where I am", icon: "location", filled: true) { finish() }
-                    .accessibilityIdentifier("show-me")
             }
             .padding(20)
         }
         .navigationTitle("Find my spot")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear(perform: loadPrevious)
+    }
+
+    @ViewBuilder private var byArea: some View {
+        Eyebrow(text: "Or go area by area")
+        if pack.has("clock") { dayCard }
+        if pack.has("linear") {
+            chapterCard
+            if let chain = chain(for: chapter) {
+                Card {
+                    Eyebrow(text: "\(pack.chapterName(chapter)) · \(chain.name)")
+                    scenes(chain)
+                }
+            }
+        } else {
+            ForEach(pack.chains.filter { ($0.fromDay ?? 0) <= day }) { chain in chainCard(chain) }
+        }
+        PackButton(title: "Show me where I am", icon: "location", filled: true) { finish() }
+            .accessibilityIdentifier("show-me")
     }
 
     private var dayCard: some View {

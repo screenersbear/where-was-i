@@ -7,6 +7,7 @@
 2. Every chain, area and stat a record names exists.
 3. No text on any screen trips the pack's spoiler words.
 4. Side quest gates match the guide text ("After main quest 3-2" must be a real gate).
+   A pack that says where you are in its own words (story) never says "chapter".
 5. Find my spot lands where the test points say (CASES.json).
 6. Region maps and their pins: real files, known quests and steps, positions inside the picture.
 """
@@ -222,9 +223,32 @@ def gates_match_text(pack):
     return problems
 
 
+def own_words(pack):
+    """A game told by worlds, say, has no chapters: no text he reads may call anything one."""
+    words = pack.get("story")
+    if not words:
+        return []
+    problems = ["story has no %s" % k for k in ("unit", "ask", "typeField", "typeHelp") if not words.get(k)]
+    names = [c.get("label") for c in pack.get("chapters") or []]
+    if not all(names) or len(set(names)) != len(names):
+        problems.append("a pack with story words needs a different label on every chapter")
+
+    def walk(value, path):
+        if isinstance(value, dict):
+            for k, v in value.items():
+                walk(v, path + "." + k)
+        elif isinstance(value, list):
+            for v in value:
+                walk(v, path)
+        elif isinstance(value, str) and re.search(r"\bchapters?\b", value, re.I):
+            problems.append("%s says chapter, but this game has none: %r" % (path, value[:80]))
+    walk({k: v for k, v in pack.items() if k != "features"}, "pack")
+    return problems
+
+
 def main():
     pack = json.load(open(sys.argv[1]))
-    problems = integrity(pack) + gates_match_text(pack) + guides(pack) + hints(pack)
+    problems = integrity(pack) + gates_match_text(pack) + own_words(pack) + guides(pack) + hints(pack)
     problems += maps(pack, os.path.dirname(os.path.abspath(sys.argv[1])))
     problems += ["spoiler word %r in %s.%s" % (w, i, f) for i, f, w in Engine(pack).spoilers()]
     if len(sys.argv) > 2 and os.path.exists(sys.argv[2]):
