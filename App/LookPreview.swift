@@ -14,8 +14,11 @@ enum LookPreview {
     /// Screen tests only: `-demoWorlds` tells the made-up chapter demo by its worlds instead, as a game without
     /// chapters or a quest log would, so Find my spot's world questions can be checked.
     static func apply(_ pack: Pack) -> Pack {
-        guard ProcessInfo.processInfo.arguments.contains("-demoWorlds"), let chapters = pack.chapters else { return pack }
+        guard ProcessInfo.processInfo.arguments.contains("-demoWorlds"), pack.id == "demo-chapters",
+              let chapters = pack.chapters else { return pack }
         var pack = pack, visits: [String: Int] = [:]
+        // Its own book, so a replay saved by another test on the chapter demo isn't opened here.
+        pack.id = "demo-worlds"
         pack.features.removeAll { $0 == "replay" }
         pack.story = StoryWords(unit: "world", ask: "Which world are you in?", help: "The world map names it.",
                                 typeField: "Place or boss", typeHelp: "Or type the place you're in or the boss you're fighting.")

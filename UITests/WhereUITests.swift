@@ -222,7 +222,7 @@ final class WhereUITests: XCTestCase {
 
     /// A game told by worlds: Find my spot asks for the world, which visit, then what's happening there.
     func testWorldsFindSpot() throws {
-        app.launchArguments = ["-uiTest", "-chapterDemo", "-demoWorlds"]
+        app.launchArguments = ["-uiTest", "-demoWorlds"]
         app.launch()
         if app.buttons["back-to-shelf"].waitForExistence(timeout: 3) { app.buttons["back-to-shelf"].tap() }
         XCTAssertTrue(app.buttons["open-guide"].waitForExistence(timeout: 10))

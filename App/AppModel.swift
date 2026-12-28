@@ -65,7 +65,8 @@ final class AppModel: ObservableObject {
             // Screen tests use one made-up pack at a time: the chapter demo only when asked for,
             // or both together when a test looks at the shelf itself.
             if ProcessInfo.processInfo.arguments.contains("-shelfDemo") { return found.filter { $0.id.hasPrefix("demo") } }
-            let want = ProcessInfo.processInfo.arguments.contains("-chapterDemo") ? "demo-chapters" : "demo"
+            let args = ProcessInfo.processInfo.arguments
+            let want = args.contains("-demoWorlds") ? "demo-worlds" : args.contains("-chapterDemo") ? "demo-chapters" : "demo"
             return found.filter { $0.id == want }
         }
         return real.isEmpty ? found : real
